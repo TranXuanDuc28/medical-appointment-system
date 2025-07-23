@@ -9,7 +9,10 @@ import DatePicker from "../../../components/Input/DatePicker";
 import { ToastContainer, toast } from "react-toastify";
 import _ from "lodash";
 import "../../../utils/constant";
-import { getAllPatientForDoctor } from "../../../services/userServices";
+import {
+  getAllPatientForDoctor,
+  postMedicalAppointmentStatus,
+} from "../../../services/userServices";
 import moment from "moment";
 import RemedyModal from "./RemedyModal";
 import { postSendRemedy } from "../../../services/userServices";
@@ -34,6 +37,7 @@ class ManagePatient extends Component {
     let formattedDate = new Date(currentDate).getTime();
     let res = await getAllPatientForDoctor({
       doctorId: user.id,
+      roleId: user.roleId,
       date: formattedDate,
     });
     console.log("check res", res);
@@ -72,6 +76,37 @@ class ManagePatient extends Component {
       dataModal: data,
     });
   };
+  handleBtnEnd = async (item) => {
+    let dataModal = {
+      patientId: item.patientId,
+      doctorId: item.doctorId,
+      timeType: item.timeType,
+      date: item.date,
+      email: item.patientData.email,
+      patientName: item.patientData.firstName,
+    };
+    try {
+      let res = await postMedicalAppointmentStatus({
+        doctorId: dataModal.doctorId,
+        patientId: dataModal.patientId,
+        timeType: dataModal.timeType,
+      });
+
+      if (res && res.errCode === 0) {
+        toast.success("Hoàn thành khám bệnh!");
+        this.setState({
+          isShowLoading: false,
+        });
+        await this.getDataPatient();
+      } else {
+        toast.error("Đã xảy ra sự cố!");
+        this.setState({ isShowLoading: false });
+      }
+    } catch (error) {
+      toast.error("Đã có lỗi xảy ra khi thực hiện!");
+      this.setState({ isShowLoading: false });
+    }
+  };
   closeRemedyModal = () => {
     this.setState({
       isOpenModalRemedy: false,
@@ -80,8 +115,6 @@ class ManagePatient extends Component {
   };
   sendRemedy = async (dataChild) => {
     let { dataModal } = this.state;
-    console.log("check dataChild", dataChild);
-    console.log("check dataModal", dataModal);
     this.setState({ isShowLoading: true });
     try {
       let res = await postSendRemedy({
@@ -93,6 +126,8 @@ class ManagePatient extends Component {
         imagebase64: dataChild.imageBase64,
         language: this.props.language,
         patientName: dataModal.patientName,
+        selectedMedicines: dataChild.selectedMedicines,
+        totalPrice: dataChild.totalPrice,
       });
       console.log("check res send remedy", res);
 
@@ -117,6 +152,7 @@ class ManagePatient extends Component {
 
   render() {
     let { dataPatient, isOpenModalRemedy, dataModal } = this.state;
+
     let language = this.props.language;
     let yesterday = new Date(new Date().setDate(new Date().getDate() - 1));
     return (
@@ -170,12 +206,21 @@ class ManagePatient extends Component {
                           </td>
                           <td>{item.patientData.address}</td>
                           <td>
-                            <button
-                              className="btn btn-primary"
-                              onClick={() => this.handleBtnConfirm(item)}
-                            >
-                              Kê khai!
-                            </button>
+                            {item.statusId === "S2" ? (
+                              <button
+                                className="btn btn-primary"
+                                onClick={() => this.handleBtnConfirm(item)}
+                              >
+                                Kê khai!
+                              </button>
+                            ) : item.statusId === "S3" ? (
+                              <button
+                                className="text-success"
+                                onClick={() => this.handleBtnEnd(item)}
+                              >
+                                Kết thúc khám bệnh
+                              </button>
+                            ) : null}
                           </td>
                         </tr>
                       );
