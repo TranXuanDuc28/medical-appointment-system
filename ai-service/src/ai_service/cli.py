@@ -3,6 +3,7 @@
   simulate          sinh dữ liệu mô phỏng thời lượng khám (data/synthetic/)
   train-wait        huấn luyện + báo cáo dự đoán thời gian chờ trên dataset Kaggle
   train-duration    huấn luyện mô hình thời lượng khám (--source synthetic|real)
+  simulate-flow     mô phỏng luồng bệnh nhân: so sánh cách chọn bác sĩ (C6)
   build-triage      sinh bộ dữ liệu triệu chứng tiếng Việt (data/triage/)
   train-triage      huấn luyện + báo cáo phân loại triệu chứng
   export-real       xuất dữ liệu thật từ hàng đợi (MySQL) để tái huấn luyện
@@ -37,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
     td.add_argument("--source", choices=["synthetic", "real"], default="synthetic")
     td.add_argument("--regenerate", action="store_true", help="sinh lại dữ liệu mô phỏng")
     td.add_argument("--sessions", type=int, default=3000, help="số buổi khám mô phỏng")
+    sf = sub.add_parser("simulate-flow")
+    sf.add_argument("--reps", type=int, default=200, help="số buổi khám mô phỏng mỗi kịch bản")
     sub.add_parser("build-triage")
     sub.add_parser("train-triage")
     sub.add_parser("export-real")
@@ -69,6 +72,13 @@ def main(argv: list[str] | None = None) -> int:
         r = s["results"][s["chosen"]]
         eta_gain = s["eta"][f"ML: {s['chosen']}"]["improvement_vs_reference_pct"]
         print(f"Mô hình chọn: {s['chosen']} | MAE {r['mae']} phút, R² {r['r2']} | cải thiện ETA {eta_gain}% | báo cáo: reports/duration_model.md")
+    elif a.cmd == "simulate-flow":
+        from ai_service.duration.queue_sim_report import run
+        res = run(a.reps)
+        for r in res["results"]:
+            pol = r["policies"]
+            print(f"{r['scenario']['name']}: chờ TB ngẫu nhiên {pol['RANDOM']['mean_wait']} | hiện tại {pol['COUNT_15']['mean_wait']} | ML {pol['ML']['mean_wait']} | biết trước {pol['ORACLE']['mean_wait']} phút")
+        print("báo cáo: reports/queue_simulation.md")
     elif a.cmd == "build-triage":
         from ai_service.triage import build_dataset
         df = build_dataset.write()

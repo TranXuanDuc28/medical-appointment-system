@@ -13,6 +13,7 @@ Dịch vụ AI của hệ thống đặt lịch khám và quản lý hàng đợ
 |---|---|---|
 | Thời gian chờ (Kaggle) | Giảm **39,7%** sai số so với đoán trung bình (MAE 12,8 → 7,7). Trần của dữ liệu ≈ MAE 7,7; mô hình phức tạp không hơn "đoán theo mức nặng" | [`reports/wait_time_kaggle.md`](reports/wait_time_kaggle.md) |
 | Thời lượng khám (mô phỏng) | MAE từng ca **3,1 phút** vs 6,5 (cố định 15'); sai số **ETA giảm 65,7%** (22,7 → 7,8 phút); khoảng dự đoán p10–p90 phủ 80,4% | [`reports/duration_model.md`](reports/duration_model.md) |
+| Mô phỏng cân bằng tải (C6) | Chọn bác sĩ theo số người giảm chờ TB **~40%** so với ngẫu nhiên (31,9 → 19,8 phút); dùng ML thay đếm người chỉ thêm **0,4–1,0 phút (2–5%)**. Giá trị chính của ML là ETA, không phải giảm thời gian chờ thật | [`reports/queue_simulation.md`](reports/queue_simulation.md) |
 | Phân loại triệu chứng | Top-1/Top-3: **71% / 86%** (test chia theo nhóm, ước lượng bi quan) và **94% / 97%** (tập ngoài do nhóm viết, ước lượng lạc quan); luật cấp cứu chạy trước mô hình | [`reports/triage.md`](reports/triage.md) |
 
 ## Cấu trúc
@@ -32,7 +33,7 @@ ai-service/
 ├── data/   raw/ (Kaggle, không commit) · synthetic/ (mô phỏng, không commit) · real/ (log thật, không commit) · triage/ (do nhóm xây, có commit)
 ├── models/ <loại>/<phiên bản>/{model.joblib, metadata.json} + <loại>/current.json   (commit để chạy ngay sau khi clone)
 ├── reports/ báo cáo Markdown + JSON + figures/ (sinh tự động bởi lệnh train-*)
-└── tests/  107 test (chỉ số, schema, mô phỏng, suy luận, luật cấp cứu, API, dữ liệu thật)
+└── tests/  112 test (chỉ số, schema, mô phỏng, suy luận, luật cấp cứu, API, dữ liệu thật)
 ```
 
 ## Chạy nhanh
@@ -45,7 +46,7 @@ $env:PYTHONPATH = "src"                                 # (hoặc: pip install -
 
 python -m ai_service train-all                          # ~5 phút: huấn luyện cả 3 mô hình + sinh báo cáo
 python -m ai_service serve                              # http://127.0.0.1:8001  (docs tự động tại /docs)
-python -m pytest                                        # 107 test
+python -m pytest                                        # 112 test
 ```
 
 Dataset Kaggle: đặt `smart_hospital_appointment_dataset.csv` vào `data/raw/` (hoặc biến `AI_KAGGLE_CSV`). Mô hình đã huấn luyện có sẵn trong `models/`, nên **chỉ cần `serve`** nếu không muốn huấn luyện lại.
@@ -53,6 +54,7 @@ Dataset Kaggle: đặt `smart_hospital_appointment_dataset.csv` vào `data/raw/`
 | Lệnh | Việc làm |
 |---|---|
 | `simulate` | sinh dữ liệu mô phỏng thời lượng khám |
+| `simulate-flow [--reps N]` | mô phỏng luồng bệnh nhân (C6): so sánh cách chọn bác sĩ cho ca vãng lai (ngẫu nhiên / đếm người × 15' / lịch sử / ML / biết trước) → `reports/queue_simulation.md` |
 | `train-wait` | pipeline Kaggle: loại cột rò rỉ → CV → so sánh mô hình → báo cáo |
 | `train-duration [--source synthetic\|real] [--regenerate]` | mô hình thời lượng + khoảng p10–p90 + mô phỏng ETA |
 | `build-triage` · `train-triage` | sinh dữ liệu triệu chứng · huấn luyện + đánh giá 2 tầng |
