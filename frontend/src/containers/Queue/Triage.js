@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { Modal, Button } from "react-bootstrap";
 import queueApi from "../../services/queueServices";
-import { errorText, formatHm, minutesText, PRIORITY_LABEL, SOURCE_LABEL } from "./queueUtils";
+import { errorText, formatHm, minutesText, PRIORITY_LABEL, REASON_LABEL, SOURCE_LABEL } from "./queueUtils";
 import "./Triage.scss";
 
 const POLL_MS = 10000;
@@ -77,7 +77,7 @@ export default function Triage() {
                     <td className="tr-no">{t.displayNo}</td>
                     <td>
                       {t.patientName || "—"}
-                      {t.priority !== "NORMAL" && <span className={`tr-pri ${t.priority}`}>{PRIORITY_LABEL[t.priority] || t.priority}</span>}
+                      {t.priority !== "NORMAL" && <span className={`tr-pri ${t.priority}`} title={REASON_LABEL[t.priorityReason] || ""}>{PRIORITY_LABEL[t.priority] || t.priority}</span>}
                     </td>
                     <td>{SOURCE_LABEL[t.source] || t.source}</td>
                     <td>{w === null ? "—" : `${w} phút`}</td>
