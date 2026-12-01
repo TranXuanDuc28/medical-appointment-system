@@ -25,7 +25,7 @@ export const reasonText = (r) => (r && REASONS[r]) || null;
 export const errorText = (res) => reasonText(res && res.reason) || (res && res.message) || "Có lỗi xảy ra";
 
 export const PRIORITY_LABEL = { NORMAL: "Thường", ELDERLY: "Ưu tiên", EMERGENCY: "Khẩn cấp" };
-export const SOURCE_LABEL = { ONLINE: "Đã đặt lịch", BOOKING: "Đã đặt lịch", WALK_IN: "Vãng lai" };
+export const SOURCE_LABEL = { BOOKED: "Đã đặt lịch", ONLINE: "Đã đặt lịch", BOOKING: "Đã đặt lịch", WALK_IN: "Vãng lai" };
 export const ETA_BASIS_LABEL = { ml: "AI dự đoán", history: "Theo lịch sử bác sĩ", default: "Ước lượng mặc định" };
 
 export const pad2 = (n) => String(n).padStart(2, "0");

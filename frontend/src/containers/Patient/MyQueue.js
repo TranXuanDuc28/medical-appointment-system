@@ -82,6 +82,9 @@ function TicketCard({ t, onAct, busy, highlight }) {
 export default function MyQueue() {
   const patient = useSelector((s) => s.patient.patientInfo);
   const loggedIn = useSelector((s) => s.patient.isLoggedInPatient);
+  // redux-persist khôi phục trạng thái đăng nhập bất đồng bộ: chưa xong thì chưa được kết luận "chưa đăng nhập"
+  // (nếu không, nhấn F5 trên trang này sẽ bị đẩy về trang chủ)
+  const rehydrated = useSelector((s) => !s.patient._persist || s.patient._persist.rehydrated !== false);
 
   const [tickets, setTickets] = useState([]);
   const [bookings, setBookings] = useState([]); // lịch hẹn hôm nay chưa có vé
@@ -149,6 +152,7 @@ export default function MyQueue() {
     load();
   };
 
+  if (!rehydrated) return <div className="container py-4">Đang tải…</div>;
   if (!loggedIn || !patient) return <Redirect to="/home" />;
 
   const live = tickets.filter((t) => ["WAITING", "CALLED", "IN_PROGRESS"].includes(t.status));
