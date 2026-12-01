@@ -32,6 +32,7 @@ export const queueApi = {
   emergency: (id, reason) => post(`/api/queue/tickets/${id}/emergency`, { reason }),
   postpone: (id) => post(`/api/queue/tickets/${id}/postpone`),
   cancel: (id) => post(`/api/queue/tickets/${id}/cancel`),
+  triage: () => get("/api/queue/triage"),
   myTickets: () => get("/api/queue/my-tickets"),
   checkIn: (bookingId) => post("/api/queue/check-in", { bookingId }),
   walkIn: (payload) => post("/api/queue/walk-in", payload),

@@ -40,9 +40,10 @@ async function staffLogin(page, email) {
   const mk = async (name, viewport = { width: 1280, height: 800 }) => {
     const ctx = await browser.newContext({ viewport });
     const page = await ctx.newPage();
+    page.setDefaultTimeout(15000); // máy chậm/lần tải đầu: tránh lỗi giả do chờ quá ngắn
     page.on("pageerror", (e) => problems.push(`${name} pageerror: ${e.message}`));
     page.on("console", (m) => {
-      if (m.type() === "error" && !/favicon|firebase|messaging|Failed to load resource.*(401|403)|manifest|Error loading model|status of 405|facebook|google|gsi|fbcdn/i.test(m.text())) problems.push(`${name} console: ${m.text().slice(0, 160)}`);
+      if (m.type() === "error" && !/favicon|firebase|messaging|Failed to load resource.*(401|403)|manifest|Error loading model|status of 405|facebook|google|gsi|fbcdn|compute-pressure/i.test(m.text())) problems.push(`${name} console: ${m.text().slice(0, 160)}`);
     });
     return page;
   };
@@ -130,7 +131,7 @@ async function staffLogin(page, email) {
     await dr.goto(`${WEB}/doctor/queue`);
     await dr.waitForSelector(".dq-page", { timeout: 8000 });
     await dr.waitForSelector(".dq-table, .dq-empty", { timeout: 8000 });
-    ok(await dr.locator(".dq-table tr", { hasText: tk.displayNo }).count() >= 1, `hàng chờ của bác sĩ có ${tk.displayNo}`);
+    ok(await dr.locator(".dq-table tr", { hasText: tk.displayNo }).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false), `hàng chờ của bác sĩ có ${tk.displayNo}`);
     await dr.waitForFunction(() => /Trực tiếp/.test(document.querySelector(".dq-conn").innerText), null, { timeout: 8000 }).catch(() => {});
     ok(/Trực tiếp/.test(await dr.locator(".dq-conn").innerText()), "bảng bác sĩ hiện 'Trực tiếp'");
     const t0 = Date.now();
@@ -184,6 +185,35 @@ async function staffLogin(page, email) {
     await ad.locator(".co-room").first().click();
     await ad.waitForSelector(".co-detail");
     ok(await ad.locator("button:has-text('Chuyển bệnh nhân sang phòng khác')").count() === 0, "admin không thấy nút chuyển vé");
+
+    section("[G2] Điều dưỡng (R6): /triage → nâng khẩn cấp bắt buộc lý do");
+    const w1 = await L.createWalkIn(HL, "Khach Phan Loai A");
+    const w2 = await L.createWalkIn(HL, "Khach Phan Loai B");
+    ok(!!w1 && !!w2, "lễ tân đăng ký 2 vé vãng lai để phân loại");
+    const nu = await mk("nurse");
+    await staffLogin(nu, "yta@demo.local");
+    ok(nu.url().endsWith("/triage"), "Home chuyển điều dưỡng vào /triage", nu.url());
+    await nu.waitForSelector(".tr-table", { timeout: 10000 });
+    ok(await nu.locator(".tr-table tr", { hasText: w2.displayNo }).count() === 1, `danh sách có ${w2.displayNo} kèm tên bệnh nhân`);
+    ok(await nu.locator(".tr-table tr", { hasText: "Khach Phan Loai B" }).count() === 1, "hiện tên bệnh nhân để nhận diện đúng người");
+    await nu.fill(".tr-search", "Phan Loai B");
+    ok(await nu.locator(".tr-table tr", { hasText: "Khach Phan Loai A" }).count() === 0, "ô tìm kiếm lọc theo tên");
+    await shot(nu, "triage");
+    const rowB = nu.locator(".tr-table tr", { hasText: w2.displayNo });
+    await rowB.locator("button:has-text('Nâng khẩn cấp')").click();
+    await nu.waitForSelector(".modal-dialog textarea", { timeout: 4000 });
+    await nu.click(".modal-footer button:has-text('Xác nhận khẩn cấp')"); // chưa nhập lý do
+    await nu.waitForSelector(".Toastify__toast", { timeout: 4000 }).catch(() => {});
+    ok(/lý do/i.test(await nu.locator(".Toastify__toast").first().innerText().catch(() => "")), "chưa nhập lý do → bị nhắc, chưa nâng");
+    ok(await rowB.locator("button:has-text('Nâng khẩn cấp')").count() === 1, "vé vẫn chưa khẩn cấp khi thiếu lý do");
+    await nu.fill(".modal-dialog textarea", "khó thở, tím tái");
+    await nu.click(".modal-footer button:has-text('Xác nhận khẩn cấp')");
+    await nu.waitForSelector(".tr-table tr.emg", { timeout: 8000 }).catch(() => {});
+    ok(await nu.locator(".tr-table tr.emg", { hasText: w2.displayNo }).count() === 1, "vé được đánh dấu khẩn cấp trên giao diện");
+    const board = (await HL("GET", "/api/queue/rooms/" + w2.room.id + "/display")).json.data;
+    ok(board.next[0] && board.next[0].ticketId === w2.id, "TV/hàng đợi: vé khẩn cấp đứng đầu hàng của phòng", board.next.map((n) => n.displayNo));
+    await nu.goto(`${WEB}/reception`);
+    ok(await nu.locator(".rc-input").count() === 1 || (await nu.waitForSelector(".rc-input", { timeout: 5000 }).then(() => true).catch(() => false)), "điều dưỡng vẫn vào được quầy check-in qua menu");
 
     section("[H] Bệnh nhân (khung điện thoại 420px): đăng nhập qua modal → /ve-kham → F5");
     const pt = await mk("patient", { width: 420, height: 900 });

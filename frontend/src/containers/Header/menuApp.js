@@ -116,6 +116,16 @@ export const receptionMenu = [
     ],
   },
 ];
+/** Điều dưỡng: phân loại khẩn cấp + quầy tiếp đón (check-in). */
+export const nurseMenu = [
+  {
+    name: "menu.nurse.menu",
+    menus: [
+      { name: "menu.nurse.triage", link: "/triage" },
+      { name: "menu.reception.desk", link: "/reception" },
+    ],
+  },
+];
 export const cashierMenu = [
   {
     name: "menu.cashier.cashier-menu",
