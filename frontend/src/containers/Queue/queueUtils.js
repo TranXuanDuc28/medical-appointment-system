@@ -24,8 +24,13 @@ export const reasonText = (r) => (r && REASONS[r]) || null;
 /** Ưu tiên: thông báo theo mã lỗi, rồi thông báo của server. */
 export const errorText = (res) => reasonText(res && res.reason) || (res && res.message) || "Có lỗi xảy ra";
 
-export const PRIORITY_LABEL = { NORMAL: "Thường", ELDERLY: "Ưu tiên", EMERGENCY: "Khẩn cấp" };
-export const SOURCE_LABEL = { BOOKED: "Đã đặt lịch", ONLINE: "Đã đặt lịch", BOOKING: "Đã đặt lịch", WALK_IN: "Vãng lai" };
+export const PRIORITY_LABEL = { NORMAL: "Thường", PRIORITY: "Ưu tiên", EMERGENCY: "Khẩn cấp" };
+/** Lý do ưu tiên (priority_reasons ở backend). */
+export const REASON_LABEL = {
+  ELDERLY: "Người cao tuổi (từ 65 tuổi)", CHILD: "Trẻ nhỏ (từ 6 tuổi trở xuống)", PREGNANT: "Phụ nữ có thai", DISABLED: "Người khuyết tật",
+  OTHER_PRIORITY: "Lý do ưu tiên khác", CRITICAL: "Cấp cứu / nguy kịch",
+};
+export const SOURCE_LABEL = { APPOINTMENT: "Đã đặt lịch", BOOKED: "Đã đặt lịch", ONLINE: "Đã đặt lịch", BOOKING: "Đã đặt lịch", WALK_IN: "Vãng lai" };
 export const ETA_BASIS_LABEL = { ml: "AI dự đoán", history: "Theo lịch sử bác sĩ", default: "Ước lượng mặc định" };
 
 export const pad2 = (n) => String(n).padStart(2, "0");

@@ -64,7 +64,7 @@ const { ok, skip, section, sleep, WEB, state } = L;
     const again = await H.reception("POST", "/api/queue/walk-in", { patientId: walk.patientId, specialtyId: sp.json.data[0].id });
     ok(again.status === 200 && again.json.data.patientId === walk.patientId && again.json.data.patientName === "Khach Kiem Thu", "chọn lại bệnh nhân đã có (patientId) → tái khám, không tạo người mới", again.json);
     const old = await H.reception("POST", "/api/queue/walk-in", { fullName: "Cu Gia E2E", dateOfBirth: "1940-01-01", specialtyId: sp.json.data[0].id });
-    ok(old.status === 200 && old.json.data.priority === "ELDERLY", "có ngày sinh từ 65 tuổi → tự ưu tiên", old.json);
+    ok(old.status === 200 && old.json.data.priority === "PRIORITY" && old.json.data.priorityReason === "ELDERLY", "có ngày sinh từ 65 tuổi → tự ưu tiên", old.json);
     ok((await H.reception("POST", "/api/queue/walk-in", { fullName: "Sai Ngay", dateOfBirth: "2999-01-01", specialtyId: sp.json.data[0].id })).status === 400, "ngày sinh ở tương lai bị từ chối (400)");
     // Hai vé phụ vừa tạo (một vé ưu tiên cao tuổi sẽ được gọi trước) không được làm nhiễu bước gọi số bên dưới
     for (const extra of [again.json.data, old.json.data]) await H.reception("POST", "/api/queue/tickets/" + extra.id + "/cancel");
@@ -153,7 +153,7 @@ const { ok, skip, section, sleep, WEB, state } = L;
       ok(busy.status === 409 && busy.json.reason === "DOCTOR_BUSY", "gọi tiếp khi đang khám → DOCTOR_BUSY", busy.json);
     }
     const fin = await HD("POST", `/api/queue/tickets/${called.id}/finish`);
-    ok(fin.status === 200 && fin.json.data.status === "DONE", "hoàn thành", fin.json);
+    ok(fin.status === 200 && fin.json.data.status === "COMPLETED", "hoàn thành", fin.json);
 
     section("[7] Khẩn cấp + ưu tiên người cao tuổi");
     const w2 = await L.createWalkIn(H.reception, "Khach Thu Hai");
@@ -178,6 +178,7 @@ const { ok, skip, section, sleep, WEB, state } = L;
     ok((await H.nurse("POST", `/api/queue/tickets/${w2.id}/emergency`, { reason: "" })).status >= 400, "điều dưỡng nâng khẩn cấp không có lý do bị từ chối");
     const emgNurse = await H.nurse("POST", `/api/queue/tickets/${w2.id}/emergency`, { reason: "đau ngực cấp" });
     ok(emgNurse.status === 200 && emgNurse.json.data.priority === "EMERGENCY", "điều dưỡng nâng khẩn cấp có lý do → thành công", emgNurse.json);
+    ok(emgNurse.json.data.priorityReason === "CRITICAL", "vé khẩn cấp mang lý do CRITICAL (ghi người phân loại ở CSDL)", emgNurse.json.data.priorityReason);
     const tri2 = await H.nurse("GET", "/api/queue/triage");
     const first = tri2.json.data.rooms.find((r) => r.room.id === w2.room.id).tickets[0];
     ok(first.id === w2.id && first.priority === "EMERGENCY", "sau khi nâng, vé đứng đầu danh sách phòng");
