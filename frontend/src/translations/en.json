@@ -49,6 +49,7 @@
       "doctor-menu": "Doctor",
       "manage-schedule": "Manage Doctor's schedule",
       "manage-patient": "Manage patients",
+      "queue": "Patient queue",
       "chat-patient": "Manage message"
     },
     "cashier": {

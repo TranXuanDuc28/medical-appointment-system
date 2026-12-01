@@ -72,6 +72,10 @@ export const doctorMenu = [
     name: "menu.doctor.doctor-menu",
     menus: [
       {
+        name: "menu.doctor.queue",
+        link: "/doctor/queue",
+      },
+      {
         name: "menu.doctor.manage-patient",
         link: "/doctor/manage-patient",
       },

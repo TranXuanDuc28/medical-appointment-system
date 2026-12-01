@@ -5,6 +5,7 @@ import ManageSchedule from "../containers/System/Doctor/ManageSchedule";
 import ManagePatient from "../containers/System/Doctor/ManagePatient";
 import Header from "../containers/Header/Header";
 import Chat from "../containers/Chat/index"
+import DoctorQueue from "../containers/Queue/DoctorQueue";
 class Doctor extends Component {
   render() {
     const { systemMenuPath, isLoggedIn } = this.props;
@@ -19,6 +20,7 @@ class Doctor extends Component {
                 component={ManageSchedule}
               />
               <Route path="/doctor/manage-patient" component={ManagePatient} />
+              <Route path="/doctor/queue" component={DoctorQueue} />
               <Route path="/doctor/chat" component={Chat} />
             </Switch>
           </div>

@@ -1,0 +1,47 @@
+/** Thông báo tiếng Việt cho các mã lỗi nghiệp vụ của hàng đợi (backend trả `reason`). */
+const REASONS = {
+  DOCTOR_BUSY: "Bác sĩ đang có ca đang gọi/đang khám. Hãy hoàn thành hoặc đánh vắng mặt ca đó trước.",
+  NOT_ENOUGH_CALLS: "Chưa gọi đủ 3 lần nên chưa thể đánh vắng mặt.",
+  NOT_TODAY: "Chỉ thao tác được với lịch của hôm nay.",
+  NO_ROOM: "Bác sĩ chưa được gán phòng khám. Hãy nhờ quản trị viên gán phòng.",
+  NO_DOCTOR_AVAILABLE: "Hiện không có bác sĩ nào đang trực.",
+  QUEUE_EMPTY: "Không còn bệnh nhân đang chờ.",
+  NOT_ALLOWED: "Bạn không có quyền thực hiện thao tác này.",
+  FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",
+  INVALID_TRANSITION: "Trạng thái vé không cho phép thao tác này (có thể vừa được người khác xử lý).",
+  MAX_CALLS: "Đã gọi tối đa số lần cho phép.",
+  MAX_POSTPONE: "Đã dời lượt tối đa số lần cho phép.",
+  ALREADY: "Bệnh nhân đã check-in rồi.",
+  BOOKING_NOT_CONFIRMED: "Lịch hẹn chưa được xác nhận nên chưa check-in được.",
+  NO_SCHEDULE: "Bác sĩ không có lịch trực phù hợp.",
+  TICKET_CLOSED: "Vé đã kết thúc.",
+  NOT_FOUND: "Không tìm thấy vé.",
+  NETWORK: "Không kết nối được máy chủ.",
+};
+
+export const reasonText = (r) => (r && REASONS[r]) || null;
+
+/** Ưu tiên: thông báo theo mã lỗi, rồi thông báo của server. */
+export const errorText = (res) => reasonText(res && res.reason) || (res && res.message) || "Có lỗi xảy ra";
+
+export const PRIORITY_LABEL = { NORMAL: "Thường", ELDERLY: "Ưu tiên", EMERGENCY: "Khẩn cấp" };
+export const SOURCE_LABEL = { ONLINE: "Đã đặt lịch", BOOKING: "Đã đặt lịch", WALK_IN: "Vãng lai" };
+export const ETA_BASIS_LABEL = { ml: "AI dự đoán", history: "Theo lịch sử bác sĩ", default: "Ước lượng mặc định" };
+
+export const pad2 = (n) => String(n).padStart(2, "0");
+
+export const formatClock = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+
+export const formatHm = (iso) => {
+  if (!iso) return "--:--";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "--:--" : `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+/** Số giây -> "mm:ss". */
+export const formatElapsed = (sec) => {
+  const s = Math.max(0, Math.floor(sec));
+  return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
+};
+
+export const minutesText = (m) => (m === null || m === undefined ? "—" : `${Math.round(m)} phút`);
