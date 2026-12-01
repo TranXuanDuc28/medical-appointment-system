@@ -45,4 +45,8 @@ export const USER_ROLE = {
   DOCTOR: "R2",
   PATIENT: "R3",
   CASHIER: "R4",
+  RECEPTIONIST: "R5",
+  NURSE: "R6",
+  COORDINATOR: "R7",
+  DISPLAY_DEVICE: "R8",
 };

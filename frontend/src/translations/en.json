@@ -52,6 +52,10 @@
       "queue": "Patient queue",
       "chat-patient": "Manage message"
     },
+    "reception": {
+      "menu": "Front desk",
+      "desk": "Check-in and walk-in"
+    },
     "cashier": {
       "cashier-menu": "Cashier",
       "manage-payment": "Manage payment",

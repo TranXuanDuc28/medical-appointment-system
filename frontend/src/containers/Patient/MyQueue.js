@@ -62,7 +62,7 @@ function TicketCard({ t, onAct, busy, highlight }) {
       {t.booking && active && (
         <div className="mq-qr">
           <QRCodeSVG value={checkInPayload(t.booking.id)} size={120} />
-          <small>Mã lịch hẹn {t.booking.code || t.booking.id} · đưa mã này cho nhân viên nếu cần</small>
+          <small>Mã check-in: <b>{t.booking.id}</b> · đưa mã QR hoặc mã số này cho nhân viên quầy nếu cần</small>
         </div>
       )}
 
@@ -180,7 +180,7 @@ export default function MyQueue() {
               <div className="mq-booking" key={b.id}>
                 <div>
                   <b>{b.timeType}</b> · BS {b.doctorName} · {b.specialty}
-                  <div className="mq-b-status">Trạng thái: {b.status}</div>
+                  <div className="mq-b-status">Trạng thái: {b.status} · Mã check-in: <b>{b.id}</b></div>
                 </div>
                 <div className="mq-b-qr"><QRCodeSVG value={checkInPayload(b.id)} size={84} /></div>
                 <button disabled={busy} onClick={() => checkIn(b)}>Tôi đã đến – Check-in</button>

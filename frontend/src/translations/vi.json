@@ -53,6 +53,10 @@
       "queue": "Hàng đợi khám",
       "chat-patient": "Quản lý tin nhắn"
     },
+    "reception": {
+      "menu": "Quầy tiếp đón",
+      "desk": "Check-in và đăng ký vãng lai"
+    },
     "cashier": {
       "cashier-menu": "Thu ngân",
       "manage-payment": "Quản lý viện phí",

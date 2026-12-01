@@ -90,6 +90,17 @@ export const doctorMenu = [
     ],
   },
 ];
+export const receptionMenu = [
+  {
+    name: "menu.reception.menu",
+    menus: [
+      {
+        name: "menu.reception.desk",
+        link: "/reception",
+      },
+    ],
+  },
+];
 export const cashierMenu = [
   {
     name: "menu.cashier.cashier-menu",
