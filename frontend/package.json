@@ -59,7 +59,10 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "e2e:api": "node e2e/api.js",
+    "e2e:ui": "node e2e/ui.js",
+    "e2e": "node e2e/api.js && node e2e/ui.js"
   },
   "eslintConfig": {
     "extends": "react-app"
@@ -79,6 +82,7 @@
   "devDependencies": {
     "@babel/core": "^7.28.4",
     "@types/react-router-dom": "^5.3.3",
+    "playwright-core": "^1.65.1",
     "sass": "^1.92.1"
   }
 }
