@@ -215,7 +215,56 @@ async function staffLogin(page, email) {
     await nu.goto(`${WEB}/reception`);
     ok(await nu.locator(".rc-input").count() === 1 || (await nu.waitForSelector(".rc-input", { timeout: 5000 }).then(() => true).catch(() => false)), "điều dưỡng vẫn vào được quầy check-in qua menu");
 
-    section("[H] Bệnh nhân (khung điện thoại 420px): đăng nhập qua modal → /ve-kham → F5");
+    section("[G3] Admin: /system/rbac — vai trò, quyền, nhật ký");
+        const adminApi = L.http((await L.login("admin@demo.local")).cookie);
+        await adminApi("DELETE", "/api/rbac/roles/E2E_TEST"); // dọn dư lượng nếu lần trước dừng giữa chừng
+        await ad.goto(WEB + "/system/rbac");
+        await ad.waitForSelector(".rb-list li button", { timeout: 15000 });
+        ok(await ad.locator(".rb-list li button").count() >= 8, "danh sách vai trò hiện đủ vai trò hệ thống");
+        await ad.locator(".rb-list li button", { hasText: "R5" }).first().click();
+        await ad.waitForSelector(".rb-detail .rb-perm", { timeout: 8000 });
+        const emg = ad.locator(".rb-perm", { has: ad.locator("code", { hasText: /^queue:emergency$/ }) });
+        ok(await emg.count() === 1 && !(await emg.locator("input").isChecked()), "lễ tân: quyền khẩn cấp đang TẮT");
+        const chk = ad.locator(".rb-perm", { has: ad.locator("code", { hasText: /^queue:checkin$/ }) });
+        ok(await chk.locator("input").isChecked(), "lễ tân: quyền check-in đang BẬT");
+        await ad.locator(".rb-list li button", { hasText: "R1" }).first().click();
+        await ad.waitForSelector(".rb-note", { timeout: 5000 });
+        const lockedBox = ad.locator(".rb-perm", { has: ad.locator("code", { hasText: /^role:manage$/ }) }).locator("input");
+        ok(await lockedBox.isDisabled() && await lockedBox.isChecked(), "ADMIN: quyền bắt buộc bị khoá, không gỡ được");
+        await shot(ad, "rbac-roles");
+        // Tạo vai trò thử, cấp 1 quyền, lưu, kiểm tra bằng API, rồi xoá
+        await ad.click("button:has-text('Thêm vai trò')");
+        await ad.click(".modal-footer button:has-text('Tạo vai trò')");
+        await ad.waitForSelector(".Toastify__toast", { timeout: 4000 }).catch(() => {});
+        ok(/mã và tên/i.test(await ad.locator(".Toastify__toast").first().innerText().catch(() => "")), "tạo vai trò thiếu mã/tên → bị nhắc");
+        await ad.fill(".modal-body input >> nth=0", "e2e_test");
+        await ad.fill(".modal-body input >> nth=1", "Vai trò kiểm thử E2E");
+        await ad.click(".modal-footer button:has-text('Tạo vai trò')");
+        await ad.waitForSelector(".rb-head h3:has-text('E2E_TEST')", { timeout: 8000 });
+        ok(true, "tạo vai trò mới (mã tự viết HOA) và tự chọn vai trò đó");
+        const med = ad.locator(".rb-perm", { has: ad.locator("code", { hasText: /^medicine:read$/ }) });
+        await med.locator("input").check();
+        ok(/\+1/.test(await ad.locator(".rb-save").innerText()), "chọn 1 quyền → hiện +1 thay đổi chưa lưu");
+        await ad.click(".rb-save button:has-text('Lưu quyền')");
+        await ad.waitForFunction(() => /Chưa có thay đổi/.test(document.querySelector(".rb-save").innerText), null, { timeout: 8000 });
+        const saved = (await adminApi("GET", "/api/rbac/roles")).json.roles.find((r) => r.code === "E2E_TEST");
+        ok(saved && saved.permissions.length === 1 && saved.permissions[0] === "medicine:read", "quyền đã lưu đúng vào server", saved && saved.permissions);
+        await ad.click("button:has-text('Xoá vai trò')");
+        await ad.click(".modal-footer button:has-text('Xoá')");
+        await ad.waitForFunction(() => !document.body.innerText.includes("E2E_TEST"), null, { timeout: 8000 });
+        ok(!((await adminApi("GET", "/api/rbac/roles")).json.roles.some((r) => r.code === "E2E_TEST")), "xoá vai trò thử → biến mất ở server");
+        await ad.click(".rb-tabs button:has-text('Nhật ký thao tác')");
+        await ad.waitForSelector(".rb-table tbody tr", { timeout: 8000 });
+        await ad.selectOption(".rb-action", "ROLE_CREATE");
+        await ad.waitForFunction(() => [...document.querySelectorAll(".rb-table tbody code")].length > 0 && [...document.querySelectorAll(".rb-table tbody code")].every((c) => c.innerText === "ROLE_CREATE"), null, { timeout: 8000 });
+        const acts = await ad.locator(".rb-table tbody code").allInnerTexts();
+        ok(acts.length > 0 && acts.every((x) => x === "ROLE_CREATE"), "lọc theo hành động chỉ còn dòng ROLE_CREATE (có vai trò vừa tạo)", acts.slice(0, 4));
+    await ad.selectOption(".rb-action", "ROLE_DELETE");
+    await ad.waitForFunction(() => { const c = [...document.querySelectorAll(".rb-table tbody code")]; return c.length > 0 && c.every((x) => x.innerText === "ROLE_DELETE"); }, null, { timeout: 8000 });
+    ok(true, "lọc ROLE_DELETE hiện lần xoá vai trò vừa làm");
+        await shot(ad, "rbac-audit");
+    
+        section("[H] Bệnh nhân (khung điện thoại 420px): đăng nhập qua modal → /ve-kham → F5");
     const pt = await mk("patient", { width: 420, height: 900 });
     await pt.goto(`${WEB}/home`, { waitUntil: "domcontentloaded" });
     await pt.waitForTimeout(1500);

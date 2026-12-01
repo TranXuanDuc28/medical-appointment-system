@@ -37,6 +37,7 @@
       "manage-admin": "Manage admins",
       "crud": "CRUD user",
       "crud-redux": "Manage User",
+      "rbac": "Roles, permissions and audit log",
       "clinic": "Clinics",
       "manage-clinic": "Manage clinics",
       "specialty": "Specialties",

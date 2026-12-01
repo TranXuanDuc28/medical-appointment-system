@@ -37,6 +37,7 @@
       "manage-admin": "Quản lý admin",
       "crud": "CRUD user",
       "crud-redux": "Quản lý người dùng",
+      "rbac": "Phân quyền và nhật ký",
       "clinic": "Phòng khám",
       "manage-clinic": "Quản lý phòng khám",
       "specialty": "Chuyên khoa",

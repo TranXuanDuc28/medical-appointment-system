@@ -4,8 +4,8 @@ Hai bộ kiểm thử chạy trên hệ thống đang chạy thật (không mock
 
 | Lệnh | Nội dung | Số kiểm tra |
 |---|---|---|
-| `npm run e2e:api` | API + socket: đăng nhập cookie/CORS, check-in, vãng lai, gọi số → TV (đo độ trễ), bảng bác sĩ, heatmap, thống kê, chuyển vé, phân quyền | ~81 |
-| `npm run e2e:ui` | Chromium thật (Playwright): lễ tân, TV, bác sĩ, điều dưỡng (phân loại khẩn cấp), điều phối, admin, bệnh nhân (khung 420 px) — realtime giữa nhiều trình duyệt, chụp ảnh vào `e2e/screenshots/` | ~46 |
+| `npm run e2e:api` | API + socket: đăng nhập cookie/CORS, check-in, vãng lai, gọi số → TV (đo độ trễ), bảng bác sĩ, heatmap, thống kê, chuyển vé, phân quyền | ~89 |
+| `npm run e2e:ui` | Chromium thật (Playwright): lễ tân, TV, bác sĩ, điều dưỡng (phân loại khẩn cấp), điều phối, admin (kể cả trang phân quyền và nhật ký), bệnh nhân (khung 420 px) — realtime giữa nhiều trình duyệt, chụp ảnh vào `e2e/screenshots/` | ~57 |
 | `npm run e2e` | Chạy lần lượt cả hai | |
 
 ## Chuẩn bị
