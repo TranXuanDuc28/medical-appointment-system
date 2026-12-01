@@ -40,6 +40,7 @@ export const queueApi = {
   checkIn: (target) => post("/api/queue/check-in", typeof target === "object" ? target : { bookingId: target }),
   walkIn: (payload) => post("/api/queue/walk-in", payload),
   suggestWalkIn: (params) => get("/api/queue/walk-in/suggest", params),
+  searchPatients: (q) => get("/api/queue/patients/search", { q }),
   heatmap: (params) => get("/api/queue/heatmap", params),
   stats: (params) => get("/api/queue/stats", params),
   transfer: (id, body) => post(`/api/queue/tickets/${id}/transfer`, body),

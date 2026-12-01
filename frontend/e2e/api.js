@@ -53,6 +53,21 @@ const { ok, skip, section, sleep, WEB, state } = L;
     ok(badName.status >= 400 && badName.json.errCode !== 0, "tên quá ngắn bị từ chối", badName.json);
     const ciMissing = await H.reception("POST", "/api/queue/check-in", { bookingId: 999999 });
     ok(ciMissing.status === 404, "check-in mã không tồn tại → 404 kèm thông báo", ciMissing.json);
+    // Pha 1 v3: bệnh nhân vãng lai là một người thật (patients)
+    ok(Number.isInteger(walk.patientId), "vé vãng lai gắn một bệnh nhân (patientId)", walk.patientId);
+    const srch = await H.reception("GET", "/api/queue/patients/search?q=" + encodeURIComponent("Khach Kiem Thu"));
+    ok(srch.status === 200 && srch.json.data.some((p) => p.id === walk.patientId && "visitCount" in p && "lastVisit" in p), "lễ tân tìm được bệnh nhân vãng lai theo tên (kèm số lần khám)", srch.json);
+    ok((await H.reception("GET", "/api/queue/patients/search?q=0900000000")).json.data.length > 0, "tìm theo số điện thoại");
+    ok((await H.reception("GET", "/api/queue/patients/search?q=a")).json.data.length === 0, "từ khoá quá ngắn → không có kết quả");
+    ok((await H.nurse("GET", "/api/queue/patients/search?q=Khach")).status === 403, "điều dưỡng không tìm được bệnh nhân (403 — dữ liệu cá nhân)");
+    ok((await H.patient("GET", "/api/queue/patients/search?q=Khach")).status === 403, "bệnh nhân không tìm được người khác (403)");
+    const again = await H.reception("POST", "/api/queue/walk-in", { patientId: walk.patientId, specialtyId: sp.json.data[0].id });
+    ok(again.status === 200 && again.json.data.patientId === walk.patientId && again.json.data.patientName === "Khach Kiem Thu", "chọn lại bệnh nhân đã có (patientId) → tái khám, không tạo người mới", again.json);
+    const old = await H.reception("POST", "/api/queue/walk-in", { fullName: "Cu Gia E2E", dateOfBirth: "1940-01-01", specialtyId: sp.json.data[0].id });
+    ok(old.status === 200 && old.json.data.priority === "ELDERLY", "có ngày sinh từ 65 tuổi → tự ưu tiên", old.json);
+    ok((await H.reception("POST", "/api/queue/walk-in", { fullName: "Sai Ngay", dateOfBirth: "2999-01-01", specialtyId: sp.json.data[0].id })).status === 400, "ngày sinh ở tương lai bị từ chối (400)");
+    // Hai vé phụ vừa tạo (một vé ưu tiên cao tuổi sẽ được gọi trước) không được làm nhiễu bước gọi số bên dưới
+    for (const extra of [again.json.data, old.json.data]) await H.reception("POST", "/api/queue/tickets/" + extra.id + "/cancel");
     const ciCodeMissing = await H.reception("POST", "/api/queue/check-in", { code: "ZZZZZZZZ" });
     ok(ciCodeMissing.status === 404, "check-in bằng mã vé không tồn tại → 404", ciCodeMissing.json);
     ok((await H.reception("POST", "/api/queue/check-in", { code: "ab" })).status === 400, "mã vé sai định dạng → 400");
