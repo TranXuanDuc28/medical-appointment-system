@@ -9,6 +9,7 @@ class Home extends Component {
     // Nhân viên quầy / thiết bị TV không dùng khu quản trị: đưa thẳng tới màn hình của họ
     const role = userInfo && userInfo.roleId;
     if (isLoggedIn && (role === "R5" || role === "R6")) linkToRedirect = "/reception";
+    if (isLoggedIn && role === "R7") linkToRedirect = "/coordinator";
     if (isLoggedIn && role === "R8") linkToRedirect = "/tv";
 
     return <Redirect to={linkToRedirect} />;

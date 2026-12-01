@@ -53,6 +53,10 @@
       "queue": "Hàng đợi khám",
       "chat-patient": "Quản lý tin nhắn"
     },
+    "coordinator": {
+      "menu": "Điều phối",
+      "heatmap": "Bản đồ nhiệt và thống kê hàng đợi"
+    },
     "reception": {
       "menu": "Quầy tiếp đón",
       "desk": "Check-in và đăng ký vãng lai"

@@ -48,6 +48,7 @@ import AIAssistant from "./HomePage/AIAssistant";
 import TvDisplay from "./Queue/TvDisplay";
 import MyQueue from "./Patient/MyQueue";
 import Reception from "../routes/Reception";
+import Coordinator from "../routes/Coordinator";
 
 // Hook emit ADD_USER khi patient login thành công
 function useRegisterPatientSocket() {
@@ -219,6 +220,10 @@ class App extends Component {
                   <Route
                     path={"/doctor/"}
                     component={userIsAuthenticated(Doctor)}
+                  />
+                  <Route
+                    path="/coordinator"
+                    component={userIsAuthenticated(Coordinator)}
                   />
                   <Route
                     path="/reception"

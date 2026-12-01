@@ -34,6 +34,10 @@ export const adminMenu = [
         name: "menu.admin.manage-clinic",
         link: "/system/manage-clinic",
       },
+      {
+        name: "menu.coordinator.heatmap",
+        link: "/coordinator",
+      },
     ],
   },
   {
@@ -86,6 +90,17 @@ export const doctorMenu = [
       {
         name: "menu.doctor.chat-patient",
         link: "/doctor/chat",
+      },
+    ],
+  },
+];
+export const coordinatorMenu = [
+  {
+    name: "menu.coordinator.menu",
+    menus: [
+      {
+        name: "menu.coordinator.heatmap",
+        link: "/coordinator",
       },
     ],
   },

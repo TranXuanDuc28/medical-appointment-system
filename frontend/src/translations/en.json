@@ -52,6 +52,10 @@
       "queue": "Patient queue",
       "chat-patient": "Manage message"
     },
+    "coordinator": {
+      "menu": "Coordination",
+      "heatmap": "Queue heatmap and statistics"
+    },
     "reception": {
       "menu": "Front desk",
       "desk": "Check-in and walk-in"
