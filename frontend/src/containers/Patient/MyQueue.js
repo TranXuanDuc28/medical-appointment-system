@@ -188,6 +188,7 @@ export default function MyQueue() {
                 </div>
                 <div className="mq-b-qr"><QRCodeSVG value={checkInPayload(b.id)} size={84} /></div>
                 <button disabled={busy} onClick={() => checkIn(b)}>Tôi đã đến – Check-in</button>
+                <small className="d-block text-muted">Tự check-in được từ 1 giờ trước giờ hẹn; hoặc đưa mã QR cho lễ tân.</small>
               </div>
             ))}
             <div className="mq-note">Chỉ check-in được lịch hẹn đã xác nhận qua email và đúng ngày khám. Bạn cũng có thể đưa mã QR cho nhân viên quầy.</div>
