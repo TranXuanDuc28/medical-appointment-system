@@ -33,6 +33,7 @@ Hai bộ kiểm thử chạy trên hệ thống đang chạy thật (không mock
 - **Giới hạn đăng nhập:** API cho 30 lần đăng nhập / 15 phút / IP. Một lần `npm run e2e` dùng khoảng 20–25 lần;
   chạy liên tiếp sẽ gặp lỗi 429 (script báo rõ). Khi chạy trên máy dev có thể đặt `LOAD_TEST_DISABLE_RATE_LIMIT=true`
   cho container `api` — **không** bật ở môi trường thật.
+- **Chạy đủ mọi đường:** các phần check-in bằng QR và mã vé cần lịch hẹn hôm nay chưa check-in. Đặt lại trước khi chạy: `cd ../backend && npm run demo:reset -- --yes` (hoặc `docker compose exec api node scripts/demo-reset.js --yes`); khi đó mục `BỎ QUA` biến mất (API ~110 đạt, trình duyệt ~65 đạt).
 - **Dữ liệu:** mỗi lần chạy dọn hàng đợi hôm nay ở đầu và cuối (hoàn thành ca đang xử lý, huỷ vé đang chờ), nên chạy lại được.
   Kịch bản chính dùng vé *vãng lai* nên không phụ thuộc lịch hẹn. Phần check-in bằng QR/lịch hẹn chỉ chạy khi
   `benhnhan1`/`benhnhan2` còn lịch hôm nay chưa check-in; nếu không sẽ in `BỎ QUA` (làm mới bằng `npm run db:reset` ở `backend/`).
