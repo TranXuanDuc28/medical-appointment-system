@@ -64,7 +64,7 @@ export default function DoctorQueue() {
   };
 
   /** Lịch hẹn còn S2 sau khi khám xong: bác sĩ phải lập đơn thuốc/hoá đơn ở Quản lý bệnh nhân thì thu ngân mới thu được. */
-  const needsInvoice = (t) => !!(t && t.booking && t.booking.status === "S2");
+  const needsInvoice = (t) => !!(t && t.booking && t.booking.status === "CONFIRMED");
   const billingHint = (t) => (needsInvoice(t) ? "Hoàn thành ca khám. Nhớ lập đơn thuốc/hoá đơn ở mục Quản lý bệnh nhân để thu ngân thu tiền." : "Hoàn thành ca khám");
 
   if (!doctorId) return <div className="dq-page"><p>Cần đăng nhập bằng tài khoản bác sĩ.</p></div>;
