@@ -63,6 +63,10 @@ export default function DoctorQueue() {
     await act(() => queueApi.emergency(t.id, reason.trim()), `Đã đưa ${t.displayNo} lên đầu hàng`);
   };
 
+  /** Lịch hẹn còn S2 sau khi khám xong: bác sĩ phải lập đơn thuốc/hoá đơn ở Quản lý bệnh nhân thì thu ngân mới thu được. */
+  const needsInvoice = (t) => !!(t && t.booking && t.booking.status === "S2");
+  const billingHint = (t) => (needsInvoice(t) ? "Hoàn thành ca khám. Nhớ lập đơn thuốc/hoá đơn ở mục Quản lý bệnh nhân để thu ngân thu tiền." : "Hoàn thành ca khám");
+
   if (!doctorId) return <div className="dq-page"><p>Cần đăng nhập bằng tài khoản bác sĩ.</p></div>;
 
   const current = board && board.current[0];
@@ -126,7 +130,7 @@ export default function DoctorQueue() {
                 </>
               )}
               {current.status === "IN_PROGRESS" && (
-                <Button disabled={busy} variant="primary" size="lg" onClick={() => act(() => queueApi.finish(current.id), "Hoàn thành ca khám")}>Hoàn thành</Button>
+                <Button disabled={busy} variant="primary" size="lg" onClick={() => act(() => queueApi.finish(current.id), billingHint(current))}>Hoàn thành</Button>
               )}
             </div>
           </>
@@ -182,7 +186,7 @@ export default function DoctorQueue() {
         {done.length === 0 ? <p className="dq-empty">Chưa có ca nào hoàn thành.</p> : (
           <ul className="dq-done">
             {done.map((t) => (
-              <li key={t.id}><b>{t.displayNo}</b> {t.patientName || ""} <small>{formatHm(t.startedAt)}–{formatHm(t.finishedAt)}</small></li>
+              <li key={t.id}><b>{t.displayNo}</b> {t.patientName || ""} <small>{formatHm(t.startedAt)}–{formatHm(t.finishedAt)}</small>{needsInvoice(t) ? <span className="dq-pri" title="Vào Quản lý bệnh nhân để lập đơn thuốc/hoá đơn">Chưa lập hoá đơn</span> : null}</li>
             ))}
           </ul>
         )}

@@ -14,7 +14,7 @@ const { ok, skip, section, sleep, WEB, state } = L;
 
     section("[1] Đăng nhập + CORS (cookie qua Origin của web)");
     const roles = {};
-    const accounts = { admin: "admin@demo.local", doctor: "bacsi1@demo.local", patient: "benhnhan1@demo.local", reception: "letan@demo.local", coord: "dieuphoi@demo.local", tv: "tv@demo.local", nurse: "yta@demo.local" };
+    const accounts = { admin: "admin@demo.local", doctor: "bacsi1@demo.local", patient: "benhnhan1@demo.local", reception: "letan@demo.local", coord: "dieuphoi@demo.local", tv: "tv@demo.local", nurse: "yta@demo.local", cashier: "thungan@demo.local" };
     for (const [k, e] of Object.entries(accounts)) {
       roles[k] = await L.login(e);
       ok(roles[k].body.errCode === 0 && roles[k].cookie.includes("jwt"), `${k}: đăng nhập, nhận cookie jwt`, roles[k].body);
@@ -206,6 +206,22 @@ const { ok, skip, section, sleep, WEB, state } = L;
     ok((await H.doctor("GET", "/api/rbac/roles")).status === 403, "bác sĩ không xem được vai trò (403)");
     ok((await H.reception("GET", "/api/rbac/audit-logs")).status === 403, "lễ tân không xem được nhật ký (403)");
     ok((await H.coord("PUT", "/api/rbac/roles/R5/permissions", { permissions: [] })).status === 403, "điều phối không sửa được quyền (403)");
+
+    section("[8c] Thu tiền vãng lai (thu ngân)");
+    const bl = await H.cashier("GET", "/api/queue/billing/walk-in");
+    ok(bl.status === 200 && Array.isArray(bl.json.data.items) && typeof bl.json.data.unpaid === "number", "thu ngân xem được danh sách vãng lai đã khám", bl.json);
+    const wRow = bl.json.data.items.find((x) => x.ticketId === walk.id);
+    ok(wRow && wRow.paid === false && wRow.patientName === "Khach Kiem Thu", "vé vãng lai vừa khám xong nằm trong danh sách, chưa thu", wRow);
+    ok(wRow && "suggestedAmount" in wRow, "có số tiền gợi ý (giá khám)");
+    ok((await H.reception("GET", "/api/queue/billing/walk-in")).status === 403, "lễ tân không xem được danh sách thu tiền (403)");
+    ok((await H.reception("POST", "/api/queue/tickets/" + walk.id + "/bill", { amount: 100000 })).status === 403, "lễ tân không thu tiền được (403)");
+    ok((await H.cashier("POST", "/api/queue/tickets/" + walk.id + "/bill", { amount: 0 })).status === 400, "số tiền 0 bị từ chối (400)");
+    const billed = await H.cashier("POST", "/api/queue/tickets/" + walk.id + "/bill", { amount: 150000, method: "CASH" });
+    ok(billed.status === 200 && billed.json.data.amount === 150000, "thu tiền thành công", billed.json);
+    ok((await H.cashier("POST", "/api/queue/tickets/" + walk.id + "/bill", { amount: 150000 })).status === 409, "thu lần hai bị chặn (409 ALREADY)");
+    const bl2 = await H.cashier("GET", "/api/queue/billing/walk-in");
+    ok(bl2.json.data.items.find((x) => x.ticketId === walk.id).paid === true, "danh sách ghi nhận đã thu");
+    ok((await H.cashier("POST", "/api/queue/tickets/" + w2.id + "/bill", { amount: 150000 })).status === 409, "vé chưa khám xong không thu được (409)");
 
     section("[9] Phân quyền màn hình");
     ok((await H.patient("GET", "/api/queue/heatmap")).status === 403, "bệnh nhân không xem được heatmap");
