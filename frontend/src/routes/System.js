@@ -11,6 +11,7 @@ import ManageClinic from "../containers/System/Clinic/ManageClinic";
 import ManagePaymentPatient from "../containers/System/Cashier/ManagePaymentPatient";
 import ManageHandbook from "../containers/System/HandBook/ManageHandbook";
 import ManageQuestion from "../containers/System/Question/ManageQuestion";
+import RbacManage from "../containers/System/Admin/RbacManage";
 class System extends Component {
   render() {
     const { systemMenuPath, isLoggedIn } = this.props;
@@ -28,6 +29,7 @@ class System extends Component {
                 component={ManageSpecialty}
               />
               <Route path="/system/manage-clinic" component={ManageClinic} />
+              <Route path="/system/rbac" component={RbacManage} />
               <Route
                 path="/system/manage-handbook"
                 component={ManageHandbook}

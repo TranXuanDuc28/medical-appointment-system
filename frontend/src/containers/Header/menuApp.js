@@ -8,6 +8,10 @@ export const adminMenu = [
         link: "/system/user-redux",
       },
       {
+        name: "menu.admin.rbac",
+        link: "/system/rbac",
+      },
+      {
         name: "menu.admin.manage-doctor",
         link: "/system/manage-doctor",
       },

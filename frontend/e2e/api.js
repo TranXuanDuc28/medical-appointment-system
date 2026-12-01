@@ -183,6 +183,23 @@ const { ok, skip, section, sleep, WEB, state } = L;
     ok((await H.coord("POST", `/api/queue/tickets/${w2.id}/transfer`, {})).status === 400, "chuyển vé không có lý do → 400");
     ok((await H.admin("POST", `/api/queue/tickets/${w2.id}/transfer`, { reason: "thu quyen admin" })).status === 403, "admin không có quyền chuyển vé (nút chỉ hiện cho R7)");
 
+    section("[8b] RBAC: vai trò, quyền, nhật ký (giao diện quản trị)");
+    const rl = await H.admin("GET", "/api/rbac/roles");
+    ok(rl.status === 200 && rl.json.roles.length >= 8, "admin xem được danh sách vai trò (R1–R8)", rl.status);
+    ok(rl.json.roles.every((r) => ["code", "name", "isSystem", "userCount", "permissions"].every((k) => k in r)), "mỗi vai trò có code/name/isSystem/userCount/permissions[]");
+    const r5 = rl.json.roles.find((r) => r.code === "R5");
+    ok(r5 && !r5.permissions.includes("queue:emergency") && r5.permissions.includes("queue:checkin"), "lễ tân: có check-in, không có khẩn cấp (sau migration)");
+    const pl = await H.admin("GET", "/api/rbac/permissions");
+    ok(pl.status === 200 && pl.json.permissions.every((p) => p.code && p.group && p.description), "danh mục quyền có code/group/description");
+    const r1 = rl.json.roles.find((r) => r.code === "R1");
+    const lockedGone = await H.admin("PUT", "/api/rbac/roles/R1/permissions", { permissions: r1.permissions.filter((p) => p !== "role:manage") });
+    ok(lockedGone.status === 400, "không gỡ được quyền bắt buộc của ADMIN (400)", lockedGone.json);
+    const al = await H.admin("GET", "/api/rbac/audit-logs?limit=5");
+    ok(al.status === 200 && Array.isArray(al.json.items) && typeof al.json.total === "number", "nhật ký: items[] + total", al.status);
+    ok((await H.doctor("GET", "/api/rbac/roles")).status === 403, "bác sĩ không xem được vai trò (403)");
+    ok((await H.reception("GET", "/api/rbac/audit-logs")).status === 403, "lễ tân không xem được nhật ký (403)");
+    ok((await H.coord("PUT", "/api/rbac/roles/R5/permissions", { permissions: [] })).status === 403, "điều phối không sửa được quyền (403)");
+
     section("[9] Phân quyền màn hình");
     ok((await H.patient("GET", "/api/queue/heatmap")).status === 403, "bệnh nhân không xem được heatmap");
     ok((await H.reception("POST", "/api/queue/doctor/call-next")).status === 403, "lễ tân không gọi số được");
