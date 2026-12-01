@@ -1,0 +1,218 @@
+/**
+ * E2E trên trình duyệt thật (Chromium qua Playwright): đăng nhập qua giao diện, thao tác như người dùng,
+ * và đo hiển thị realtime giữa nhiều trình duyệt (lễ tân, TV, bác sĩ, điều phối, bệnh nhân).
+ * Chạy: npm run e2e:ui   (cần stack đang chạy, đã seed demo; ảnh chụp lưu ở e2e/screenshots/)
+ * Chọn trình duyệt: biến CHROME_PATH, hoặc `npx playwright-core install chromium`, hoặc Chrome cài sẵn.
+ */
+const { chromium } = require("playwright-core");
+const fs = require("fs");
+const path = require("path");
+const L = require("./lib");
+const { ok, skip, section, WEB, PW, state } = L;
+
+const SHOTS = path.join(__dirname, "screenshots");
+const shot = (page, name, opts) => page.screenshot({ path: path.join(SHOTS, `${name}.png`), ...opts });
+
+const launch = async () => {
+  const args = ["--autoplay-policy=no-user-gesture-required"];
+  const tries = [];
+  if (process.env.CHROME_PATH) tries.push({ executablePath: process.env.CHROME_PATH });
+  tries.push({}, { channel: "chrome" }, { channel: "msedge" });
+  let last;
+  for (const t of tries) {
+    try { return await chromium.launch({ headless: true, args, ...t }); } catch (e) { last = e; }
+  }
+  throw new Error(`Không mở được trình duyệt (${String(last && last.message).split("\n")[0]}). Đặt CHROME_PATH hoặc chạy: npx playwright-core install chromium`);
+};
+
+async function staffLogin(page, email) {
+  await page.goto(`${WEB}/login`);
+  await page.fill('input[name="username"]', email);
+  await page.fill('input[name="password"]', PW);
+  await page.click(".btn-login");
+  await page.waitForFunction(() => !location.pathname.startsWith("/login"), null, { timeout: 15000 });
+}
+
+(async () => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const browser = await launch();
+  const problems = [];
+  const mk = async (name, viewport = { width: 1280, height: 800 }) => {
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => problems.push(`${name} pageerror: ${e.message}`));
+    page.on("console", (m) => {
+      if (m.type() === "error" && !/favicon|firebase|messaging|Failed to load resource.*(401|403)|manifest|Error loading model|status of 405|facebook|google|gsi|fbcdn/i.test(m.text())) problems.push(`${name} console: ${m.text().slice(0, 160)}`);
+    });
+    return page;
+  };
+
+  try {
+    await L.cleanQueue();
+    const lt = await L.login("letan@demo.local");
+    const HL = L.http(lt.cookie);
+
+    // Vé dùng cho kịch bản realtime: ưu tiên vé check-in bằng QR (benhnhan2, lịch hôm nay chưa check-in); không còn thì dùng vé vãng lai
+    const fresh = await L.findUncheckedBooking("benhnhan2@demo.local");
+    let tk;
+
+    section("[A] Lễ tân: đăng nhập → /reception → check-in qua ô nhập");
+    const rc = await mk("reception");
+    await staffLogin(rc, "letan@demo.local");
+    ok(rc.url().endsWith("/reception"), "Home chuyển lễ tân vào /reception", rc.url());
+    await rc.waitForSelector(".rc-input", { timeout: 8000 });
+    ok(await rc.evaluate(() => document.activeElement && document.activeElement.classList.contains("rc-input")), "ô check-in tự lấy focus (sẵn sàng cho máy quét)");
+    await rc.fill(".rc-input", "abc");
+    await rc.keyboard.press("Enter");
+    await rc.waitForSelector(".Toastify__toast", { timeout: 4000 }).catch(() => {});
+    ok(/không hợp lệ/i.test(await rc.locator(".Toastify__toast").first().innerText().catch(() => "")), "mã sai → thông báo 'Mã không hợp lệ'");
+    if (fresh) {
+      await rc.fill(".rc-input", `MAS:CHECKIN:${fresh.booking.id}`);
+      await rc.keyboard.press("Enter");
+      await rc.waitForSelector(".rc-print-no", { timeout: 8000 }).catch(() => {});
+      const displayNo = (await rc.locator(".rc-print-no").first().innerText().catch(() => "")).trim();
+      ok(/^[A-Z0-9]+-?\d+/.test(displayNo), `check-in qua QR → phiếu số ${displayNo}`, displayNo);
+      ok(/BS|Bác sĩ/.test(await rc.locator(".rc-print-area").first().innerText().catch(() => "")), "phiếu có tên bác sĩ + phòng");
+      await shot(rc, "reception-checkin");
+      const mine = ((await L.http(fresh.patient.cookie)("GET", "/api/queue/my-tickets")).json || {}).data || [];
+      tk = mine[0];
+    } else {
+      skip("không còn lịch hôm nay chưa check-in cho benhnhan2 (chạy `npm run db:reset` ở backend để làm mới) → dùng vé vãng lai");
+      tk = await L.createWalkIn(HL);
+    }
+    if (!tk) throw new Error("Không có vé để kiểm thử (kiểm tra seed demo)");
+
+    section("[B] Lễ tân: tab vãng lai (bảng gợi ý bác sĩ)");
+    await rc.click("text=Bệnh nhân vãng lai");
+    await rc.waitForSelector(".rc-grid select", { timeout: 5000 });
+    await rc.waitForFunction(() => document.querySelectorAll(".rc-grid select")[0].options.length > 1, null, { timeout: 8000 }).catch(() => {});
+    const optCount = await rc.locator(".rc-grid select").first().locator("option").count();
+    ok(optCount > 1, `danh sách chuyên khoa nạp được (${optCount - 1} mục)`);
+    await rc.selectOption(".rc-grid select >> nth=0", { index: 1 });
+    await rc.waitForSelector(".rc-suggest", { timeout: 8000 }).catch(() => {});
+    await rc.waitForTimeout(1000);
+    ok(await rc.locator(".rc-suggest").count() > 0, "chọn chuyên khoa → hiện khung gợi ý bác sĩ");
+    await shot(rc, "reception-walkin");
+
+    section("[C] TV: đăng nhập thiết bị → nhập mã phòng → chờ gọi số");
+    const tv = await mk("tv");
+    await staffLogin(tv, "tv@demo.local");
+    ok(tv.url().endsWith("/tv"), "Home chuyển thiết bị TV vào /tv", tv.url());
+    await tv.waitForSelector(".tv-picker-form input", { timeout: 8000 });
+    ok(await tv.locator(".tv-picker .tv-error").count() > 0 && await tv.locator(".tv-picker-form input").count() === 1, "TV (R8) không xem được danh sách phòng → có ô nhập mã phòng + giải thích");
+    await tv.fill(".tv-picker-form input", String(tk.room.id));
+    await tv.click(".tv-picker-form button");
+    await tv.waitForURL(`**/tv/${tk.room.id}`, { timeout: 5000 });
+    await tv.waitForSelector(".tv-room", { timeout: 8000 });
+    await tv.waitForFunction(() => /Trực tiếp/.test(document.querySelector(".tv-conn").innerText), null, { timeout: 8000 }).catch(() => {});
+    ok(/Trực tiếp/.test(await tv.locator(".tv-conn").innerText()), "TV hiện 'Trực tiếp' (socket nối được bằng cookie, CORS ổn)");
+    ok(await tv.locator(".tv-audio-btn").count() === 1, "có nút 'Kích hoạt loa' (autoplay)");
+    await tv.goto(`${WEB}/tv`);
+    await tv.waitForURL(`**/tv/${tk.room.id}`, { timeout: 5000 }).catch(() => {});
+    ok(tv.url().endsWith(`/tv/${tk.room.id}`), "mở lại /tv tự vào đúng phòng đã nhớ", tv.url());
+    await tv.waitForSelector(".tv-room");
+    await tv.goto(`${WEB}/tv?chon=1`);
+    ok(await tv.locator(".tv-picker-form").count() === 1 || (await tv.waitForSelector(".tv-picker-form", { timeout: 5000 }).then(() => true).catch(() => false)), "/tv?chon=1 luôn hiện trang chọn phòng");
+    await tv.goto(`${WEB}/tv/${tk.room.id}`);
+    await tv.waitForSelector(".tv-room");
+    await tv.click(".tv-audio-btn");
+    await tv.waitForSelector(".tv-audio-on", { timeout: 5000 });
+    console.log("  · trạng thái loa:", await tv.locator(".tv-audio-on").innerText());
+    ok(await tv.locator(".tv-next li").filter({ hasText: tk.displayNo }).count() === 1, `TV liệt kê ${tk.displayNo} ở 'SỐ KẾ TIẾP'`);
+    await shot(tv, "tv-before");
+
+    section("[D] Bác sĩ: /doctor/queue → Gọi số tiếp theo → TV đổi số (realtime giữa 2 trình duyệt)");
+    let docEmail = null;
+    for (const e of L.DOCTORS) { const l = await L.login(e); if (String(l.user.id) === String(tk.doctor.id)) { docEmail = e; break; } }
+    ok(!!docEmail, "xác định bác sĩ của vé", tk.doctor);
+    const dr = await mk("doctor");
+    await staffLogin(dr, docEmail);
+    await dr.goto(`${WEB}/doctor/queue`);
+    await dr.waitForSelector(".dq-page", { timeout: 8000 });
+    await dr.waitForSelector(".dq-table, .dq-empty", { timeout: 8000 });
+    ok(await dr.locator(".dq-table tr", { hasText: tk.displayNo }).count() >= 1, `hàng chờ của bác sĩ có ${tk.displayNo}`);
+    await dr.waitForFunction(() => /Trực tiếp/.test(document.querySelector(".dq-conn").innerText), null, { timeout: 8000 }).catch(() => {});
+    ok(/Trực tiếp/.test(await dr.locator(".dq-conn").innerText()), "bảng bác sĩ hiện 'Trực tiếp'");
+    const t0 = Date.now();
+    await dr.click("button:has-text('Gọi số tiếp theo')");
+    await tv.waitForFunction((no) => document.querySelector(".tv-number").innerText.trim() === no, tk.displayNo, { timeout: 6000 }).catch(() => {});
+    const ms = Date.now() - t0;
+    ok((await tv.locator(".tv-number").innerText()).trim() === tk.displayNo, `TV hiện số ${tk.displayNo} sau khi bác sĩ bấm gọi (${ms} ms)`);
+    ok(ms < 2000, "độ trễ nhấn gọi → TV đổi số dưới 2 giây", ms);
+    ok(await tv.locator(".tv-serving.flash").count() === 1, "ô số trên TV nhấp nháy khi vừa gọi");
+    await shot(tv, "tv-called");
+    await dr.waitForSelector(".dq-current .dq-actions button:has-text('Bắt đầu khám')", { timeout: 6000 });
+    ok(true, "bảng bác sĩ chuyển sang ca đang gọi (nút Bắt đầu khám)");
+    await shot(dr, "doctor-called");
+    await dr.click("button:has-text('Bắt đầu khám')");
+    await dr.waitForSelector(".dq-actions button:has-text('Hoàn thành')", { timeout: 6000 });
+    ok(/\d\d:\d\d/.test(await dr.locator(".dq-timer-val").innerText()), "bắt đầu khám → hiện nút Hoàn thành + đồng hồ ca khám");
+    await dr.click("button:has-text('Hoàn thành')");
+    await dr.waitForSelector(".dq-idle", { timeout: 6000 });
+    ok(true, "hoàn thành → quay về trạng thái chờ gọi");
+
+    section("[E] TV: số dài không ngắt dòng ở các cỡ màn hình");
+    for (const [w, h] of [[1920, 1080], [1366, 768], [1024, 600]]) {
+      await tv.setViewportSize({ width: w, height: h });
+      await tv.waitForTimeout(300);
+      const lines = await tv.evaluate(() => { const el = document.querySelector(".tv-number"); return el ? Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) : 0; });
+      ok(lines === 1, `số trên TV nằm 1 dòng ở ${w}x${h}`, lines);
+      if (w === 1920) await shot(tv, "tv-1920");
+    }
+
+    section("[F] Điều phối: heatmap + thống kê");
+    const co = await mk("coord");
+    await staffLogin(co, "dieuphoi@demo.local");
+    ok(co.url().endsWith("/coordinator"), "Home chuyển R7 vào /coordinator", co.url());
+    await co.waitForSelector(".co-room", { timeout: 10000 });
+    ok(await co.locator(".co-room").count() >= 1, "heatmap hiện danh sách phòng");
+    ok(await co.locator(".co-chip").count() === 4, "có 4 nhãn tóm tắt (đỏ/vàng/xanh/trống) kèm chữ");
+    await co.locator(".co-room").first().click();
+    await co.waitForSelector(".co-detail", { timeout: 4000 });
+    ok(await co.locator("button:has-text('Chuyển bệnh nhân sang phòng khác')").count() === 1, "R7 thấy nút chuyển vé");
+    await shot(co, "heatmap");
+    await co.click("button:has-text('Thống kê')");
+    await co.waitForSelector(".co-tiles.big", { timeout: 8000 });
+    ok(/\d/.test(await co.locator(".co-tiles.big").first().innerText()), "thống kê hiện số liệu");
+    await shot(co, "stats");
+
+    section("[G] Admin xem heatmap nhưng không có nút chuyển vé");
+    const ad = await mk("admin");
+    await staffLogin(ad, "admin@demo.local");
+    await ad.goto(`${WEB}/coordinator`);
+    await ad.waitForSelector(".co-room", { timeout: 10000 });
+    await ad.locator(".co-room").first().click();
+    await ad.waitForSelector(".co-detail");
+    ok(await ad.locator("button:has-text('Chuyển bệnh nhân sang phòng khác')").count() === 0, "admin không thấy nút chuyển vé");
+
+    section("[H] Bệnh nhân (khung điện thoại 420px): đăng nhập qua modal → /ve-kham → F5");
+    const pt = await mk("patient", { width: 420, height: 900 });
+    await pt.goto(`${WEB}/home`, { waitUntil: "domcontentloaded" });
+    await pt.waitForTimeout(1500);
+    if (!(await pt.getByPlaceholder("Nhập email của bạn...").count())) await pt.locator("text=/Lịch hẹn/i").first().click({ timeout: 5000 }).catch(() => {});
+    await pt.getByPlaceholder("Nhập email của bạn...").fill("benhnhan1@demo.local", { timeout: 8000 });
+    await pt.getByPlaceholder("Nhập mật khẩu...").fill(PW);
+    await pt.getByPlaceholder("Nhập mật khẩu...").press("Enter");
+    await pt.waitForTimeout(2500);
+    await pt.goto(`${WEB}/ve-kham`, { waitUntil: "domcontentloaded" });
+    await pt.waitForSelector(".mq-page", { timeout: 8000 }).catch(() => {});
+    ok(pt.url().includes("/ve-kham"), "vào được /ve-kham sau đăng nhập", pt.url());
+    const body = await pt.locator(".mq-page").innerText();
+    ok(/Vé khám của tôi/.test(body), "hiện 'Vé khám của tôi'");
+    ok(/Cập nhật trực tiếp/.test(await pt.locator(".mq-page").innerText()), "socket bệnh nhân nối: 'Cập nhật trực tiếp'");
+    ok(!(await pt.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2)), "không tràn ngang trên màn hình điện thoại 420px");
+    await pt.reload({ waitUntil: "domcontentloaded" });
+    await pt.waitForTimeout(2500);
+    ok(pt.url().includes("/ve-kham"), "F5 ở /ve-kham không bị đẩy về /home (redux-persist)", pt.url());
+    await shot(pt, "patient", { fullPage: true });
+  } catch (e) {
+    state.fail++; console.log("  ✗ LỖI KỊCH BẢN:", (e && e.stack) || e);
+  } finally {
+    await browser.close().catch(() => {});
+    try { await L.cleanQueue(); } catch (e) { console.log("  (dọn hàng đợi lỗi:", e.message, ")"); }
+    L.finish(() => {
+      console.log(`\nLỗi console/trang ghi nhận: ${problems.length}`);
+      problems.slice(0, 15).forEach((p) => console.log("  !", p));
+    });
+  }
+})();
