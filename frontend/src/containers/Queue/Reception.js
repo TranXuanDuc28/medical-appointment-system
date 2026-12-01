@@ -87,7 +87,11 @@ function CheckInPanel({ onDone }) {
 
 function WalkInPanel() {
   const [specialties, setSpecialties] = useState([]);
-  const [form, setForm] = useState({ fullName: "", phone: "", specialtyId: "", priority: "NORMAL", doctorId: "" });
+  const [form, setForm] = useState({ fullName: "", phone: "", dateOfBirth: "", specialtyId: "", priority: "NORMAL", doctorId: "" });
+  const [picked, setPicked] = useState(null); // bệnh nhân đã có được chọn lại (tái khám)
+  const [term, setTerm] = useState("");
+  const [found, setFound] = useState([]);
+  const searchSeq = useRef(0);
   const [suggest, setSuggest] = useState(null);
   const [loadingSuggest, setLoadingSuggest] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -112,6 +116,26 @@ function WalkInPanel() {
 
   useEffect(() => { loadSuggest(); }, [loadSuggest]);
 
+  // Tìm bệnh nhân đã có (tên hoặc SĐT), trễ 300 ms để không gọi API mỗi phím
+  useEffect(() => {
+    const q = term.trim();
+    if (q.length < 2) { setFound([]); return undefined; }
+    const mine = ++searchSeq.current;
+    const t = setTimeout(async () => {
+      const res = await queueApi.searchPatients(q);
+      if (mine === searchSeq.current) setFound(res.ok ? res.data : []);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [term]);
+
+  const pick = (p) => {
+    setPicked(p);
+    setForm((f) => ({ ...f, fullName: p.fullName, phone: p.phoneNumber || "", dateOfBirth: p.dateOfBirth || "" }));
+    setTerm("");
+    setFound([]);
+  };
+  const unpick = () => { setPicked(null); setForm((f) => ({ ...f, fullName: "", phone: "", dateOfBirth: "" })); };
+
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
@@ -119,7 +143,8 @@ function WalkInPanel() {
     if (!form.specialtyId) { toast.warn("Chọn chuyên khoa"); return; }
     setBusy(true);
     const res = await queueApi.walkIn({
-      fullName: form.fullName.trim(), phone: form.phone.trim() || undefined,
+      fullName: form.fullName.trim(), phone: form.phone.trim() || undefined, dateOfBirth: form.dateOfBirth || undefined,
+      ...(picked ? { patientId: picked.id } : {}),
       specialtyId: Number(form.specialtyId), priority: form.priority,
       ...(form.doctorId ? { doctorId: Number(form.doctorId) } : {}),
     });
@@ -127,7 +152,8 @@ function WalkInPanel() {
     if (res.ok) {
       const manual = !!form.doctorId;
       setResult({ ticket: res.data, title: `Đã đăng ký: ${res.data.displayNo}`, note: manual ? "Xếp theo bác sĩ do lễ tân chọn." : "Hệ thống tự chọn bác sĩ có thời gian chờ ngắn nhất." });
-      setForm((f) => ({ ...f, fullName: "", phone: "", doctorId: "" }));
+      setForm((f) => ({ ...f, fullName: "", phone: "", dateOfBirth: "", doctorId: "" }));
+      setPicked(null);
       loadSuggest();
     } else toast.error(errorText(res));
   };
@@ -139,9 +165,33 @@ function WalkInPanel() {
     <div className="rc-panel">
       <h3>Đăng ký bệnh nhân vãng lai</h3>
       <form onSubmit={submit}>
+        <div className="rc-find">
+          {picked ? (
+            <div className="rc-picked">
+              Tái khám: <b>{picked.fullName}</b>{picked.phoneNumber ? ` · ${picked.phoneNumber}` : ""}{picked.visitCount ? ` · đã khám ${picked.visitCount} lần` : ""}
+              <button type="button" className="rc-link" onClick={unpick}>Bỏ chọn</button>
+            </div>
+          ) : (
+            <>
+              <input className="form-control rc-find-input" placeholder="Bệnh nhân đã khám trước? Tìm theo tên hoặc số điện thoại" value={term} onChange={(e) => setTerm(e.target.value)} />
+              {found.length > 0 && (
+                <ul className="rc-found">
+                  {found.map((p) => (
+                    <li key={p.id}><button type="button" onClick={() => pick(p)}>
+                      <b>{p.fullName}</b> <span>{p.phoneNumber || "không có SĐT"}{p.dateOfBirth ? ` · sinh ${p.dateOfBirth}` : ""}</span>
+                      <small>{p.visitCount ? `đã khám ${p.visitCount} lần, gần nhất ${p.lastVisit}` : "chưa có lượt khám"}</small>
+                    </button></li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
         <div className="rc-grid">
-          <label>Họ tên *<input className="form-control" value={form.fullName} onChange={set("fullName")} /></label>
-          <label>Số điện thoại<input className="form-control" value={form.phone} onChange={set("phone")} inputMode="tel" /></label>
+          <label>Họ tên *<input className="form-control" value={form.fullName} onChange={set("fullName")} disabled={!!picked} /></label>
+          <label>Số điện thoại<input className="form-control" value={form.phone} onChange={set("phone")} inputMode="tel" disabled={!!picked} /></label>
+          <label>Ngày sinh (không bắt buộc)<input className="form-control" type="date" value={form.dateOfBirth} onChange={set("dateOfBirth")} disabled={!!picked} max={new Date().toISOString().slice(0, 10)} />
+            <small className="text-muted">Có ngày sinh thì người từ 65 tuổi và trẻ từ 6 tuổi trở xuống tự được ưu tiên.</small></label>
           <label>Chuyên khoa *
             <select className="form-control" value={form.specialtyId} onChange={set("specialtyId")}>
               <option value="">— chọn —</option>

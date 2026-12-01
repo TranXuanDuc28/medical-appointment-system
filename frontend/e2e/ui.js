@@ -102,6 +102,17 @@ async function staffLogin(page, email) {
     await rc.waitForSelector(".rc-suggest", { timeout: 8000 }).catch(() => {});
     await rc.waitForTimeout(1000);
     ok(await rc.locator(".rc-suggest").count() > 0, "chọn chuyên khoa → hiện khung gợi ý bác sĩ");
+    // Tái khám: tìm bệnh nhân đã có, chọn, các ô khoá lại; bỏ chọn thì mở lại
+    await rc.fill(".rc-find-input", "Khach");
+    await rc.waitForSelector(".rc-found li", { timeout: 8000 }).catch(() => {});
+    ok(await rc.locator(".rc-found li").count() > 0, "gõ tên → hiện danh sách bệnh nhân đã khám (kèm số lần khám)");
+    ok(/đã khám \d+ lần|chưa có lượt khám/.test(await rc.locator(".rc-found li").first().innerText()), "mỗi kết quả có số lần khám");
+    await rc.locator(".rc-found li button").first().click();
+    await rc.waitForSelector(".rc-picked", { timeout: 4000 });
+    ok(/Tái khám/.test(await rc.locator(".rc-picked").innerText()), "chọn bệnh nhân → hiện 'Tái khám: …'");
+    ok(await rc.locator(".rc-grid input").first().isDisabled(), "họ tên bị khoá khi đã chọn bệnh nhân có sẵn");
+    await rc.click(".rc-picked button:has-text('Bỏ chọn')");
+    ok(!(await rc.locator(".rc-grid input").first().isDisabled()) && (await rc.locator(".rc-grid input").first().inputValue()) === "", "bỏ chọn → ô họ tên trống và mở lại");
     await shot(rc, "reception-walkin");
 
     section("[C] TV: đăng nhập thiết bị → nhập mã phòng → chờ gọi số");
