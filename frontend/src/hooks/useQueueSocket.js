@@ -14,13 +14,14 @@ const URL = process.env.REACT_APP_BACKEND_URL || "http://localhost:8080";
  * @param {Object}   opts.handlers   { TÊN_SỰ_KIỆN: (payload) => void }; luôn gọi bản mới nhất, không cần memo
  * @returns {{connected:boolean}}
  */
-export default function useQueueSocket({ roomId, doctorId, handlers }) {
+export default function useQueueSocket({ roomId, doctorId, enabled, handlers }) {
   const [connected, setConnected] = useState(false);
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
 
   useEffect(() => {
-    if (!roomId && !doctorId) return undefined;
+    // `enabled`: chỉ cần room cá nhân `user:<id>` (server tự cho vào khi handshake) – dùng cho bệnh nhân
+    if (!roomId && !doctorId && !enabled) return undefined;
     const socket = io(URL, { withCredentials: true });
 
     const join = () => {
@@ -38,7 +39,7 @@ export default function useQueueSocket({ roomId, doctorId, handlers }) {
     names.forEach((n) => socket.on(n, (p) => { const h = handlersRef.current[n]; if (h) h(p); }));
 
     return () => { socket.removeAllListeners(); socket.disconnect(); setConnected(false); };
-  }, [roomId, doctorId]);
+  }, [roomId, doctorId, enabled]);
 
   return { connected };
 }

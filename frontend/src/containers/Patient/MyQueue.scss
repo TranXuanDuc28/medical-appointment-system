@@ -1,0 +1,64 @@
+.mq-page {
+  max-width: 640px;
+
+  .mq-top { display: flex; align-items: center; gap: 10px; h2 { flex: 1; margin: 0; font-weight: 700; } }
+  .mq-conn {
+    font-size: 12px; padding: 3px 10px; border-radius: 12px; color: #fff;
+    &.on { background: #14803c; }
+    &.off { background: #b45309; }
+  }
+  .mq-sub { color: #64748b; margin: 4px 0 16px; }
+  .mq-error { background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 6px; }
+  .mq-empty { background: #f1f5f9; padding: 24px; border-radius: 10px; text-align: center; color: #64748b; }
+  .mq-note { font-size: 12px; color: #64748b; margin-top: 8px; }
+
+  .mq-ticket {
+    border: 2px solid #bfdbfe;
+    background: #eff6ff;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+
+    &.called { border-color: #16a34a; background: #f0fdf4; }
+    &.progress { border-color: #7c3aed; background: #f5f3ff; }
+    &.done, &.ended { border-color: #e2e8f0; background: #f8fafc; }
+    &.flash { animation: mq-flash 0.8s ease-in-out 6; }
+
+    .mq-t-head { display: flex; align-items: center; gap: 16px; }
+    .mq-no { font-size: 52px; font-weight: 800; color: #1d4ed8; min-width: 120px; line-height: 1; }
+    .mq-status { font-weight: 700; font-size: 17px; &.called { color: #15803d; } &.progress { color: #6d28d9; } }
+    .mq-where { color: #475569; font-size: 14px; }
+    .mq-pri { display: inline-block; margin-top: 4px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: #fef3c7; color: #92400e; }
+
+    .mq-eta {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px;
+      div { background: #fff; border-radius: 8px; padding: 8px; text-align: center; }
+      b { display: block; font-size: 20px; }
+      span { font-size: 11px; color: #64748b; }
+    }
+    .mq-call { margin-top: 12px; font-weight: 600; color: #15803d; font-size: 16px; }
+    .mq-qr { display: flex; align-items: center; gap: 12px; margin-top: 14px; small { color: #64748b; } }
+    .mq-actions {
+      display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap;
+      button { border: 1px solid #94a3b8; background: #fff; border-radius: 8px; padding: 8px 12px; cursor: pointer; &:disabled { opacity: 0.5; cursor: default; } }
+      .danger { border-color: #fca5a5; color: #b91c1c; }
+    }
+  }
+
+  .mq-bookings, .mq-past {
+    margin-top: 8px;
+    h4 { font-size: 16px; margin-bottom: 10px; }
+  }
+  .mq-booking {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 10px;
+    > div:first-child { flex: 1; min-width: 180px; }
+    .mq-b-status { font-size: 12px; color: #64748b; }
+    button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; &:disabled { opacity: 0.5; } }
+  }
+}
+
+@keyframes mq-flash {
+  0%, 100% { background: #f0fdf4; }
+  50% { background: #bbf7d0; }
+}
