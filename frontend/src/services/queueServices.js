@@ -34,7 +34,8 @@ export const queueApi = {
   cancel: (id) => post(`/api/queue/tickets/${id}/cancel`),
   triage: () => get("/api/queue/triage"),
   myTickets: () => get("/api/queue/my-tickets"),
-  checkIn: (bookingId) => post("/api/queue/check-in", { bookingId }),
+  /** `target`: số (bookingId) hoặc { bookingId } / { code } (mã vé 8 ký tự). */
+  checkIn: (target) => post("/api/queue/check-in", typeof target === "object" ? target : { bookingId: target }),
   walkIn: (payload) => post("/api/queue/walk-in", payload),
   suggestWalkIn: (params) => get("/api/queue/walk-in/suggest", params),
   heatmap: (params) => get("/api/queue/heatmap", params),

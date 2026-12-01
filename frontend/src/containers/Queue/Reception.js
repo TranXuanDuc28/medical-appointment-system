@@ -2,18 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import queueApi from "../../services/queueServices";
 import { getAllSpecialty } from "../../services/userServices";
-import { errorText, formatHm, minutesText, PRIORITY_LABEL, ETA_BASIS_LABEL } from "./queueUtils";
+import { errorText, formatHm, minutesText, parseCheckIn, PRIORITY_LABEL, ETA_BASIS_LABEL } from "./queueUtils";
 import "./Reception.scss";
-
-/**
- * Lấy mã lịch hẹn từ nội dung máy quét QR (gõ như bàn phím) hoặc nhập tay.
- * Chấp nhận: "MAS:CHECKIN:123" hoặc "123".
- */
-export const parseBookingId = (raw) => {
-  const s = String(raw || "").trim();
-  const m = s.match(/^MAS:CHECKIN:(\d+)$/i) || s.match(/^(\d+)$/);
-  return m ? Number(m[1]) : null;
-};
 
 function TicketResult({ result, onClear }) {
   const t = result.ticket;
@@ -57,10 +47,10 @@ function CheckInPanel({ onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
-    const id = parseBookingId(value);
-    if (!id) { toast.warn("Mã không hợp lệ. Quét mã QR của bệnh nhân hoặc nhập mã lịch hẹn (chỉ gồm số)."); return; }
+    const target = parseCheckIn(value);
+    if (!target) { toast.warn("Mã không hợp lệ. Quét mã QR của bệnh nhân, hoặc nhập mã vé (8 ký tự) / mã số lịch hẹn."); return; }
     setBusy(true);
-    const res = await queueApi.checkIn(id);
+    const res = await queueApi.checkIn(target);
     setBusy(false);
     if (res.ok) {
       const t = res.data;
@@ -80,7 +70,7 @@ function CheckInPanel({ onDone }) {
       <h3>Check-in lịch hẹn</h3>
       <form onSubmit={submit} className="rc-row">
         <input ref={inputRef} className="form-control rc-input" value={value} onChange={(e) => setValue(e.target.value)}
-          placeholder="Quét QR hoặc nhập mã lịch hẹn rồi Enter" autoComplete="off" />
+          placeholder="Quét QR hoặc nhập mã vé (8 ký tự) rồi Enter" autoComplete="off" />
         <button className="rc-btn" disabled={busy || !value.trim()}>Check-in</button>
       </form>
       <small className="rc-hint">Máy quét mã vạch hoạt động như bàn phím: bấm vào ô trên rồi quét. Bệnh nhân xem mã trong mục "Vé khám của tôi".</small>

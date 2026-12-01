@@ -53,6 +53,11 @@ const { ok, skip, section, sleep, WEB, state } = L;
     ok(badName.status >= 400 && badName.json.errCode !== 0, "tên quá ngắn bị từ chối", badName.json);
     const ciMissing = await H.reception("POST", "/api/queue/check-in", { bookingId: 999999 });
     ok(ciMissing.status === 404, "check-in mã không tồn tại → 404 kèm thông báo", ciMissing.json);
+    const ciCodeMissing = await H.reception("POST", "/api/queue/check-in", { code: "ZZZZZZZZ" });
+    ok(ciCodeMissing.status === 404, "check-in bằng mã vé không tồn tại → 404", ciCodeMissing.json);
+    ok((await H.reception("POST", "/api/queue/check-in", { code: "ab" })).status === 400, "mã vé sai định dạng → 400");
+    ok((await H.reception("POST", "/api/queue/check-in", {})).status === 400, "thiếu cả bookingId lẫn mã vé → 400");
+    ok((await H.patient("POST", "/api/queue/check-in", { code: "ZZZZZZZZ" })).status === 404, "bệnh nhân tra mã không phải của mình → 404 (không dò được mã người khác)");
 
     section("[4] Check-in lịch hẹn qua bệnh nhân (chỉ khi còn lịch hôm nay chưa check-in)");
     const fresh = await L.findUncheckedBooking("benhnhan1@demo.local");
@@ -74,6 +79,8 @@ const { ok, skip, section, sleep, WEB, state } = L;
       const ev = await L.waitEvent(sPatient, "QUEUE_TICKET_UPDATED", t0, 4000);
       ok(!!ev && ev.p.ticket.displayNo === tk.displayNo, "bệnh nhân nhận QUEUE_TICKET_UPDATED sau check-in", ev && ev.p);
       const again = await H.patient("POST", "/api/queue/check-in", { bookingId });
+      const byCode = await H.patient("POST", "/api/queue/check-in", { code: String(fresh.booking.code).toLowerCase() });
+      ok(byCode.status === 200 && byCode.json.data.id === tk.id, "check-in bằng mã vé (viết thường) trả đúng vé đã có (idempotent)", byCode.json);
       ok(again.json.errCode === 0 && again.json.data.id === tk.id, "check-in lần 2 idempotent (không tạo vé trùng)", again.json);
     }
 

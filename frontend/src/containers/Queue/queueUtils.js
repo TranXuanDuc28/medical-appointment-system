@@ -45,3 +45,18 @@ export const formatElapsed = (sec) => {
 };
 
 export const minutesText = (m) => (m === null || m === undefined ? "—" : `${Math.round(m)} phút`);
+
+/**
+ * Phân tích nội dung máy quét QR (gõ như bàn phím) hoặc nhập tay thành tham số check-in:
+ *  - "MAS:CHECKIN:123" hoặc chỉ số (tối đa 7 chữ số) -> { bookingId: 123 }
+ *  - mã vé 8 ký tự in trên lịch hẹn/email (chữ-số, không phân biệt hoa/thường), ví dụ "a3f09c12" -> { code: "A3F09C12" }
+ * Chuỗi toàn số dài từ 8 chữ số trở lên được coi là mã vé (không phải id), vì mã vé sinh ngẫu nhiên có thể toàn chữ số.
+ */
+export const parseCheckIn = (raw) => {
+  const s = String(raw || "").trim();
+  const qr = s.match(/^MAS:CHECKIN:(\d+)$/i);
+  if (qr) return { bookingId: Number(qr[1]) };
+  if (/^\d{1,7}$/.test(s)) return { bookingId: Number(s) };
+  if (/^[A-Za-z0-9]{6,16}$/.test(s)) return { code: s.toUpperCase() };
+  return null;
+};

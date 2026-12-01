@@ -67,6 +67,10 @@ async function staffLogin(page, email) {
     await rc.keyboard.press("Enter");
     await rc.waitForSelector(".Toastify__toast", { timeout: 4000 }).catch(() => {});
     ok(/không hợp lệ/i.test(await rc.locator(".Toastify__toast").first().innerText().catch(() => "")), "mã sai → thông báo 'Mã không hợp lệ'");
+    await rc.fill(".rc-input", "ZZZZZZZZ"); // đúng định dạng mã vé nhưng không tồn tại
+    await rc.keyboard.press("Enter");
+    await rc.waitForFunction(() => /Không tìm thấy/i.test([...document.querySelectorAll(".Toastify__toast")].map((t) => t.innerText).join(" ")), null, { timeout: 5000 }).catch(() => {});
+    ok(/Không tìm thấy/i.test(await rc.locator(".Toastify__toast").allInnerTexts().then((a) => a.join(" "))), "nhập mã vé không tồn tại → 'Không tìm thấy lịch hẹn' (đã tra theo mã vé)");
     if (fresh) {
       await rc.fill(".rc-input", `MAS:CHECKIN:${fresh.booking.id}`);
       await rc.keyboard.press("Enter");
@@ -75,6 +79,11 @@ async function staffLogin(page, email) {
       ok(/^[A-Z0-9]+-?\d+/.test(displayNo), `check-in qua QR → phiếu số ${displayNo}`, displayNo);
       ok(/BS|Bác sĩ/.test(await rc.locator(".rc-print-area").first().innerText().catch(() => "")), "phiếu có tên bác sĩ + phòng");
       await shot(rc, "reception-checkin");
+      // Nhập lại bằng MÃ VÉ 8 ký tự (viết thường như người dùng gõ): cùng một vé, không tạo thêm
+      await rc.fill(".rc-input", String(fresh.booking.code).toLowerCase());
+      await rc.keyboard.press("Enter");
+      await rc.waitForFunction((no) => document.querySelector(".rc-print-no") && document.querySelector(".rc-print-no").innerText.trim() === no, displayNo, { timeout: 8000 }).catch(() => {});
+      ok((await rc.locator(".rc-print-no").first().innerText().catch(() => "")).trim() === displayNo, "check-in bằng mã vé 8 ký tự trả đúng phiếu " + displayNo + " (idempotent)");
       const mine = ((await L.http(fresh.patient.cookie)("GET", "/api/queue/my-tickets")).json || {}).data || [];
       tk = mine[0];
     } else {
