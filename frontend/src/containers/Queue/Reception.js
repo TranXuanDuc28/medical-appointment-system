@@ -162,8 +162,8 @@ function WalkInPanel() {
             <select className="form-control" value={form.priority} onChange={set("priority")}>
               <option value="NORMAL">Thường</option>
               <option value="ELDERLY">Người cao tuổi / trẻ nhỏ</option>
-              <option value="EMERGENCY">Khẩn cấp</option>
             </select>
+            <small className="text-muted">Ca khẩn cấp do bác sĩ hoặc điều dưỡng xác nhận trên hàng đợi, lễ tân không chọn.</small>
           </label>
         </div>
 
