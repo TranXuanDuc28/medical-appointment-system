@@ -48,6 +48,7 @@ import AIAssistant from "./HomePage/AIAssistant";
 import TvDisplay from "./Queue/TvDisplay";
 import MyQueue from "./Patient/MyQueue";
 import Reception from "../routes/Reception";
+import Triage from "../routes/Triage";
 import Coordinator from "../routes/Coordinator";
 
 // Hook emit ADD_USER khi patient login thành công
@@ -228,6 +229,10 @@ class App extends Component {
                   <Route
                     path="/reception"
                     component={userIsAuthenticated(Reception)}
+                  />
+                  <Route
+                    path="/triage"
+                    component={userIsAuthenticated(Triage)}
                   />
                   <Route
                     path="/tv/:roomId?"

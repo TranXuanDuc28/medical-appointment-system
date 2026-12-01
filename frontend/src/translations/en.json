@@ -60,6 +60,10 @@
       "menu": "Front desk",
       "desk": "Check-in and walk-in"
     },
+    "nurse": {
+      "menu": "Nurse",
+      "triage": "Emergency triage"
+    },
     "cashier": {
       "cashier-menu": "Cashier",
       "manage-payment": "Manage payment",

@@ -14,7 +14,7 @@ const { ok, skip, section, sleep, WEB, state } = L;
 
     section("[1] Đăng nhập + CORS (cookie qua Origin của web)");
     const roles = {};
-    const accounts = { admin: "admin@demo.local", doctor: "bacsi1@demo.local", patient: "benhnhan1@demo.local", reception: "letan@demo.local", coord: "dieuphoi@demo.local", tv: "tv@demo.local" };
+    const accounts = { admin: "admin@demo.local", doctor: "bacsi1@demo.local", patient: "benhnhan1@demo.local", reception: "letan@demo.local", coord: "dieuphoi@demo.local", tv: "tv@demo.local", nurse: "yta@demo.local" };
     for (const [k, e] of Object.entries(accounts)) {
       roles[k] = await L.login(e);
       ok(roles[k].body.errCode === 0 && roles[k].cookie.includes("jwt"), `${k}: đăng nhập, nhận cookie jwt`, roles[k].body);
@@ -142,6 +142,23 @@ const { ok, skip, section, sleep, WEB, state } = L;
     ok(emgWalk.status === 403, "lễ tân không đăng ký vãng lai ở mức khẩn cấp (403)", emgWalk.status);
     const emgBad = await HD("POST", `/api/queue/tickets/${w2.id}/emergency`, { reason: "" });
     ok(emgBad.status >= 400, "khẩn cấp không có lý do bị từ chối", emgBad.json);
+
+    section("[7b] Điều dưỡng (R6): danh sách phân loại + nâng khẩn cấp");
+    ok(roles.nurse.user.roleId === "R6", "điều dưỡng roleId=R6 (Home chuyển /triage)");
+    const tri = await H.nurse("GET", "/api/queue/triage");
+    ok(tri.status === 200 && Array.isArray(tri.json.data.rooms) && typeof tri.json.data.total === "number", "triage: rooms[] + total", tri.json);
+    const triRoom = tri.json.data.rooms.find((r) => r.room.id === w2.room.id);
+    const triTicket = triRoom && triRoom.tickets.find((t) => t.id === w2.id);
+    ok(!!triTicket, "vé đang chờ hiện trong danh sách phân loại của đúng phòng", triRoom && triRoom.tickets.map((t) => t.displayNo));
+    ok(triTicket && triTicket.patientName === "Khach Thu Hai" && "estimatedStartAt" in triTicket, "có tên bệnh nhân và ETA để nhận diện");
+    ok((await H.reception("GET", "/api/queue/triage")).status === 403, "lễ tân không xem được danh sách phân loại (403)");
+    ok((await H.patient("GET", "/api/queue/triage")).status === 403, "bệnh nhân không xem được danh sách phân loại (403)");
+    ok((await H.nurse("POST", `/api/queue/tickets/${w2.id}/emergency`, { reason: "" })).status >= 400, "điều dưỡng nâng khẩn cấp không có lý do bị từ chối");
+    const emgNurse = await H.nurse("POST", `/api/queue/tickets/${w2.id}/emergency`, { reason: "đau ngực cấp" });
+    ok(emgNurse.status === 200 && emgNurse.json.data.priority === "EMERGENCY", "điều dưỡng nâng khẩn cấp có lý do → thành công", emgNurse.json);
+    const tri2 = await H.nurse("GET", "/api/queue/triage");
+    const first = tri2.json.data.rooms.find((r) => r.room.id === w2.room.id).tickets[0];
+    ok(first.id === w2.id && first.priority === "EMERGENCY", "sau khi nâng, vé đứng đầu danh sách phòng");
 
     section("[8] Điều phối: heatmap + thống kê + chuyển vé (Coordinator)");
     const hm = await H.coord("GET", "/api/queue/heatmap");

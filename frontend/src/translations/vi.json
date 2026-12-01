@@ -61,6 +61,10 @@
       "menu": "Quầy tiếp đón",
       "desk": "Check-in và đăng ký vãng lai"
     },
+    "nurse": {
+      "menu": "Điều dưỡng",
+      "triage": "Phân loại khẩn cấp"
+    },
     "cashier": {
       "cashier-menu": "Thu ngân",
       "manage-payment": "Quản lý viện phí",
