@@ -69,6 +69,7 @@
     "cashier": {
       "cashier-menu": "Thu ngân",
       "manage-payment": "Quản lý viện phí",
+      "walk-in-billing": "Thu tiền vãng lai",
       "chat-patient": "Quản lý tin nhắn"
     }
   },

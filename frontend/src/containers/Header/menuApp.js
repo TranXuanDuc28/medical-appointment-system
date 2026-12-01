@@ -139,6 +139,10 @@ export const cashierMenu = [
         link: "/system/manage-payment",
       },
       {
+        name: "menu.cashier.walk-in-billing",
+        link: "/system/walk-in-billing",
+      },
+      {
         name: "menu.doctor.chat-patient",
         link: "/doctor/chat",
       },

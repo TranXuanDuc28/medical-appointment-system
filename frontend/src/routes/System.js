@@ -9,6 +9,7 @@ import ManageSpecialty from "../containers/System/Specialty/ManageSpecialty";
 import Header from "../containers/Header/Header";
 import ManageClinic from "../containers/System/Clinic/ManageClinic";
 import ManagePaymentPatient from "../containers/System/Cashier/ManagePaymentPatient";
+import WalkInBilling from "../containers/System/Cashier/WalkInBilling";
 import ManageHandbook from "../containers/System/HandBook/ManageHandbook";
 import ManageQuestion from "../containers/System/Question/ManageQuestion";
 import RbacManage from "../containers/System/Admin/RbacManage";
@@ -38,6 +39,7 @@ class System extends Component {
                 path="/system/manage-payment"
                 component={ManagePaymentPatient}
               />
+              <Route path="/system/walk-in-billing" component={WalkInBilling} />
 
               <Route
                 path="/system/manage-question"

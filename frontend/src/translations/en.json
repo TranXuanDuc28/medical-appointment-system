@@ -68,6 +68,7 @@
     "cashier": {
       "cashier-menu": "Cashier",
       "manage-payment": "Manage payment",
+      "walk-in-billing": "Walk-in billing",
       "chat-patient": "Manage message"
     }
   },

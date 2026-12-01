@@ -273,7 +273,37 @@ async function staffLogin(page, email) {
     ok(true, "lọc ROLE_DELETE hiện lần xoá vai trò vừa làm");
         await shot(ad, "rbac-audit");
     
-        section("[H] Bệnh nhân (khung điện thoại 420px): đăng nhập qua modal → /ve-kham → F5");
+        section("[G4] Thu ngân: /system/walk-in-billing — thu tiền bệnh nhân vãng lai");
+    await L.cleanQueue(); // các vé từ mục trước còn chờ sẽ bị bác sĩ gọi trước
+    const wb = await L.createWalkIn(HL, "Khach Thu Tien");
+    ok(!!wb, "đăng ký vé vãng lai để thu tiền");
+    let docLogin = null;
+    for (const e of L.DOCTORS) { const l = await L.login(e); if (String(l.user.id) === String(wb.doctor.id)) { docLogin = l; break; } }
+    const HDoc = L.http(docLogin.cookie);
+    await HDoc("POST", "/api/queue/doctor/call-next");
+    await HDoc("POST", "/api/queue/tickets/" + wb.id + "/start");
+    await HDoc("POST", "/api/queue/tickets/" + wb.id + "/finish");
+    const cs = await mk("cashier");
+    await staffLogin(cs, "thungan@demo.local");
+    await cs.goto(WEB + "/system/walk-in-billing");
+    const wbRow = cs.locator(".wb-table tr", { hasText: wb.displayNo });
+    await wbRow.first().waitFor({ timeout: 15000 });
+    ok(/Chưa thu/.test(await wbRow.innerText()), "vé vãng lai đã khám xong hiện ở danh sách, chưa thu");
+    await shot(cs, "walkin-billing");
+    await wbRow.locator("button:has-text('Thu tiền')").click();
+    await cs.waitForSelector(".modal-dialog .wb-amount", { timeout: 5000 });
+    await cs.fill(".wb-amount", "");
+    await cs.click(".modal-footer button:has-text('Xác nhận đã thu')");
+    await cs.waitForSelector(".Toastify__toast", { timeout: 4000 }).catch(() => {});
+    ok(/số tiền/i.test(await cs.locator(".Toastify__toast").first().innerText().catch(() => "")), "để trống số tiền → bị nhắc, chưa thu");
+    await cs.fill(".wb-amount", "200000");
+    await cs.selectOption(".modal-body select", "TRANSFER");
+    await cs.click(".modal-footer button:has-text('Xác nhận đã thu')");
+    await cs.waitForFunction((no) => [...document.querySelectorAll(".wb-table tr")].some((r) => r.innerText.includes(no) && /Đã thu/.test(r.innerText)), wb.displayNo, { timeout: 8000 });
+    ok(/200\.000/.test(await wbRow.innerText()) && /Chuyển khoản/.test(await wbRow.innerText()), "dòng chuyển sang Đã thu 200.000 đ – Chuyển khoản");
+    ok(await wbRow.locator("button:has-text('Thu tiền')").count() === 0, "đã thu rồi thì không còn nút Thu tiền");
+
+    section("[H] Bệnh nhân (khung điện thoại 420px): đăng nhập qua modal → /ve-kham → F5");
     const pt = await mk("patient", { width: 420, height: 900 });
     await pt.goto(`${WEB}/home`, { waitUntil: "domcontentloaded" });
     await pt.waitForTimeout(1500);
