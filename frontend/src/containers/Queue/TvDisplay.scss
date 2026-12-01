@@ -1,0 +1,121 @@
+.tv-page {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #0b1f3a;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  padding: 2vh 3vw;
+
+  .tv-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 3.2vh;
+
+    .tv-room { font-weight: 700; font-size: 4.4vh; }
+    .tv-clock { font-variant-numeric: tabular-nums; opacity: 0.9; }
+    .tv-conn {
+      font-size: 2.2vh;
+      padding: 0.5vh 1.4vh;
+      border-radius: 2vh;
+      &.on { background: #14803c; }
+      &.off { background: #b45309; }
+    }
+  }
+
+  .tv-error {
+    background: #b91c1c;
+    padding: 1vh 2vh;
+    border-radius: 1vh;
+    margin-top: 1vh;
+    font-size: 2.4vh;
+  }
+
+  .tv-main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 3vw;
+    margin: 3vh 0;
+    min-height: 0;
+  }
+
+  .tv-label { font-size: 3vh; letter-spacing: 0.3vh; opacity: 0.75; }
+
+  .tv-serving {
+    background: #12396b;
+    border-radius: 2vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2vh;
+
+    .tv-number {
+      white-space: nowrap; /* số kiểu P102-001 không được ngắt dòng */
+      font-size: min(24vh, 10.5vw);
+      font-weight: 800;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .tv-sub { font-size: 4vh; margin-top: 1vh; }
+    .tv-others { font-size: 2.6vh; margin-top: 2vh; opacity: 0.8; }
+
+    &.flash { animation: tv-flash 0.9s ease-in-out 8; }
+  }
+
+  .tv-next {
+    background: #0f2c52;
+    border-radius: 2vh;
+    padding: 3vh 2vw;
+    overflow: hidden;
+
+    ol { list-style: none; margin: 2vh 0 0; padding: 0; }
+    li {
+      font-size: 7vh;
+      font-weight: 700;
+      padding: 0.6vh 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      font-variant-numeric: tabular-nums;
+    }
+    .tv-empty { font-size: 3vh; margin-top: 3vh; opacity: 0.7; }
+  }
+
+  .tv-foot {
+    font-size: 2.4vh;
+    text-align: center;
+    .tv-audio-btn {
+      background: #f59e0b;
+      color: #1a1a1a;
+      border: 0;
+      border-radius: 1.2vh;
+      padding: 1.4vh 3vh;
+      font-size: 2.8vh;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tv-audio-on { opacity: 0.7; }
+  }
+
+  &.tv-picker {
+    align-items: center;
+    justify-content: center;
+    a { color: #93c5fd; font-size: 3vh; }
+    .tv-picker-form {
+      margin: 3vh 0; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; font-size: 2.4vh;
+      input { font-size: 3vh; width: 14vh; margin-left: 1vh; text-align: center; }
+      button { font-size: 2.6vh; padding: 0.8vh 3vh; }
+      small { opacity: 0.7; max-width: 70vw; text-align: center; }
+    }
+    li { margin: 1vh 0; list-style: none; }
+  }
+}
+
+@keyframes tv-flash {
+  0%, 100% { background: #12396b; }
+  50% { background: #1d6fd1; }
+}

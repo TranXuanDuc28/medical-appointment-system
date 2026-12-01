@@ -1,0 +1,44 @@
+import axios from "../axios";
+
+/**
+ * Gọi API hàng đợi và chuẩn hoá kết quả. Backend trả HTTP 4xx kèm { errCode, errMessage, reason }
+ * nên axios sẽ reject; ở đây gom về một dạng duy nhất để giao diện không phải try/catch.
+ * @returns {Promise<{ok:boolean, data:any, reason:string|null, message:string}>}
+ */
+const call = async (request) => {
+  try {
+    const res = await request();
+    if (res && res.errCode === 0) return { ok: true, data: res.data, reason: null, message: "" };
+    return { ok: false, data: null, reason: (res && res.reason) || null, message: (res && res.errMessage) || "Có lỗi xảy ra" };
+  } catch (e) {
+    const body = e && e.response && e.response.data;
+    if (body) return { ok: false, data: null, reason: body.reason || null, message: body.errMessage || "Có lỗi xảy ra" };
+    return { ok: false, data: null, reason: "NETWORK", message: "Không kết nối được máy chủ" };
+  }
+};
+
+const post = (url, body) => call(() => axios.post(url, body || {}));
+const get = (url, params) => call(() => axios.get(url, { params }));
+
+export const queueApi = {
+  roomDisplay: (roomId) => get(`/api/queue/rooms/${roomId}/display`),
+  listRooms: (clinicId) => get("/api/queue/rooms", clinicId ? { clinicId } : undefined),
+  doctorBoard: (date) => get("/api/queue/doctor/board", date ? { date } : undefined),
+  callNext: () => post("/api/queue/doctor/call-next"),
+  call: (id) => post(`/api/queue/tickets/${id}/call`),
+  start: (id) => post(`/api/queue/tickets/${id}/start`),
+  finish: (id) => post(`/api/queue/tickets/${id}/finish`),
+  noShow: (id) => post(`/api/queue/tickets/${id}/no-show`),
+  emergency: (id, reason) => post(`/api/queue/tickets/${id}/emergency`, { reason }),
+  postpone: (id) => post(`/api/queue/tickets/${id}/postpone`),
+  cancel: (id) => post(`/api/queue/tickets/${id}/cancel`),
+  myTickets: () => get("/api/queue/my-tickets"),
+  checkIn: (bookingId) => post("/api/queue/check-in", { bookingId }),
+  walkIn: (payload) => post("/api/queue/walk-in", payload),
+  suggestWalkIn: (params) => get("/api/queue/walk-in/suggest", params),
+  heatmap: (params) => get("/api/queue/heatmap", params),
+  stats: (params) => get("/api/queue/stats", params),
+  transfer: (id, body) => post(`/api/queue/tickets/${id}/transfer`, body),
+};
+
+export default queueApi;

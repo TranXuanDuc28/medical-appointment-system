@@ -3,7 +3,7 @@ import { connect } from "react-redux";
 import { LANGUAGE, USER_ROLE } from "../../utils";
 import * as actions from "../../store/actions";
 import Navigator from "../../components/Navigator";
-import { adminMenu, doctorMenu, cashierMenu } from "./menuApp";
+import { adminMenu, doctorMenu, cashierMenu, receptionMenu, coordinatorMenu } from "./menuApp";
 import { FormattedMessage } from "react-intl";
 import { postLogout } from "../../services/userServices";
 import _ from "lodash";
@@ -33,6 +33,12 @@ class Header extends Component {
       }
       if (role === USER_ROLE.CASHIER) {
         menu = cashierMenu;
+      }
+      if (role === USER_ROLE.RECEPTIONIST || role === USER_ROLE.NURSE) {
+        menu = receptionMenu;
+      }
+      if (role === USER_ROLE.COORDINATOR) {
+        menu = coordinatorMenu;
       }
     }
     this.setState({

@@ -50,7 +50,16 @@
       "doctor-menu": "Bác sĩ",
       "manage-schedule": "Quản lí kế hoạch khám bệnh",
       "manage-patient": "Quản lý bệnh nhân",
+      "queue": "Hàng đợi khám",
       "chat-patient": "Quản lý tin nhắn"
+    },
+    "coordinator": {
+      "menu": "Điều phối",
+      "heatmap": "Bản đồ nhiệt và thống kê hàng đợi"
+    },
+    "reception": {
+      "menu": "Quầy tiếp đón",
+      "desk": "Check-in và đăng ký vãng lai"
     },
     "cashier": {
       "cashier-menu": "Thu ngân",
