@@ -168,7 +168,12 @@ async function staffLogin(page, email) {
     await dr.click("button:has-text('Bắt đầu khám')");
     await dr.waitForSelector(".dq-actions button:has-text('Hoàn thành')", { timeout: 6000 });
     ok(/\d\d:\d\d/.test(await dr.locator(".dq-timer-val").innerText()), "bắt đầu khám → hiện nút Hoàn thành + đồng hồ ca khám");
-    await dr.click("button:has-text('Hoàn thành')");
+    await dr.click(".dq-actions button:has-text('Hoàn thành')");
+    await dr.waitForSelector(".modal-footer button:has-text('Hoàn thành ca khám')", { timeout: 4000 });
+    await dr.fill(".dq-finish textarea >> nth=0", "Viêm họng (E2E)");
+    await dr.fill(".dq-line input >> nth=0", "Thuốc E2E");
+    await dr.fill(".dq-line input >> nth=2", "2000");
+    await dr.click(".modal-footer button:has-text('Hoàn thành ca khám')");
     await dr.waitForSelector(".dq-idle", { timeout: 6000 });
     ok(true, "hoàn thành → quay về trạng thái chờ gọi");
 
