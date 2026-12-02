@@ -1,35 +1,39 @@
-export const NextArrow = (props) => {
+import React from "react";
+
+export const NextArrow = ({ className, style, onClick }) => {
   return (
-    <div
-      {...props}
+    <button
+      type="button"
+      aria-label="Next"
+      className={className}
       style={{
-        ...props.style,
+        ...style,
         display: "flex",
         alignItems: "center",
+        justifyContent: "center",
       }}
+      onClick={onClick}
     >
-      <i
-        className="fa fa-chevron-right icon-hover"
-        style={{ color: "gray", fontSize: 20, cursor: "pointer" }}
-      />
-    </div>
+      <i className="fa fa-chevron-right" aria-hidden="true" />
+    </button>
   );
 };
 
-export const PrevArrow = (props) => {
+export const PrevArrow = ({ className, style, onClick }) => {
   return (
-    <div
-      {...props}
+    <button
+      type="button"
+      aria-label="Previous"
+      className={className}
       style={{
-        ...props.style,
+        ...style,
         display: "flex",
         alignItems: "center",
+        justifyContent: "center",
       }}
+      onClick={onClick}
     >
-      <i
-        className="fa fa-chevron-left icon-hover"
-        style={{ color: "gray", fontSize: 20, cursor: "pointer" }}
-      />
-    </div>
+      <i className="fa fa-chevron-left" aria-hidden="true" />
+    </button>
   );
 };

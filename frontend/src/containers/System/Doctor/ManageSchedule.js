@@ -346,7 +346,7 @@ class ManageSchedule extends Component {
 
     const clinicInfo =
       doctorDetail?.Doctor_Infor?.nameClinic ||
-      "Phòng khám Đa khoa Quốc tế BookingCare (P.302, T3)";
+      "Phòng khám Đa khoa Quốc tế Life Care (P.302, T3)";
     const specialtyInfo =
       doctorDetail?.Doctor_Infor?.specialtyData?.name || "Chuyên khoa Cột sống / Tim mạch";
 
@@ -367,7 +367,7 @@ class ManageSchedule extends Component {
             </div>
             <h1 className="main-title">Cài đặt lịch tiếp nhận khám bệnh của tôi</h1>
             <p className="sub-desc">
-              Chủ động phân bổ thời gian mở ca khám để bệnh nhân có thể đặt lịch hẹn trực tiếp qua ứng dụng BookingCare.
+              Chủ động phân bổ thời gian mở ca khám để bệnh nhân có thể đặt lịch hẹn trực tiếp qua ứng dụng Life Care.
             </p>
           </div>
           <div className="header-actions">
@@ -634,7 +634,7 @@ class ManageSchedule extends Component {
                 <span className="badge-live">Live Preview</span>
               </div>
               <p className="preview-desc">
-                Giao diện người bệnh sẽ thấy khi đặt khám với bác sĩ trên ứng dụng BookingCare:
+                Giao diện người bệnh sẽ thấy khi đặt khám với bác sĩ trên ứng dụng Life Care:
               </p>
 
               <div className="app-screen-mockup">
@@ -708,7 +708,7 @@ class ManageSchedule extends Component {
               <div className="weekly-tip-box">
                 <i className="fa fa-info-circle"></i>
                 <span>
-                  Lịch mở ca có hiệu lực tức thì trên ứng dụng BookingCare để người bệnh đặt khám theo thời gian thực.
+                  Lịch mở ca có hiệu lực tức thì trên ứng dụng Life Care để người bệnh đặt khám theo thời gian thực.
                 </span>
               </div>
             </div>

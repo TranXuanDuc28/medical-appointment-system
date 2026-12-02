@@ -39,7 +39,7 @@ class OutstandingDoctor extends Component {
 
     return (
       <React.Fragment>
-        <div className="section-share section-background">
+        <div className="section-share section-outstanding-doctor-wrap">
           <div className="section-content">
             <div className="section-header">
               <div className="title-section">
@@ -82,15 +82,23 @@ class OutstandingDoctor extends Component {
                         <div className="title-section">
                           {language === LANGUAGE.VI ? nameVi : nameEn}
                           <br />
-                          <span
-                            style={{ color: "#0014ff", fontFamily: "initial" }}
+                          <div
+                            style={{
+                              marginTop: "6px",
+                              display: "inline-block",
+                              fontSize: "12.5px",
+                              fontWeight: 600,
+                              color: "#0f766e",
+                              background: "#f0fdfa",
+                              border: "1px solid #ccfbf1",
+                              padding: "3px 10px",
+                              borderRadius: "999px",
+                            }}
                           >
-                            <FormattedMessage id="homepage.specialty" /> -{" "}
-                            {
-                              item.Doctor_Infor.doctorSpecialty.specialtyData[0]
-                                .name
-                            }
-                          </span>
+                            <FormattedMessage id="homepage.specialty" />:{" "}
+                            {item.Doctor_Infor?.doctorSpecialty
+                              ?.specialtyData?.[0]?.name || "Đa khoa"}
+                          </div>
                         </div>
                       </div>
                     );
