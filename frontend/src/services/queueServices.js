@@ -25,6 +25,7 @@ export const queueApi = {
   ttsBlob: (text) => axios.get("/api/queue/tts", { params: { text }, responseType: "blob" }),
   listRooms: () => get("/api/queue/rooms"),
   doctorBoard: (date) => get("/api/queue/doctor/board", date ? { date } : undefined),
+  medicines: () => get("/api/get-medicines"),
   callNext: () => post("/api/queue/doctor/call-next"),
   call: (id) => post(`/api/queue/tickets/${id}/call`),
   start: (id) => post(`/api/queue/tickets/${id}/start`),

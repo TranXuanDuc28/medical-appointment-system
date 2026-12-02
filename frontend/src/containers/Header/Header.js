@@ -1,7 +1,9 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
+import { Link } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { LANGUAGE, USER_ROLE } from "../../utils";
+import { getHomePathByRole } from "../../utils/roleAccess";
 import * as actions from "../../store/actions";
 import Navigator from "../../components/Navigator";
 import { adminMenu, doctorMenu, cashierMenu, receptionMenu, nurseMenu, coordinatorMenu } from "./menuApp";
@@ -57,9 +59,12 @@ class Header extends Component {
     return (
       <header className="header-container">
         <div className="header-left">
-          <div className="header-brand">
+          <Link
+            to={getHomePathByRole(userInfo && userInfo.roleId)}
+            className="header-brand"
+          >
             <img src={lifecareLogo} alt="Life Care" className="header-brand-logo" />
-          </div>
+          </Link>
           <div className="header-divider" />
           <div className="header-tabs-container">
             <Navigator menus={this.state.menuApp} />

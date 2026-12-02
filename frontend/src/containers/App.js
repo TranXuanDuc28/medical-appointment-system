@@ -14,6 +14,11 @@ import {
 } from "../hoc/authentication";
 
 import { path } from "../utils";
+import {
+  canAccessRoles,
+  getHomePathByRole,
+  ROUTE_ROLES,
+} from "../utils/roleAccess";
 
 import Home from "../routes/Home";
 import HomePage from "../containers/HomePage/HomePage";
@@ -181,6 +186,15 @@ function PatientOnlyAIAssistant() {
   return <AIAssistant />;
 }
 
+function TvGuarded(props) {
+  const userInfo = useSelector((s) => s.user.userInfo);
+  if (!canAccessRoles(userInfo, ROUTE_ROLES.TV_DISPLAY)) {
+    return <Redirect to={getHomePathByRole(userInfo && userInfo.roleId)} />;
+  }
+  return <TvDisplay {...props} />;
+}
+const GuardedTvDisplay = userIsAuthenticated(TvGuarded);
+
 // Kiểm tra phiên thực tế với server khi Redux vẫn lưu trạng thái đăng nhập (tránh kẹt sau khi xoá cookie)
 function useVerifySession() {
   const isLoggedIn = useSelector((state) => state.user.isLoggedIn);
@@ -257,7 +271,7 @@ class App extends Component {
                   />
                   <Route
                     path="/tv/:roomId?"
-                    component={userIsAuthenticated(TvDisplay)}
+                    component={GuardedTvDisplay}
                   />
                   <Route path={path.HOMEPAGE} component={HomePage} />
                   <Route path={path.SPECIALTY_PAGE} component={SpecialtyPage} />
