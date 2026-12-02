@@ -4,6 +4,7 @@
   train-wait        huấn luyện + báo cáo dự đoán thời gian chờ trên dataset Kaggle
   train-duration    huấn luyện mô hình thời lượng khám (--source synthetic|real)
   robustness        kiểm tra độ bền mô hình thời lượng khi dữ liệu thật khác mô phỏng
+  check-drift       đối chiếu mô hình thời lượng với ca khám thật (--source real) hoặc mô phỏng
   simulate-flow     mô phỏng luồng bệnh nhân: so sánh cách chọn bác sĩ (C6)
   build-triage      sinh bộ dữ liệu triệu chứng tiếng Việt (data/triage/)
   train-triage      huấn luyện + báo cáo phân loại triệu chứng
@@ -40,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     td.add_argument("--regenerate", action="store_true", help="sinh lại dữ liệu mô phỏng")
     td.add_argument("--sessions", type=int, default=3000, help="số buổi khám mô phỏng")
     sub.add_parser("robustness")
+    cd = sub.add_parser("check-drift")
+    cd.add_argument("--source", choices=["synthetic", "real"], default="real")
     sf = sub.add_parser("simulate-flow")
     sf.add_argument("--reps", type=int, default=200, help="số buổi khám mô phỏng mỗi kịch bản")
     sub.add_parser("build-triage")
@@ -80,6 +83,23 @@ def main(argv: list[str] | None = None) -> int:
         for r in res["results"]:
             print(f"{r['scenario']}: ETA MAE 15' {r['eta_mae'][REF]} | lịch sử BS {r['eta_mae']['Lịch sử bác sĩ']} | mô hình {r['eta_mae'][MODEL]} | phủ {r['coverage']}")
         print("báo cáo: reports/duration_robustness.md")
+    elif a.cmd == "check-drift":
+        import pandas as pd
+        from ai_service.common.registry import load_current
+        from ai_service.duration import drift, simulate
+        from ai_service.duration.train import REAL_PATH
+        model, meta = load_current("duration")
+        if a.source == "real":
+            if not REAL_PATH.is_file():
+                print(f"Chưa có dữ liệu thật: chạy `export-real` trước ({REAL_PATH})")
+                return 1
+            df = pd.read_csv(REAL_PATH)
+        else:
+            df = simulate.simulate(500, seed=12345)
+        rep = drift.drift_report(model, df)
+        drift.write_report(rep, meta["version"], a.source)
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+        print("báo cáo: reports/duration_drift.md")
     elif a.cmd == "simulate-flow":
         from ai_service.duration.queue_sim_report import run
         res = run(a.reps)
