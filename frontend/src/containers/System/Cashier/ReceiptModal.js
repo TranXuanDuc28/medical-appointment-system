@@ -115,7 +115,7 @@ class ReceiptModal extends Component {
     const clinicName =
       dataReceipt.clinicName ||
       dataReceipt.doctorInforData?.nameClinic ||
-      "Phòng khám Đa khoa BookingCare";
+      "Phòng khám Đa khoa Life Care";
 
     const bookingId = dataReceipt.id || dataReceipt.bookingId || "BK-0000";
 
@@ -195,7 +195,7 @@ class ReceiptModal extends Component {
               <div className="hospital-left">
                 <div className="hospital-brand">
                   <i className="fas fa-hospital me-2"></i>
-                  <span>HỆ THỐNG Y TẾ BOOKINGCARE</span>
+                  <span>HỆ THỐNG Y TẾ LIFE CARE</span>
                 </div>
                 <div className="hospital-sub">{clinicName}</div>
                 <div className="hospital-contact">
@@ -205,7 +205,7 @@ class ReceiptModal extends Component {
                   </span>
                   <span>
                     <i className="fa fa-phone me-1"></i> Hotline: 1900-2805 |
-                    Website: bookingcare.vn
+                    Website: lifecare.vn
                   </span>
                 </div>
               </div>

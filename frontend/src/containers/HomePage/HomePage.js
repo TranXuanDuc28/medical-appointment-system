@@ -4,7 +4,6 @@ import { connect } from "react-redux";
 import HomeHeader from "./HomeHeader";
 import ComprehensiveService from "./Section/ComprehensiveService";
 import Specialty from "./Section/Specialty";
-import MedicalFacility from "./Section/MedicalFacility";
 import OutstandingDoctor from "./Section/OutstandingDoctor";
 import HandBook from "./Section/HandBook";
 import About from "./Section/About";
@@ -159,10 +158,6 @@ class HomePage extends Component {
 
         <div className="scroll-reveal-item">
           <Specialty settings={settings} />
-        </div>
-
-        <div className="scroll-reveal-item">
-          <MedicalFacility settings={settings} />
         </div>
 
         <div className="scroll-reveal-item">

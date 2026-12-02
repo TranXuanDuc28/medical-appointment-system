@@ -191,7 +191,7 @@ class ManagePaymentPatient extends Component {
       doctorName: doctorName,
       specialtyName: specialtyName,
       clinicName:
-        item.doctorInforData?.nameClinic || "Hệ thống Y tế BookingCare",
+        item.doctorInforData?.nameClinic || "Hệ thống Y tế Life Care",
       examinationPrice: examFee,
       medicinePrice: medFee,
       totalPrice: totalFee,
@@ -223,7 +223,7 @@ class ManagePaymentPatient extends Component {
       doctorName: doctorName,
       specialtyName: specialtyName,
       clinicName:
-        item.doctorInforData?.nameClinic || "Hệ thống Y tế BookingCare",
+        item.doctorInforData?.nameClinic || "Hệ thống Y tế Life Care",
       timeString: item.timeTypeDataPatient?.valueVi,
       examinationPrice: examFee,
       medicinePrice: medFee,

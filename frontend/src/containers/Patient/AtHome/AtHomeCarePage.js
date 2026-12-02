@@ -336,7 +336,7 @@ const WORKFLOW_STEPS = [
   {
     step: "02",
     title: "Xác nhận & Điều phối",
-    desc: "Tổng đài viên BookingCare liên hệ xác nhận và điều phối Bác sĩ / Điều dưỡng gần nhà bạn nhất.",
+    desc: "Tổng đài viên Life Care liên hệ xác nhận và điều phối Bác sĩ / Điều dưỡng gần nhà bạn nhất.",
     icon: "fa-user-md",
   },
   {
@@ -357,19 +357,19 @@ const WORKFLOW_STEPS = [
 const FAQS = [
   {
     q: "Bác sĩ hoặc điều dưỡng đến nhà có mang đầy đủ dụng cụ y tế không?",
-    a: "Hoàn toàn có! Tất cả y bác sĩ và điều dưỡng của BookingCare đều được trang bị vali chuyên dụng gồm máy đo huyết áp điện tử, ống nghe tim phổi, máy đo SpO2, máy đo đường huyết mao mạch, nhiệt kế hồng ngoại, hộp chống sốc phản vệ và dụng cụ vô khuẩn dùng 1 lần đạt chuẩn Bộ Y tế.",
+    a: "Hoàn toàn có! Tất cả y bác sĩ và điều dưỡng của Life Care đều được trang bị vali chuyên dụng gồm máy đo huyết áp điện tử, ống nghe tim phổi, máy đo SpO2, máy đo đường huyết mao mạch, nhiệt kế hồng ngoại, hộp chống sốc phản vệ và dụng cụ vô khuẩn dùng 1 lần đạt chuẩn Bộ Y tế.",
   },
   {
     q: "Xét nghiệm tại nhà bao lâu thì nhận được kết quả?",
-    a: "Mẫu máu và nước tiểu sau khi lấy được bảo quản trong bình vận chuyển chuyên dụng ở nhiệt độ 2-8°C và chuyển ngay đến phòng xét nghiệm đạt chuẩn ISO 15189. Các chỉ số máu cơ bản có kết quả sau 4 - 6 giờ, được trả qua file PDF bảo mật trên tin nhắn Zalo và ứng dụng BookingCare. Bác sĩ sẽ gọi điện tư vấn chi tiết.",
+    a: "Mẫu máu và nước tiểu sau khi lấy được bảo quản trong bình vận chuyển chuyên dụng ở nhiệt độ 2-8°C và chuyển ngay đến phòng xét nghiệm đạt chuẩn ISO 15189. Các chỉ số máu cơ bản có kết quả sau 4 - 6 giờ, được trả qua file PDF bảo mật trên tin nhắn Zalo và ứng dụng Life Care. Bác sĩ sẽ gọi điện tư vấn chi tiết.",
   },
   {
     q: "Nếu tôi cần đặt lịch khẩn cấp trong ngày thì có được không?",
-    a: "Được! BookingCare có mạng lưới y bác sĩ và điều dưỡng túc trực tại các quận/huyện nội thành, có thể có mặt tại nhà quý khách sau 30 - 45 phút kể từ khi xác nhận lịch hẹn.",
+    a: "Được! Life Care có mạng lưới y bác sĩ và điều dưỡng túc trực tại các quận/huyện nội thành, có thể có mặt tại nhà quý khách sau 30 - 45 phút kể từ khi xác nhận lịch hẹn.",
   },
   {
     q: "Chi phí dịch vụ tại nhà có bị tính thêm phụ phí xăng xe đi lại không?",
-    a: "Giá niêm yết trên BookingCare là giá TRỌN GÓI cho khu vực nội thành (dưới 10km). Hoàn toàn KHÔNG phát sinh bất kỳ khoản phụ phí nào. Quý khách chỉ thanh toán đúng số tiền hiển thị trên đơn đặt lịch.",
+    a: "Giá niêm yết trên Life Care là giá TRỌN GÓI cho khu vực nội thành (dưới 10km). Hoàn toàn KHÔNG phát sinh bất kỳ khoản phụ phí nào. Quý khách chỉ thanh toán đúng số tiền hiển thị trên đơn đặt lịch.",
   },
   {
     q: "Tôi có thể thanh toán bằng hình thức nào?",
@@ -521,7 +521,7 @@ class AtHomeCarePage extends Component {
         confirmedBookingData: confirmedData,
       });
 
-      toast.success("Đặt lịch dịch vụ tại nhà thành công! Nhân viên BookingCare sẽ liên hệ xác nhận trong 5-10 phút.");
+      toast.success("Đặt lịch dịch vụ tại nhà thành công! Nhân viên Life Care sẽ liên hệ xác nhận trong 5-10 phút.");
     }, 800);
   };
 
@@ -770,7 +770,7 @@ class AtHomeCarePage extends Component {
           <div className="why-choose-container">
             <div className="why-left">
               <span className="sub-tag">UY TÍN &amp; TẬN TÂM</span>
-              <h2>Tại Sao Hơn 15.000+ Khách Hàng Chọn Khám Tại Nhà Trên BookingCare?</h2>
+              <h2>Tại Sao Hơn 15.000+ Khách Hàng Chọn Khám Tại Nhà Trên Life Care?</h2>
               <p>
                 Chúng tôi mang đến trải nghiệm chăm sóc y tế chủ động, giảm thiểu rủi ro lây nhiễm chéo tại bệnh viện
                 đông đúc, đặc biệt phù hợp cho người cao tuổi, trẻ nhỏ và người có lịch trình bận rộn.
@@ -824,7 +824,7 @@ class AtHomeCarePage extends Component {
                 </div>
                 <button
                   className="btn-call-support"
-                  onClick={() => alert("Đang kết nối tới tổng đài hỗ trợ BookingCare: 1900-2805")}
+                  onClick={() => alert("Đang kết nối tới tổng đài hỗ trợ Life Care: 1900-2805")}
                 >
                   <i className="fa fa-headphones"></i> Gọi Tổng Đài Tư Vấn Ngay
                 </button>
@@ -964,7 +964,7 @@ class AtHomeCarePage extends Component {
                   </div>
                   <h3>ĐẶT LỊCH KHÁM TẠI NHÀ THÀNH CÔNG!</h3>
                   <p className="success-sub">
-                    Nhân viên y tế BookingCare đã tiếp nhận yêu cầu và sẽ gọi điện xác nhận trong vòng <strong>5 - 10 phút</strong>.
+                    Nhân viên y tế Life Care đã tiếp nhận yêu cầu và sẽ gọi điện xác nhận trong vòng <strong>5 - 10 phút</strong>.
                   </p>
 
                   <div className="booking-summary-receipt">

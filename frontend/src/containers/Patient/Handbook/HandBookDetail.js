@@ -417,7 +417,7 @@ class HandBookDetail extends Component {
                     <span className="meta-value">
                       {data.authors?.length > 0
                         ? data.authors.join(", ")
-                        : "BookingCare Team"}
+                        : "Life Care Team"}
                     </span>
                   </div>
                   {data.reviewers?.length > 0 && (
@@ -553,7 +553,7 @@ class HandBookDetail extends Component {
                     ></i>
                     <h5 className="mb-3">Trợ lý AI</h5>
                     <p className="text-muted mb-3">
-                      Hỏi - đáp thông tin y tế với Trợ lý AI của BookingCare
+                      Hỏi - đáp thông tin y tế với Trợ lý AI của Life Care
                     </p>
                     <button
                       className="btn btn-info w-100"

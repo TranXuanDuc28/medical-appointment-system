@@ -53,15 +53,9 @@ class ComprehensiveService extends Component {
       case "HEALTH_TEST":
         this.props.navigate("/health-test");
         break;
-      case "NEARBY": {
-        const facilityEl = document.querySelector(".section-medical-facility");
-        if (facilityEl) {
-          facilityEl.scrollIntoView({ behavior: "smooth" });
-        } else {
-          this.props.navigate("/general-exam");
-        }
+      case "NEARBY":
+        this.props.navigate("/medical-facility");
         break;
-      }
       default:
         break;
     }

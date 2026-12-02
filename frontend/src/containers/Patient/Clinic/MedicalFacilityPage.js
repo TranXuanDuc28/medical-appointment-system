@@ -459,7 +459,7 @@ class MedicalFacilityPage extends Component {
           <div className="hospital-hero-overlay"></div>
           <div className="hero-inner-container">
             <div className="hospital-badge">
-              <i className="fa fa-hospital-o"></i> BỆNH VIỆN ĐA KHOA QUỐC TẾ BOOKINGCARE
+              <i className="fa fa-hospital-o"></i> BỆNH VIỆN ĐA KHOA QUỐC TẾ LIFE CARE
             </div>
             <h1 className="hero-main-title">
               Trung Tâm Khám Chữa Bệnh <span>Kỹ Thuật Cao Chuẩn Quốc Tế</span>
