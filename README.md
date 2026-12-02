@@ -18,17 +18,20 @@ Nhóm thực hiện: Trần Xuân Đức (backend, CSDL, AI) · Ngô Thị Mỹ 
 - **Phân quyền chi tiết (RBAC theo permission):** cấu hình trong DB, default-deny, nhật ký audit.
 - **Tính năng sẵn có từ trước:** hồ sơ bệnh án + đơn thuốc PDF qua email, thanh toán PayOS/VietQR, chat bác sĩ–bệnh nhân, cẩm nang, gói khám, chatbot tư vấn (RAG + Gemini).
 
-## Trạng thái (27/11/2026)
+## Trạng thái (02/12/2026)
+
+Đã thiết kế lại theo mô hình **V3** (lượt khám là trung tâm); chi tiết và nhật ký từng pha ở [backend/docs/THIET_KE_V3.md](https://github.com/TranXuanDuc28/medical-appointment-system-NodeJs/blob/main/docs/THIET_KE_V3.md).
 
 | Phần | Tình trạng |
 |---|---|
-| Backend: xác thực/RBAC, schema v2, đặt lịch, lõi hàng đợi, tích hợp AI | Xong |
-| Backend: nhắc hẹn, cân bằng tải vãng lai, API thông báo | Xong (Pull Request, chờ merge) |
+| Backend: xác thực/RBAC, đặt lịch (`appointments`, slot không cột đếm), lõi hàng đợi (`visits`), hoá đơn/thanh toán, bệnh án có cấu trúc, cấu hình vận hành, một bệnh viện | Xong (pha 0–6c) |
 | AI Service (3 mô hình + API) | Xong |
-| Frontend: e-Ticket QR, Live Queue Tracker, Cổng bác sĩ, TV sảnh + đọc loa, quản lý phòng, quản trị RBAC, Heatmap | **Chưa làm** (đang thực hiện) |
-| Cân bằng tải: chuyển vé vãng lai giữa các phòng, tự đánh vắng mặt | Xong |
+| Frontend: lễ tân, TV sảnh + đọc loa, bác sĩ, điều dưỡng (khẩn cấp), điều phối (heatmap), thu ngân, quản trị (RBAC, cấu hình, bệnh viện), cổng bệnh nhân | Xong |
+| Kiểm thử | 139 test backend (cần MySQL), E2E API 140, E2E giao diện 82 |
 | Docker compose chạy cả hệ thống 1 lệnh | Xong (xem [Chạy bằng Docker](#chạy-bằng-docker)) |
-| Đo độ trễ/chịu tải | Xong (`backend/LOAD_TEST.md`) |
+| Cài đặt và chạy cho thành viên mới | [docs/HUONG_DAN_CAI_DAT.md](docs/HUONG_DAN_CAI_DAT.md) |
+| Kế hoạch test thủ công từ A đến Z | [docs/KE_HOACH_TEST_THU_CONG.md](docs/KE_HOACH_TEST_THU_CONG.md) |
+| Cần thử trên thiết bị thật | giọng đọc tiếng Việt, quét QR, TV, điện thoại khổ nhỏ |
 
 > **Về dữ liệu ML (nói thật):** dataset Kaggle (10.000 dòng) có dấu hiệu tổng hợp; mục tiêu đề cương MAE ≤ 2.5 phút và R² ≥ 0.85 **không đạt được hợp lệ**. Kết quả thật: giảm 39.7% sai số thời gian chờ so với đoán trung bình; mô hình thời lượng khám (huấn luyện trên **dữ liệu mô phỏng**) giảm 65.7% sai số ETA so với "cố định 15 phút". Chi tiết ở [ai-service/README.md](ai-service/README.md).
 
@@ -175,8 +178,10 @@ Test DB dùng đúng CSDL trong `.env`: tạo dữ liệu tạm rồi tự dọn
 | Tài liệu | Nội dung | Còn hiệu lực? |
 |---|---|---|
 | [docs/DIEU_CHINH_SO_VOI_DE_CUONG.md](docs/DIEU_CHINH_SO_VOI_DE_CUONG.md) | Chỗ khác đề cương, số liệu ML thật, trạng thái từng hạng mục | ✅ nguồn chính |
-| [docs/database_schema_v2.md](docs/database_schema_v2.md) | Thiết kế CSDL chuẩn (schema v2) | ✅ |
-| [docs/UML_v2.md](docs/UML_v2.md) | Bộ UML theo mã nguồn hiện tại: kiến trúc, use case, ERD, lớp, trạng thái, tuần tự, hoạt động (Mermaid) | ✅ |
+| [docs/HUONG_DAN_CAI_DAT.md](docs/HUONG_DAN_CAI_DAT.md) · [KE_HOACH_TEST_THU_CONG.md](docs/KE_HOACH_TEST_THU_CONG.md) | Cài đặt, chạy (Docker / local), kế hoạch test A→Z | ✅ |
+| [backend/docs/THIET_KE_V3.md](backend/docs/THIET_KE_V3.md) · [CSDL_V3.md](backend/docs/CSDL_V3.md) · [UML_V3.md](backend/docs/UML_V3.md) | Mô hình V3: thiết kế, nhật ký từng pha, CSDL (sinh tự động), UML | ✅ (mới nhất) |
+| [docs/database_schema_v2.md](docs/database_schema_v2.md) | Schema v2 (trước V3) | ⚠ thay bằng `backend/docs/CSDL_V3.md` |
+| [docs/UML_v2.md](docs/UML_v2.md) (trước V3; bản mới: `backend/docs/UML_V3.md`) | Bộ UML theo mã nguồn hiện tại: kiến trúc, use case, ERD, lớp, trạng thái, tuần tự, hoạt động (Mermaid) | ✅ |
 | [backend/QUEUE_ENGINE.md](backend/QUEUE_ENGINE.md) · [AI_INTEGRATION.md](backend/AI_INTEGRATION.md) · [REMINDERS.md](backend/REMINDERS.md) | Hàng đợi, tích hợp AI, nhắc hẹn/thông báo | ✅ |
 | [ai-service/README.md](ai-service/README.md) | Mô hình, quy trình ML, báo cáo | ✅ |
 | [docs/chatbot_evaluation_and_upgrade_plan.md](docs/chatbot_evaluation_and_upgrade_plan.md) | Đánh giá và kế hoạch nâng cấp **chatbot** | ✅ trong phạm vi chatbot |
