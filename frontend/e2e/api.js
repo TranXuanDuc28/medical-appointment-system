@@ -236,6 +236,22 @@ const { ok, skip, section, sleep, WEB, state } = L;
     const log = await H.admin("GET", "/api/rbac/audit-logs?action=SETTINGS_UPDATE&limit=5");
     ok(log.status === 200 && log.json.items.length >= 1, "thay đổi cấu hình có trong nhật ký (SETTINGS_UPDATE)", log.json && log.json.total);
 
+    section("[8b3] Bệnh viện duy nhất (hospital_profile)");
+    const anon = L.http("");
+    const hv = await anon("GET", "/api/hospital?lang=vi");
+    ok(hv.status === 200 && hv.json.errCode === 0 && !!hv.json.data.name && Array.isArray(hv.json.data.doctors) && hv.json.data.doctors.length >= 3, "công khai xem được thông tin bệnh viện kèm danh sách bác sĩ", hv.json && hv.json.errCode);
+    const oldName = hv.json.data.name;
+    ok((await H.reception("PUT", "/api/hospital", { lang: "vi", name: "Tên lạ" })).status === 403 && (await anon("PUT", "/api/hospital", { lang: "vi", name: "Tên lạ" })).status === 401, "lễ tân không sửa được (403), khách chưa đăng nhập 401");
+    const badLang = await H.admin("PUT", "/api/hospital", { lang: "fr", name: "x" });
+    ok(badLang.status === 200 && badLang.json.errCode === 1, "ngôn ngữ lạ bị từ chối (errCode 1)");
+    const upd = await H.admin("PUT", "/api/hospital", { lang: "vi", name: oldName + " (E2E)" });
+    ok(upd.status === 200 && upd.json.errCode === 0, "admin sửa tên bệnh viện");
+    ok((await anon("GET", "/api/hospital?lang=vi")).json.data.name === oldName + " (E2E)", "tên mới hiện ngay cho khách (cache đã được xoá)");
+    await H.admin("PUT", "/api/hospital", { lang: "vi", name: oldName });
+    ok((await anon("GET", "/api/hospital?lang=vi")).json.data.name === oldName, "khôi phục tên cũ");
+    const gone = [(await anon("GET", "/api/get-clinic")).status, (await H.admin("POST", "/api/create-new-clinic", {})).status];
+    ok(gone.every((c) => c === 403 || c === 404), "API danh sách phòng khám cũ đã bỏ (từ chối mặc định 403/404)", gone.join(","));
+
     section("[8c] Thu tiền vãng lai (thu ngân)");
     const bl = await H.cashier("GET", "/api/queue/billing/walk-in");
     ok(bl.status === 200 && Array.isArray(bl.json.data.items) && typeof bl.json.data.unpaid === "number", "thu ngân xem được danh sách vãng lai đã khám", bl.json);

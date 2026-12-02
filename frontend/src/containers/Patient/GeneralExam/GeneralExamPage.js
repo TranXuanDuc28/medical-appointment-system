@@ -34,12 +34,6 @@ const FACILITY_DOCTOR_MAP = {
   25: { id: 28, name: "GS.TS Vũ Văn Hòe" },
 };
 
-// Mapping facilityId to known Clinic ID for direct navigation
-const FACILITY_CLINIC_MAP = {
-  22: 3, // Phòng khám Bệnh viện Đại học Y Dược 1 -> Clinic ID 3
-  23: 7, // Hệ thống Y tế Thu Cúc TCI -> Clinic ID 7
-};
-
 const TIME_SLOTS = [
   { key: "T1", label: "08:00 - 09:00" },
   { key: "T2", label: "09:00 - 10:00" },
@@ -379,17 +373,10 @@ class GeneralExamPage extends Component {
     });
   };
 
-  // Click Facility -> Navigate to Clinic or Open Facility Modal
+  // Click Facility -> mở cửa sổ thông tin cơ sở kèm các gói khám (danh bạ cơ sở y tế; không còn trang chi tiết phòng khám)
   handleFacilityClick = (facility) => {
     if (!facility) return;
 
-    // Check if facility maps to an existing clinic in the database
-    if (FACILITY_CLINIC_MAP[facility.id]) {
-      this.props.navigate(`/detail-clinic/${FACILITY_CLINIC_MAP[facility.id]}`);
-      return;
-    }
-
-    // For other facilities, display facility info modal with packages available
     const facilityPackages = this.state.packages.filter(
       (p) => p.facilityId === facility.id
     );

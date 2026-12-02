@@ -22,7 +22,7 @@ const get = (url, params) => call(() => axios.get(url, { params }));
 
 export const queueApi = {
   roomDisplay: (roomId) => get(`/api/queue/rooms/${roomId}/display`),
-  listRooms: (clinicId) => get("/api/queue/rooms", clinicId ? { clinicId } : undefined),
+  listRooms: () => get("/api/queue/rooms"),
   doctorBoard: (date) => get("/api/queue/doctor/board", date ? { date } : undefined),
   callNext: () => post("/api/queue/doctor/call-next"),
   call: (id) => post(`/api/queue/tickets/${id}/call`),

@@ -6,7 +6,7 @@ import Slider from "react-slick";
 import { NextArrow, PrevArrow } from "../CustomArrows";
 import { withRouter } from "react-router";
 import { FormattedMessage } from "react-intl";
-import { getAllClinic } from "../../../services/userServices";
+import { getHospital } from "../../../services/userServices";
 class MedicalFacility extends Component {
   constructor(props) {
     super(props);
@@ -16,26 +16,27 @@ class MedicalFacility extends Component {
   }
 
   async componentDidMount() {
-    let res = await getAllClinic({ lang: this.props.language });
+    let res = await getHospital({ lang: this.props.language });
     if (res && res.errCode === 0) {
       this.setState({
-        dataClinic: res.data ? res.data : [],
+        dataClinic: res.data ? [res.data] : [],
       });
     }
   }
   async componentDidUpdate(prevProps, prevState, snapshot) {
     if (prevProps.language !== this.props.language) {
-      let res = await getAllClinic({ lang: this.props.language });
+      let res = await getHospital({ lang: this.props.language });
       if (res && res.errCode === 0) {
         this.setState({
-          dataClinic: res.data ? res.data : [],
+          dataClinic: res.data ? [res.data] : [],
         });
       }
     }
   }
-  handleViewDetailClinic = (item) => {
+  // Chỉ có một bệnh viện: thẻ duy nhất dẫn tới trang giới thiệu
+  handleViewDetailClinic = () => {
     if (this.props.history) {
-      this.props.history.push(`/detail-clinic/${item.id}`);
+      this.props.history.push("/hospital");
     }
   };
   render() {
@@ -70,7 +71,7 @@ class MedicalFacility extends Component {
                       <div
                         className="section-customize customize-medical-facility"
                         key={index}
-                        onClick={() => this.handleViewDetailClinic(item)}
+                        onClick={this.handleViewDetailClinic}
                       >
                         <div
                           className="bg-image section-medical-facility"

@@ -1,18 +1,16 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { FormattedMessage } from "react-intl";
-import "./DetailClinic.scss";
+import "./HospitalPage.scss";
 import HomeHeader from "../../HomePage/HomeHeader";
 import DoctorSchedule from "../Doctor/DoctorSchedule";
 import DoctorExtraInfor from "../Doctor/DoctorExtraInfor";
 import ProfileDoctor from "../Doctor/ProfileDoctor";
-import {
-  getAllDetailClinicById,
-  getAllCodeServices,
-} from "../../../services/userServices";
+import { getHospital } from "../../../services/userServices";
 import _ from "lodash";
 import { LANGUAGES } from "../../../utils";
-class DetailClinic extends Component {
+/** Trang giới thiệu bệnh viện (/hospital): một cơ sở duy nhất, kèm danh sách bác sĩ (v3 pha 6b). */
+class HospitalPage extends Component {
   constructor(props) {
     super(props);
     this.state = {
@@ -25,21 +23,20 @@ class DetailClinic extends Component {
   }
 
   async componentDidMount() {
-    this.fetchClinicDetail();
+    this.fetchHospital();
   }
 
-  async fetchClinicDetail() {
-    if (this.props.match?.params?.id) {
-      let id = this.props.match.params.id;
-      let res = await getAllDetailClinicById({ id, lang: this.props.language });
+  async fetchHospital() {
+    {
+      let res = await getHospital({ lang: this.props.language });
 
       if (res && res.errCode === 0) {
-        const contentHTML = res.data?.clinicMarkdown?.contentHTML || "";
+        const contentHTML = res.data?.contentHTML || "";
         const processed = this.processDescriptionHTML(contentHTML);
 
         let arrDoctorId = [];
-        if (res.data?.doctorClinic?.length > 0) {
-          arrDoctorId = res.data.doctorClinic.map((item) => item.doctorId);
+        if (res.data?.doctors?.length > 0) {
+          arrDoctorId = res.data.doctors.map((item) => item.doctorId);
         }
 
         this.setState(
@@ -58,7 +55,7 @@ class DetailClinic extends Component {
   }
   async componentDidUpdate(prevProps, prevState, snapshot) {
     if (prevProps.language !== this.props.language) {
-      this.fetchClinicDetail();
+      this.fetchHospital();
     }
   }
 
@@ -114,7 +111,6 @@ class DetailClinic extends Component {
   render() {
     let { arrDoctorId, dataDetailClinic, headings, activeHeadingId } =
       this.state;
-    console.log("check dataDetailClinic:", dataDetailClinic);
     let { language } = this.props;
     return (
       <div className="detail-clinic-container">
@@ -280,4 +276,4 @@ const mapDispatchToProps = (dispatch) => {
   return {};
 };
 
-export default connect(mapStateToProps, mapDispatchToProps)(DetailClinic);
+export default connect(mapStateToProps, mapDispatchToProps)(HospitalPage);
