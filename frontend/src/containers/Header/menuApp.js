@@ -36,11 +36,11 @@ export const adminMenu = [
   },
   {
     //quản lý phòng khám
-    name: "menu.admin.clinic",
+    name: "menu.admin.hospital",
     menus: [
       {
-        name: "menu.admin.manage-clinic",
-        link: "/system/manage-clinic",
+        name: "menu.admin.manage-hospital",
+        link: "/system/manage-hospital",
       },
       {
         name: "menu.coordinator.heatmap",

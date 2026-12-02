@@ -34,13 +34,11 @@ class ManageDoctor extends Component {
       listPrice: [],
       listPayment: [],
       listProvince: [],
-      listClinic: [],
       listSpecialty: [],
 
       selectedPrice: "",
       selectedPayment: "",
       selectedProvince: "",
-      selectedClinic: "",
       selectedSpecialty: "",
 
       nameClinic: "",
@@ -83,16 +81,11 @@ class ManageDoctor extends Component {
         resSpecialty,
         "SPECIALTY"
       );
-      let dataSelectClinic = this.buildDataInputSelect(
-        this.props.listRequireDoctorInforRedux.resClinic,
-        "CLINIC"
-      );
       this.setState({
         arrAllPrice: dataSelectPrice,
         arrAllPayment: dataSelectPayment,
         arrAllProvince: dataSelectProvince,
         listSpecialty: dataSelectSpecialty,
-        listClinic: dataSelectClinic,
       });
     }
     if (prevProps.language !== this.props.language) {
@@ -140,10 +133,6 @@ class ManageDoctor extends Component {
       nameClinic: this.state.nameClinic,
       addressClinic: this.state.addressClinic,
       note: this.state.note,
-      clinicId:
-        this.state.selectedClinic && this.state.selectedClinic.value
-          ? this.state.selectedClinic.value
-          : "",
       specialtyId: this.state.selectedSpecialty.value,
     });
   };
@@ -156,7 +145,6 @@ class ManageDoctor extends Component {
       arrAllPayment,
       arrAllProvince,
       listSpecialty,
-      listClinic,
     } = this.state;
 
     let res = await getDetailDoctorByIdServices(
@@ -175,9 +163,7 @@ class ManageDoctor extends Component {
         selectedPayment = "",
         selectedProvince = "",
         selectedSpecialty = "",
-        selectedClinic = "",
         specialtyId = "",
-        clinicId = "",
         priceId = "",
         paymentId = "",
         provinceId = "";
@@ -189,7 +175,6 @@ class ManageDoctor extends Component {
         paymentId = res.data.Doctor_Infor.paymentId;
         provinceId = res.data.Doctor_Infor.provinceId;
         specialtyId = res.data.Doctor_Infor.specialtyId;
-        clinicId = res.data.Doctor_Infor.clinicId;
 
         selectedPrice = arrAllPrice.find((item) => {
           return item && item.value === priceId;
@@ -205,9 +190,6 @@ class ManageDoctor extends Component {
         });
         selectedSpecialty = listSpecialty.find((item) => {
           return item && item.value === specialtyId;
-        });
-        selectedClinic = listClinic.find((item) => {
-          return item && item.value === clinicId;
         });
       }
       this.setState({
@@ -303,20 +285,11 @@ class ManageDoctor extends Component {
           result.push(object);
         });
       }
-      if (type === "CLINIC") {
-        inputData.map((item, index) => {
-          let object = {};
-          object.value = item.id;
-          object.label = item.name;
-          result.push(object);
-        });
-      }
     }
     return result;
   };
   render() {
-    let { hasOldData, listSpecialty, listClinic } = this.state;
-    console.log(" this.state", this.state);
+    let { hasOldData, listSpecialty } = this.state;
     return (
       <div className="manage-doctor-container">
         <div className="container-fluid py-4">
@@ -402,7 +375,7 @@ class ManageDoctor extends Component {
                   <div className="row mb-3">
                     <div className="col-md-4 mb-3 mb-md-0">
                       <label className="form-label fw-bold">
-                        Tên phòng khám
+                        Nơi khám (tuỳ chọn)
                       </label>
                       <input
                         type="text"
@@ -411,12 +384,12 @@ class ManageDoctor extends Component {
                         }
                         value={this.state.nameClinic}
                         className="form-control"
-                        placeholder="Nhập tên phòng khám"
+                        placeholder="Ví dụ: Khu khám tự nguyện, tầng 2"
                       />
                     </div>
                     <div className="col-md-4 mb-3 mb-md-0">
                       <label className="form-label fw-bold">
-                        Địa chỉ phòng khám
+                        Địa chỉ nơi khám (tuỳ chọn)
                       </label>
                       <input
                         type="text"
@@ -425,7 +398,7 @@ class ManageDoctor extends Component {
                         }
                         value={this.state.addressClinic}
                         className="form-control"
-                        placeholder="Nhập địa chỉ phòng khám"
+                        placeholder="Để trống nếu dùng địa chỉ bệnh viện"
                       />
                     </div>
                     <div className="col-md-4">
@@ -442,7 +415,7 @@ class ManageDoctor extends Component {
                     </div>
                   </div>
                   <div className="row mb-3">
-                    <div className="col-md-6 mb-3 mb-md-0">
+                    <div className="col-md-12 mb-3 mb-md-0">
                       <label className="form-label fw-bold">Chuyên khoa</label>
                       <Select
                         value={this.state.selectedSpecialty}
@@ -450,16 +423,6 @@ class ManageDoctor extends Component {
                         placeholder="Chọn chuyên khoa"
                         onChange={this.handleChangeSelectDoctorInfor}
                         name="selectedSpecialty"
-                      />
-                    </div>
-                    <div className="col-md-6">
-                      <label className="form-label fw-bold">Phòng khám</label>
-                      <Select
-                        value={this.state.selectedClinic}
-                        options={this.state.listClinic}
-                        placeholder="Chọn phòng khám"
-                        onChange={this.handleChangeSelectDoctorInfor}
-                        name="selectedClinic"
                       />
                     </div>
                   </div>

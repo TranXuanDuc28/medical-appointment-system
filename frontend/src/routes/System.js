@@ -7,7 +7,7 @@ import ManageDoctor from "../containers/System/Admin/ManageDoctor";
 //import ManageSchedule from "../containers/System/Doctor/ManageSchedule";
 import ManageSpecialty from "../containers/System/Specialty/ManageSpecialty";
 import Header from "../containers/Header/Header";
-import ManageClinic from "../containers/System/Clinic/ManageClinic";
+import ManageHospital from "../containers/System/Hospital/ManageHospital";
 import ManagePaymentPatient from "../containers/System/Cashier/ManagePaymentPatient";
 import WalkInBilling from "../containers/System/Cashier/WalkInBilling";
 import ManageHandbook from "../containers/System/HandBook/ManageHandbook";
@@ -30,7 +30,7 @@ class System extends Component {
                 path="/system/manage-specialty"
                 component={ManageSpecialty}
               />
-              <Route path="/system/manage-clinic" component={ManageClinic} />
+              <Route path="/system/manage-hospital" component={ManageHospital} />
               <Route path="/system/rbac" component={RbacManage} />
               <Route path="/system/settings" component={SettingsManage} />
               <Route

@@ -5,7 +5,6 @@ import {
   deleteUsersServices,
   editUsersServices,
   getAllSpecialty,
-  getAllClinic,
 } from "../../services/userServices";
 import {
   getTopDoctorServices,
@@ -319,7 +318,6 @@ export const fetchAllRequireDoctorInforStart = (data) => {
       let resPayment = await getAllCodeServices("PAYMENT");
       let resProvince = await getAllCodeServices("PROVINCE");
       let resSpecialty = await getAllSpecialty(data);
-      let resClinic = await getAllClinic(data);
       if (
         resPrice &&
         resPayment &&
@@ -327,15 +325,13 @@ export const fetchAllRequireDoctorInforStart = (data) => {
         resPrice.errCode === 0 &&
         resPayment.errCode === 0 &&
         resProvince.errCode === 0 &&
-        resSpecialty.errCode === 0 &&
-        resClinic.errCode === 0
+        resSpecialty.errCode === 0
       ) {
         let data = {
           resPrice: resPrice.data,
           resProvince: resProvince.data,
           resPayment: resPayment.data,
           resSpecialty: resSpecialty.data,
-          resClinic: resClinic.data,
         };
         dispatch(fetchAllDoctorInforSuccess(data));
       } else {

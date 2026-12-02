@@ -49,18 +49,12 @@ const getAllDetailSpecialtyById = (data) => {
     `/api/get-detail-specialty-by-id?id=${data.id}&location=${data.location}&lang=${data.lang}`
   );
 };
-// Clinic related services
-const createNewClinic = (data) => {
-  return axios.post("/api/create-new-clinic", data);
+// Bệnh viện (một cơ sở duy nhất)
+const getHospital = (data) => {
+  return axios.get(`/api/hospital?lang=${data.lang}`);
 };
-const getAllClinic = (data) => {
-  return axios.get(`/api/get-clinic?lang=${data.lang}`);
-};
-const getAllDetailClinicById = (data) => {
-  console.log("check data service", data);
-  return axios.get(
-    `/api/get-detail-clinic-by-id?id=${data.id}&lang=${data.lang}`
-  );
+const saveHospital = (data) => {
+  return axios.put("/api/hospital", data);
 };
 // HandBook related services
 const createNewHandBook = (data) => {
@@ -132,9 +126,8 @@ export {
   createNewSpecialty,
   getAllSpecialty,
   getAllDetailSpecialtyById,
-  createNewClinic,
-  getAllClinic,
-  getAllDetailClinicById,
+  getHospital,
+  saveHospital,
   createNewHandBook,
   getAllHandBook,
   getAllDetailHandBookById,

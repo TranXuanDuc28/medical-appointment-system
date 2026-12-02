@@ -305,6 +305,28 @@ async function staffLogin(page, email) {
         ok(old === await grace.inputValue(), "về mặc định trả lại đúng giá trị ban đầu");
         await shot(ad, "settings");
     
+        section("[G3c] Bệnh viện duy nhất: quản trị sửa → trang công khai /hospital hiện đúng");
+        await ad.goto(WEB + "/system/manage-hospital");
+        await ad.waitForSelector("input[name='name']", { timeout: 15000 });
+        await ad.waitForFunction(() => document.querySelector("input[name='name']").value.length > 0, null, { timeout: 8000 });
+        const hName = await ad.inputValue("input[name='name']");
+        await ad.fill("input[name='name']", hName + " (E2E)");
+        await ad.click("button[type='submit']:has-text('Lưu thông tin')");
+        await ad.waitForFunction((n) => !!Array.from(document.querySelectorAll(".Toastify__toast")).find((t) => /Đã lưu thông tin bệnh viện/.test(t.innerText)) && document.querySelector("input[name='name']").value === n, hName + " (E2E)", { timeout: 8000 });
+        ok(true, "admin sửa tên bệnh viện và thấy thông báo đã lưu");
+        const pubPg = await mk("hospital-public");
+        await pubPg.goto(WEB + "/hospital");
+        await pubPg.waitForSelector(".detail-clinic-container h3", { timeout: 15000 });
+        ok((await pubPg.locator(".detail-clinic-container h3").first().innerText()) === hName + " (E2E)", "trang /hospital hiện tên vừa sửa");
+        await pubPg.goto(WEB + "/detail-clinic/3");
+        await pubPg.waitForSelector(".detail-clinic-container h3", { timeout: 15000 });
+        ok(/\/hospital$/.test(pubPg.url()), "liên kết cũ /detail-clinic/:id chuyển về /hospital");
+        await shot(pubPg, "hospital-public");
+        await ad.fill("input[name='name']", hName);
+        await ad.click("button[type='submit']:has-text('Lưu thông tin')");
+        await ad.waitForFunction(() => !!Array.from(document.querySelectorAll(".Toastify__toast")).find((t) => /Đã lưu thông tin bệnh viện/.test(t.innerText)), null, { timeout: 8000 });
+        ok((await adminApi("GET", "/api/hospital?lang=vi")).json.data.name === hName, "khôi phục tên bệnh viện");
+
         section("[G4] Thu ngân: /system/walk-in-billing — thu tiền bệnh nhân vãng lai");
     await L.cleanQueue(); // các vé từ mục trước còn chờ sẽ bị bác sĩ gọi trước
     const wb = await L.createWalkIn(HL, "Khach Thu Tien");

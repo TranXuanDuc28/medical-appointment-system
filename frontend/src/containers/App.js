@@ -1,6 +1,6 @@
 import React, { Component, Fragment } from "react";
 import { connect, useDispatch } from "react-redux";
-import { Route, Switch } from "react-router-dom";
+import { Redirect, Route, Switch } from "react-router-dom";
 import { ConnectedRouter as Router } from "connected-react-router";
 import { history } from "../redux";
 import { ToastContainer, toast } from "react-toastify";
@@ -25,7 +25,7 @@ import Doctor from "../routes/Doctor";
 import CustomScrollbars from "../components/CustomScrollbars";
 import VerifyEmail from "./Patient/VerifyEmail";
 import DetailSpecialty from "./Patient/Specialty/DetailSpecialty";
-import DetailClinic from "./Patient/Clinic/DetailClinic";
+import HospitalPage from "./Patient/Hospital/HospitalPage";
 import PatientChat from "./Chat/PatientChat";
 import SpecialtyPage from "./Patient/Specialty/SpecialtyPage";
 import GeneralExamPage from "./Patient/GeneralExam/GeneralExamPage";
@@ -254,7 +254,8 @@ class App extends Component {
                     path={path.DETAIL_SPECIALTY}
                     component={DetailSpecialty}
                   />
-                  <Route path={path.DETAIL_CLINIC} component={DetailClinic} />
+                  <Route path={path.HOSPITAL} component={HospitalPage} />
+                  <Redirect from="/detail-clinic/:id" to={path.HOSPITAL} />
                   <Route
                     path={path.VERIFY_EMAIL_BOOKING}
                     component={VerifyEmail}
