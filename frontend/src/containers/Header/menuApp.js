@@ -12,6 +12,10 @@ export const adminMenu = [
         link: "/system/rbac",
       },
       {
+        name: "menu.admin.settings",
+        link: "/system/settings",
+      },
+      {
         name: "menu.admin.manage-doctor",
         link: "/system/manage-doctor",
       },

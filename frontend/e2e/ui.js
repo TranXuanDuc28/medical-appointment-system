@@ -288,6 +288,22 @@ async function staffLogin(page, email) {
     await ad.waitForFunction(() => { const c = [...document.querySelectorAll(".rb-table tbody code")]; return c.length > 0 && c.every((x) => x.innerText === "ROLE_DELETE"); }, null, { timeout: 8000 });
     ok(true, "lọc ROLE_DELETE hiện lần xoá vai trò vừa làm");
         await shot(ad, "rbac-audit");
+
+        section("[G3b] Admin: /system/settings — cấu hình vận hành");
+        await ad.goto(WEB + "/system/settings");
+        await ad.waitForSelector(".st-table tbody tr", { timeout: 15000 });
+        ok(await ad.locator(".st-table tbody tr").count() >= 11, "bảng hiện đủ các tham số");
+        const grace = ad.locator("tr[data-key='GRACE_MIN'] input");
+        const old = await grace.inputValue();
+        await grace.fill("25");
+        ok(/Lưu thay đổi \(1\)/.test(await ad.locator(".st-actions button").first().innerText()), "sửa 1 ô → nút Lưu hiện (1)");
+        await ad.click(".st-actions button:has-text('Lưu thay đổi')");
+        await ad.waitForSelector("tr[data-key='GRACE_MIN'].st-over", { timeout: 8000 });
+        ok((await adminApi("GET", "/api/settings")).json.data.settings.find((s) => s.key === "GRACE_MIN").value === 25, "giá trị đã lưu đúng vào server");
+        await ad.click("tr[data-key='GRACE_MIN'] button:has-text('Về mặc định')");
+        await ad.waitForFunction(() => !document.querySelector("tr[data-key='GRACE_MIN'].st-over"), null, { timeout: 8000 });
+        ok(old === await grace.inputValue(), "về mặc định trả lại đúng giá trị ban đầu");
+        await shot(ad, "settings");
     
         section("[G4] Thu ngân: /system/walk-in-billing — thu tiền bệnh nhân vãng lai");
     await L.cleanQueue(); // các vé từ mục trước còn chờ sẽ bị bác sĩ gọi trước

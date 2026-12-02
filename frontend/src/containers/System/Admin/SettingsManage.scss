@@ -1,0 +1,27 @@
+.st-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 16px;
+
+  h2 { font-size: 1.4rem; margin-bottom: 4px; }
+  .st-note { color: #475569; }
+  .st-error { background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+
+  .st-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+
+    th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; text-align: left; }
+    th { background: #f1f5f9; font-weight: 600; }
+    .st-help { color: #64748b; font-size: 0.85rem; }
+    .st-val { display: flex; align-items: center; gap: 8px; input { width: 90px; } span { color: #475569; } }
+    tr.st-over td:first-child { border-left: 4px solid #f59e0b; }
+  }
+
+  .st-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+  @media (max-width: 640px) {
+    .st-table th:nth-child(3), .st-table td:nth-child(3) { display: none; }
+  }
+}

@@ -223,6 +223,19 @@ const { ok, skip, section, sleep, WEB, state } = L;
     ok((await H.reception("GET", "/api/rbac/audit-logs")).status === 403, "lễ tân không xem được nhật ký (403)");
     ok((await H.coord("PUT", "/api/rbac/roles/R5/permissions", { permissions: [] })).status === 403, "điều phối không sửa được quyền (403)");
 
+    section("[8b2] Cấu hình vận hành (app_settings)");
+    const sl = await H.admin("GET", "/api/settings");
+    ok(sl.status === 200 && sl.json.data.settings.length >= 11 && sl.json.data.settings.every((s) => s.key && s.label && "value" in s && "default" in s && "min" in s && "max" in s), "admin xem được danh sách tham số (11 khoá, có khoảng + mặc định)", sl.status);
+    ok((await H.reception("GET", "/api/settings")).status === 403 && (await H.doctor("PUT", "/api/settings", { changes: { GRACE_MIN: 20 } })).status === 403, "lễ tân/bác sĩ không xem/sửa được cấu hình (403)");
+    ok((await H.admin("PUT", "/api/settings", { changes: { MAX_CALLS: 99 } })).status === 400, "giá trị ngoài khoảng → 400");
+    const put = await H.admin("PUT", "/api/settings", { changes: { GRACE_MIN: 20 } });
+    ok(put.status === 200 && put.json.data.settings.find((s) => s.key === "GRACE_MIN").value === 20 && put.json.data.settings.find((s) => s.key === "GRACE_MIN").overridden, "admin đổi GRACE_MIN=20 → có hiệu lực, đánh dấu ghi đè", put.json);
+    const back = await H.admin("PUT", "/api/settings", { changes: { GRACE_MIN: null } });
+    ok(back.status === 200 && !back.json.data.settings.find((s) => s.key === "GRACE_MIN").overridden, "đưa về mặc định");
+    await sleep(400); // nhật ký ghi bất đồng bộ
+    const log = await H.admin("GET", "/api/rbac/audit-logs?action=SETTINGS_UPDATE&limit=5");
+    ok(log.status === 200 && log.json.items.length >= 1, "thay đổi cấu hình có trong nhật ký (SETTINGS_UPDATE)", log.json && log.json.total);
+
     section("[8c] Thu tiền vãng lai (thu ngân)");
     const bl = await H.cashier("GET", "/api/queue/billing/walk-in");
     ok(bl.status === 200 && Array.isArray(bl.json.data.items) && typeof bl.json.data.unpaid === "number", "thu ngân xem được danh sách vãng lai đã khám", bl.json);
