@@ -43,7 +43,7 @@ async function staffLogin(page, email) {
     page.setDefaultTimeout(15000); // máy chậm/lần tải đầu: tránh lỗi giả do chờ quá ngắn
     page.on("pageerror", (e) => problems.push(`${name} pageerror: ${e.message}`));
     page.on("console", (m) => {
-      if (m.type() === "error" && !/favicon|firebase|messaging|Failed to load resource.*(401|403)|manifest|Error loading model|status of 405|facebook|google|gsi|fbcdn|compute-pressure/i.test(m.text())) problems.push(`${name} console: ${m.text().slice(0, 160)}`);
+      if (m.type() === "error" && !/favicon|firebase|messaging|Failed to load resource.*(401|403)|manifest|Error loading model|status of 405|facebook|google|gsi|fbcdn|compute-pressure/i.test(m.text())) problems.push(`${name} console: ${m.text().slice(0, 160)} @ ${(m.location() && m.location().url || "").slice(0, 140)}`);
     });
     return page;
   };
