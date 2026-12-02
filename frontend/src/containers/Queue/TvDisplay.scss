@@ -17,12 +17,29 @@
 
     .tv-room { font-weight: 700; font-size: 4.4vh; }
     .tv-clock { font-variant-numeric: tabular-nums; opacity: 0.9; }
+    .tv-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 1.2vh;
+    }
     .tv-conn {
       font-size: 2.2vh;
       padding: 0.5vh 1.4vh;
       border-radius: 2vh;
       &.on { background: #14803c; }
       &.off { background: #b45309; }
+    }
+    .tv-switch-btn {
+      font-size: 2vh;
+      padding: 0.5vh 1.4vh;
+      border-radius: 2vh;
+      color: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      &:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }
     }
   }
 
@@ -104,14 +121,47 @@
   &.tv-picker {
     align-items: center;
     justify-content: center;
-    a { color: #93c5fd; font-size: 3vh; }
+    .tv-room-list {
+      list-style: none;
+      padding: 0;
+      margin: 2.5vh 0 1vh;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.6vh;
+      max-width: 80vw;
+      li { margin: 0; }
+      a {
+        display: inline-block;
+        padding: 1.4vh 2.6vh;
+        background: #12396b;
+        border: 1px solid rgba(147, 197, 253, 0.35);
+        border-radius: 1.2vh;
+        color: #fff;
+        text-decoration: none;
+        font-size: 2.6vh;
+        font-weight: 600;
+        transition: background 0.15s ease, border-color 0.15s ease;
+        &:hover { background: #1d4ed8; border-color: #93c5fd; }
+      }
+    }
     .tv-picker-form {
-      margin: 3vh 0; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; font-size: 2.4vh;
-      input { font-size: 3vh; width: 14vh; margin-left: 1vh; text-align: center; }
-      button { font-size: 2.6vh; padding: 0.8vh 3vh; }
+      margin: 2.5vh 0; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; font-size: 2.2vh;
+      input { font-size: 2.6vh; width: 12vh; margin-left: 1vh; text-align: center; }
+      button { font-size: 2.4vh; padding: 0.7vh 2.8vh; cursor: pointer; }
       small { opacity: 0.7; max-width: 70vw; text-align: center; }
     }
-    li { margin: 1vh 0; list-style: none; }
+    .tv-picker-logout {
+      margin-top: 1vh;
+      font-size: 2vh;
+      padding: 0.7vh 2vh;
+      border-radius: 2vh;
+      color: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      &:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }
+    }
   }
 }
 

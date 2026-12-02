@@ -108,7 +108,9 @@ const { ok, skip, section, sleep, WEB, state } = L;
     ok(ack && !JSON.stringify(ack).includes("Khach Kiem Thu"), "snapshot TV không lộ tên bệnh nhân");
     const tvApi = await H.tv("GET", `/api/queue/rooms/${roomId}/display`);
     ok(tvApi.status === 200 && tvApi.json.data.room && tvApi.json.data.next, "TV gọi REST display được (dự phòng khi mất socket)");
-    ok((await H.tv("GET", "/api/queue/rooms")).status === 403, "TV (R8) không xem được danh sách phòng (giao diện có ô nhập mã phòng)");
+    const tvRooms = await H.tv("GET", "/api/queue/rooms");
+    ok(tvRooms.status === 200 && Array.isArray(tvRooms.json.data) && tvRooms.json.data.some((r) => Number(r.id) === Number(roomId)), "TV (R8) đọc được danh sách phòng để chọn màn hình");
+    ok((await H.tv("POST", "/api/queue/rooms", { code: "X", name: "x" })).status === 403, "TV (R8) không tạo được phòng (403)");
     ok((await H.tv("POST", "/api/queue/doctor/call-next")).status === 403, "TV bị chặn gọi API bác sĩ (403)");
 
     section("[6] Bác sĩ: bảng + gọi số → TV (độ trễ)");

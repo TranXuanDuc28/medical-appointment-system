@@ -38,6 +38,9 @@ export const queueApi = {
   myTickets: () => get("/api/queue/my-tickets"),
   /** `target`: số (bookingId) hoặc { bookingId } / { code } (mã vé 8 ký tự). */
   checkIn: (target) => post("/api/queue/check-in", typeof target === "object" ? target : { bookingId: target }),
+  todayBookings: (params) => get("/api/queue/today-bookings", params),
+  todayTickets: (params) => get("/api/queue/today-tickets", params),
+  cancelBooking: (bookingId) => post("/api/cancel-appointment", { bookingId }),
   walkIn: (payload) => post("/api/queue/walk-in", payload),
   suggestWalkIn: (params) => get("/api/queue/walk-in/suggest", params),
   searchPatients: (q) => get("/api/queue/patients/search", { q }),

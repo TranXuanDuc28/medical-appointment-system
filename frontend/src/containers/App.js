@@ -1,11 +1,12 @@
 import React, { Component, Fragment } from "react";
 import { connect, useDispatch } from "react-redux";
-import { Redirect, Route, Switch } from "react-router-dom";
+import { Redirect, Route, Switch, useLocation } from "react-router-dom";
 import { ConnectedRouter as Router } from "connected-react-router";
 import { history } from "../redux";
 import { ToastContainer, toast } from "react-toastify";
 import { requestForToken, onMessageListener } from "../firebase";
 import { saveFCMTokenService } from "../services/userServices";
+import axios from "../axios";
 
 import {
   userIsAuthenticated,
@@ -172,8 +173,28 @@ function useSocketPaymentNotification() {
   }, [patient]);
 }
 
+// Chỉ hiển thị trợ lý AI trên khu vực bệnh nhân/công khai; ẩn ở các màn hình nhân viên & TV sảnh
+const STAFF_OR_AUTH_PATH = /^\/(reception|tv|doctor|triage|coordinator|system|login)(\/|$)/i;
+function PatientOnlyAIAssistant() {
+  const { pathname } = useLocation();
+  if (STAFF_OR_AUTH_PATH.test(pathname || "")) return null;
+  return <AIAssistant />;
+}
+
+// Kiểm tra phiên thực tế với server khi Redux vẫn lưu trạng thái đăng nhập (tránh kẹt sau khi xoá cookie)
+function useVerifySession() {
+  const isLoggedIn = useSelector((state) => state.user.isLoggedIn);
+  const isLoggedInPatient = useSelector((state) => state.patient.isLoggedInPatient);
+
+  React.useEffect(() => {
+    if (!isLoggedIn && !isLoggedInPatient) return;
+    axios.get("/api/rbac/me").catch(() => {});
+  }, [isLoggedIn, isLoggedInPatient]);
+}
+
 // Bọc App class bằng function component để dùng hook
 function AppWithSocket(props) {
+  useVerifySession();
   useRegisterPatientSocket();
   useListenOnlineDoctors();
   useGlobalChatSocket(); // chỉ mount 1 lần duy nhất
@@ -275,7 +296,7 @@ class App extends Component {
                 </Switch>
               </CustomScrollbars>
             </div>
-            <AIAssistant />
+            <PatientOnlyAIAssistant />
 
             {/* <ToastContainer
                             className="toast-container" toastClassName="toast-item" bodyClassName="toast-item-body"

@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Redirect, useHistory, useParams } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { Link, Redirect, useHistory, useLocation, useParams } from "react-router-dom";
 import queueApi from "../../services/queueServices";
+import { postLogout } from "../../services/userServices";
+import { processLogout } from "../../store/actions";
 import useQueueSocket from "../../hooks/useQueueSocket";
 import { formatClock } from "./queueUtils";
 import "./TvDisplay.scss";
@@ -17,7 +20,7 @@ const POLL_MS = 15000;
 const SPEAK_REPEAT = 2;
 const LAST_ROOM_KEY = "tv.lastRoomId";
 
-// Thiết bị TV thường chỉ có quyền xem số của phòng, không xem được danh sách phòng: nhớ phòng đã mở để lần sau tự vào.
+// Ghi nhớ phòng đã mở để lần sau thiết bị TV tự vào đúng phòng.
 const readLastRoom = () => { try { return window.localStorage.getItem(LAST_ROOM_KEY); } catch (e) { return null; } };
 const saveLastRoom = (id) => { try { window.localStorage.setItem(LAST_ROOM_KEY, String(id)); } catch (e) { /* bỏ qua */ } };
 
@@ -52,6 +55,13 @@ const pickVietnameseVoice = () => {
 export default function TvDisplay() {
   const { roomId } = useParams();
   const history = useHistory();
+  const location = useLocation();
+  const dispatch = useDispatch();
+
+  const handleLogout = async () => {
+    try { await postLogout(); } catch (e) { /* bỏ qua */ }
+    dispatch(processLogout());
+  };
   const [typedRoom, setTypedRoom] = useState("");
   const [display, setDisplay] = useState(null);
   const [error, setError] = useState("");
@@ -79,7 +89,7 @@ export default function TvDisplay() {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => {
     if (roomId) return;
-    queueApi.listRooms().then((r) => { if (r.ok) setRooms(r.data || []); else setError(r.message); });
+    queueApi.listRooms().then((r) => { if (r.ok) { setRooms(r.data || []); setError(""); } else setError(r.message); });
   }, [roomId]);
 
   /* ---- giọng đọc ---- */
@@ -154,24 +164,32 @@ export default function TvDisplay() {
   /* ---- chưa chọn phòng ---- */
   if (!roomId) {
     const last = readLastRoom();
-    const forcePick = /[?&]chon=1/.test(window.location.search);
+    const forcePick = /[?&]chon=1/.test(location.search);
     if (!forcePick && last && /^\d+$/.test(last)) return <Redirect to={`/tv/${last}`} />;
     const go = (e) => { e.preventDefault(); if (/^\d+$/.test(typedRoom.trim())) history.push(`/tv/${typedRoom.trim()}`); };
+    const activeRooms = rooms.filter((r) => r.isActive !== false && r.isActive !== 0);
     return (
       <div className="tv-page tv-picker">
         <h1>Chọn phòng khám cho màn hình TV</h1>
         {error && <p className="tv-error">{error}</p>}
+        {activeRooms.length > 0 && (
+          <ul className="tv-room-list">
+            {activeRooms.map((r) => (
+              <li key={r.id}>
+                <Link to={`/tv/${r.id}`}>
+                  [{r.code || r.id}] {r.name}{r.floor !== null && r.floor !== undefined ? ` – tầng ${r.floor}` : ""}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!error && activeRooms.length === 0 && <p>Chưa có phòng nào. Quản trị viên cần tạo phòng khám trước.</p>}
         <form onSubmit={go} className="tv-picker-form">
           <label>Hoặc nhập mã phòng (số): <input value={typedRoom} onChange={(e) => setTypedRoom(e.target.value)} inputMode="numeric" /></label>
           <button>Mở</button>
-          <small>Tài khoản thiết bị TV không xem được danh sách phòng. Quản trị viên mở trang này để biết mã từng phòng. Phòng đã mở sẽ được nhớ cho lần sau; muốn đổi phòng, mở /tv?chon=1.</small>
+          <small>Phòng đã mở sẽ được nhớ cho lần sau; muốn đổi phòng, mở /tv?chon=1.</small>
         </form>
-        <ul>
-          {rooms.map((r) => (
-            <li key={r.id}><Link to={`/tv/${r.id}`}>[{r.id}] {r.name}{r.floor !== null && r.floor !== undefined ? ` – tầng ${r.floor}` : ""}</Link></li>
-          ))}
-        </ul>
-        {!error && rooms.length === 0 && <p>Chưa có phòng nào. Quản trị viên cần tạo phòng khám trước.</p>}
+        <button type="button" className="tv-switch-btn tv-picker-logout" onClick={handleLogout}>Đăng xuất</button>
       </div>
     );
   }
@@ -185,7 +203,11 @@ export default function TvDisplay() {
       <header className="tv-head">
         <div className="tv-room">{display ? display.room.name : "…"}</div>
         <div className="tv-clock">{formatClock(now)}</div>
-        <div className={`tv-conn ${connected ? "on" : "off"}`}>{connected ? "Trực tiếp" : "Mất kết nối – tự tải lại"}</div>
+        <div className="tv-head-actions">
+          <div className={`tv-conn ${connected ? "on" : "off"}`}>{connected ? "Trực tiếp" : "Mất kết nối – tự tải lại"}</div>
+          <Link className="tv-switch-btn" to="/tv?chon=1">Đổi phòng</Link>
+          <button type="button" className="tv-switch-btn" onClick={handleLogout}>Đăng xuất</button>
+        </div>
       </header>
 
       {error && <div className="tv-error">{error}</div>}
