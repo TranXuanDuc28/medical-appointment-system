@@ -11,6 +11,8 @@ import {
 import "./DoctorQueue.scss";
 
 const POLL_MS = 20000;
+const EMPTY_LINE = { name: "", quantity: 1, price: "", dosage: "", note: "" };
+const EMPTY_FORM = { diagnosis: "", clinicalExam: "", conclusion: "", advice: "", allergy: "", examFee: "", lines: [{ ...EMPTY_LINE }] };
 
 /** Bảng hàng đợi của bác sĩ: /doctor/queue */
 export default function DoctorQueue() {
@@ -23,6 +25,8 @@ export default function DoctorQueue() {
   const [now, setNow] = useState(Date.now());
   const [emergency, setEmergency] = useState(null); // vé đang nhập lý do khẩn cấp
   const [reason, setReason] = useState("");
+  const [finishing, setFinishing] = useState(null); // ca đang hoàn thành (hộp thoại bệnh án)
+  const [form, setForm] = useState(EMPTY_FORM);
   const loadingRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -63,8 +67,27 @@ export default function DoctorQueue() {
     await act(() => queueApi.emergency(t.id, reason.trim()), `Đã đưa ${t.displayNo} lên đầu hàng`);
   };
 
-  /** Hoàn thành ca khám tự lập hoá đơn tiền khám (chưa thu). Có kê thuốc thì thêm ở Quản lý bệnh nhân trước khi thu ngân thu tiền. */
-  const billingHint = (t) => (t && t.booking ? "Hoàn thành ca khám. Đã lập hoá đơn tiền khám; có kê thuốc thì thêm ở mục Quản lý bệnh nhân trước khi thu ngân thu tiền." : "Hoàn thành ca khám");
+  const openFinish = (t) => { setForm({ ...EMPTY_FORM, lines: [{ ...EMPTY_LINE }] }); setFinishing(t); };
+  const setField = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const setLine = (i, k, v) => setForm((f) => ({ ...f, lines: f.lines.map((l, j) => (j === i ? { ...l, [k]: v } : l)) }));
+  const addLine = () => setForm((f) => ({ ...f, lines: [...f.lines, { ...EMPTY_LINE }] }));
+  const removeLine = (i) => setForm((f) => ({ ...f, lines: f.lines.length > 1 ? f.lines.filter((_, j) => j !== i) : [{ ...EMPTY_LINE }] }));
+  const medicineLines = form.lines.filter((l) => l.name.trim());
+  const medicineTotal = medicineLines.reduce((s, l) => s + (Number(l.quantity) || 1) * (Number(l.price) || 0), 0);
+
+  /** Hoàn thành ca khám: gửi kèm bệnh án (chẩn đoán, đơn thuốc, tiền khám). Hoá đơn (tiền khám + thuốc) và bệnh án được ghi cùng lúc. */
+  const submitFinish = async () => {
+    const t = finishing;
+    const fee = form.examFee === "" ? undefined : Number(form.examFee);
+    if (fee !== undefined && (!Number.isInteger(fee) || fee < 0)) { toast.warn("Tiền khám phải là số nguyên không âm"); return; }
+    const encounter = {
+      examFee: fee,
+      exam: { diagnosis: form.diagnosis, clinicalExam: form.clinicalExam, conclusion: form.conclusion, advice: form.advice, allergy: form.allergy },
+      prescription: medicineLines.map((l) => ({ name: l.name.trim(), quantity: Number(l.quantity) || 1, price: Number(l.price) || 0, dosage: l.dosage, note: l.note })),
+    };
+    setFinishing(null);
+    await act(() => queueApi.finish(t.id, encounter), `Đã hoàn thành ${t.displayNo}. Hoá đơn đã lập, thu ngân thu tiền được ngay.`);
+  };
 
   if (!doctorId) return <div className="dq-page"><p>Cần đăng nhập bằng tài khoản bác sĩ.</p></div>;
 
@@ -129,7 +152,7 @@ export default function DoctorQueue() {
                 </>
               )}
               {current.status === "IN_PROGRESS" && (
-                <Button disabled={busy} variant="primary" size="lg" onClick={() => act(() => queueApi.finish(current.id), billingHint(current))}>Hoàn thành</Button>
+                <Button disabled={busy} variant="primary" size="lg" onClick={() => openFinish(current)}>Hoàn thành</Button>
               )}
             </div>
           </>
@@ -190,6 +213,38 @@ export default function DoctorQueue() {
           </ul>
         )}
       </section>
+
+      <Modal show={!!finishing} onHide={() => setFinishing(null)} centered size="lg" className="dq-finish">
+        <Modal.Header closeButton><Modal.Title>Hoàn thành ca khám {finishing ? finishing.displayNo : ""}</Modal.Title></Modal.Header>
+        <Modal.Body>
+          <p className="text-muted">Mọi mục đều không bắt buộc. Hoá đơn tiền khám luôn được lập tự động; thuốc kê ở đây sẽ được cộng vào hoá đơn.</p>
+          <div className="row g-2">
+            <div className="col-md-6"><label>Chẩn đoán</label><textarea className="form-control" rows={2} value={form.diagnosis} onChange={(e) => setField("diagnosis", e.target.value)} /></div>
+            <div className="col-md-6"><label>Khám lâm sàng</label><textarea className="form-control" rows={2} value={form.clinicalExam} onChange={(e) => setField("clinicalExam", e.target.value)} /></div>
+            <div className="col-md-6"><label>Kết luận / hướng điều trị</label><textarea className="form-control" rows={2} value={form.conclusion} onChange={(e) => setField("conclusion", e.target.value)} /></div>
+            <div className="col-md-6"><label>Lời dặn</label><textarea className="form-control" rows={2} value={form.advice} onChange={(e) => setField("advice", e.target.value)} /></div>
+            <div className="col-md-6"><label>Dị ứng</label><input className="form-control" value={form.allergy} onChange={(e) => setField("allergy", e.target.value)} /></div>
+            <div className="col-md-6"><label>Tiền khám (đ) — để trống = giá của bác sĩ</label><input className="form-control" inputMode="numeric" value={form.examFee} onChange={(e) => setField("examFee", e.target.value.replace(/[^0-9]/g, ""))} /></div>
+          </div>
+          <h6 className="mt-3">Đơn thuốc</h6>
+          {form.lines.map((l, i) => (
+            <div className="row g-1 mb-1 dq-line" key={i}>
+              <div className="col-md-4"><input className="form-control" placeholder="Tên thuốc" value={l.name} onChange={(e) => setLine(i, "name", e.target.value)} /></div>
+              <div className="col-md-1"><input className="form-control" placeholder="SL" inputMode="numeric" value={l.quantity} onChange={(e) => setLine(i, "quantity", e.target.value.replace(/[^0-9]/g, ""))} /></div>
+              <div className="col-md-2"><input className="form-control" placeholder="Đơn giá" inputMode="numeric" value={l.price} onChange={(e) => setLine(i, "price", e.target.value.replace(/[^0-9]/g, ""))} /></div>
+              <div className="col-md-2"><input className="form-control" placeholder="Liều dùng" value={l.dosage} onChange={(e) => setLine(i, "dosage", e.target.value)} /></div>
+              <div className="col-md-2"><input className="form-control" placeholder="Cách dùng" value={l.note} onChange={(e) => setLine(i, "note", e.target.value)} /></div>
+              <div className="col-md-1"><Button size="sm" variant="outline-danger" onClick={() => removeLine(i)} title="Xoá dòng">×</Button></div>
+            </div>
+          ))}
+          <Button size="sm" variant="outline-primary" onClick={addLine}>+ Thêm thuốc</Button>
+          <div className="mt-2">Tiền thuốc: <b>{medicineTotal.toLocaleString("vi-VN")} đ</b></div>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setFinishing(null)}>Quay lại</Button>
+          <Button variant="primary" disabled={busy} onClick={submitFinish}>Hoàn thành ca khám</Button>
+        </Modal.Footer>
+      </Modal>
 
       <Modal show={!!emergency} onHide={() => setEmergency(null)} centered>
         <Modal.Header closeButton><Modal.Title>Ưu tiên khẩn cấp {emergency ? emergency.displayNo : ""}</Modal.Title></Modal.Header>
