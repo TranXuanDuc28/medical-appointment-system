@@ -238,7 +238,7 @@ class ManagePatient extends Component {
                           <td className="text-center">{item.patientData?.phoneNumber}</td>
                           <td>{item.patientData?.address}</td>
                           <td className="text-center">
-                            {item.statusId === "S2" ? (
+                            {item.status === "CONFIRMED" ? (
                               <button
                                 className="btn btn-primary"
                                 onClick={() => this.handleBtnConfirm(item)}
@@ -246,7 +246,7 @@ class ManagePatient extends Component {
                               >
                                 {this.state.isProcessing ? "Đang xử lý..." : "Khám & Kê đơn"}
                               </button>
-                            ) : item.statusId === "S3" ? (
+                            ) : item.status === "FULFILLED" ? (
                               <button
                                 className="btn btn-success"
                                 onClick={() => this.handleBtnEnd(item)}

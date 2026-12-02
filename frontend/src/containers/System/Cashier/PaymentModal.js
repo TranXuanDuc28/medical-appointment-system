@@ -73,7 +73,6 @@ class PaymentModal extends Component {
     const medicinePrice = Number(dataModal.medicinePrice) || 0;
     const defaultPrice = Number(
       dataModal.totalPrice ||
-        dataModal.totalPrire ||
         (examinationPrice + medicinePrice) ||
         dataModal.doctorInforData?.priceTypeData?.valueVi ||
         300000

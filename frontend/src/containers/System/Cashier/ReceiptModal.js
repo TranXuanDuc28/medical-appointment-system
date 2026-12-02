@@ -123,19 +123,9 @@ class ReceiptModal extends Component {
     let medPrice = Number(dataReceipt.medicinePrice);
 
     if (isNaN(examPrice) || isNaN(medPrice) || (!examPrice && !medPrice)) {
-      if (dataReceipt.bookingData?.description) {
-        try {
-          const parsed =
-            typeof dataReceipt.bookingData.description === "string"
-              ? JSON.parse(dataReceipt.bookingData.description)
-              : dataReceipt.bookingData.description;
-          if (parsed) {
-            if (parsed.examinationFee !== undefined)
-              examPrice = Number(parsed.examinationFee);
-            if (parsed.medicineFee !== undefined)
-              medPrice = Number(parsed.medicineFee);
-          }
-        } catch (e) {}
+      if (dataReceipt.invoice) {
+        examPrice = Number(dataReceipt.invoice.examinationFee) || 0;
+        medPrice = Number(dataReceipt.invoice.medicineFee) || 0;
       }
     }
 
@@ -143,8 +133,7 @@ class ReceiptModal extends Component {
       Number(dataReceipt.doctorInforData?.priceTypeData?.valueVi) || 300000;
     const amount = Number(
       dataReceipt.totalPrice ||
-        dataReceipt.totalPrire ||
-        dataReceipt.bookingData?.totalPrire ||
+        dataReceipt.invoice?.total ||
         (examPrice || 0) + (medPrice || 0) ||
         doctorExamFee
     );

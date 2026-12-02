@@ -252,6 +252,32 @@ const { ok, skip, section, sleep, WEB, state } = L;
     const gone = [(await anon("GET", "/api/get-clinic")).status, (await H.admin("POST", "/api/create-new-clinic", {})).status];
     ok(gone.every((c) => c === 403 || c === 404), "API danh sách phòng khám cũ đã bỏ (từ chối mặc định 403/404)", gone.join(","));
 
+    section("[8b4] Danh sách lịch hẹn của bác sĩ / thu ngân: trạng thái chữ + hoá đơn thật (không còn mã S1–S6, bookingData)");
+    const meDoc = roles.doctor.user.id;
+    // Tạo một ca THẬT: vé của lịch hẹn benhnhan1 (check-in ở mục [4]) được bác sĩ khám xong → lịch FULFILLED + hoá đơn UNPAID tự tạo
+    const mine = await H.patient("GET", "/api/queue/my-tickets");
+    const apptTicket = ((mine.json && mine.json.data) || []).find((t) => t.booking && ["WAITING", "CALLED"].includes(t.status));
+    if (!apptTicket) skip("benhnhan1 không có vé lịch hẹn đang chờ để khám xong tạo hoá đơn");
+    else {
+      const c1 = await H.doctor("POST", `/api/queue/tickets/${apptTicket.id}/call`);
+      const s1 = c1.status === 200 ? await H.doctor("POST", `/api/queue/tickets/${apptTicket.id}/start`) : c1;
+      const f1 = s1.status === 200 ? await H.doctor("POST", `/api/queue/tickets/${apptTicket.id}/finish`, { encounter: { examFee: 250000, exam: { diagnosis: "E2E" } } }) : s1;
+      ok(f1.status === 200 && f1.json.data.status === "COMPLETED", "bác sĩ khám xong vé của lịch hẹn → COMPLETED", f1.json);
+    }
+    const docRows = await H.doctor("GET", `/api/get-list-patient-for-doctor?doctorId=${meDoc}&roleId=R2&date=${Date.now()}&lang=vi`);
+    ok(docRows.status === 200 && docRows.json.errCode === 0 && docRows.json.data.length >= 1, "bác sĩ thấy lịch hẹn hôm nay của mình", docRows.status);
+    ok(docRows.json.data.every((r) => ["CONFIRMED", "FULFILLED"].includes(r.status) && !("statusId" in r) && !("statusDataPatient" in r)), "mỗi dòng có status chữ (CONFIRMED/FULFILLED), không còn statusId/statusDataPatient");
+    const cashRows = await H.cashier("GET", `/api/get-list-patient-for-doctor?doctorId=${meDoc}&roleId=R4&date=ALL&lang=vi`);
+    ok(cashRows.status === 200 && cashRows.json.errCode === 0, "thu ngân xem được danh sách có hoá đơn", cashRows.status);
+    const withInv = cashRows.json.data.filter((r) => r.invoice);
+    ok(cashRows.json.data.every((r) => r.invoice && !("bookingData" in r) && !("statusId" in r)), "mỗi dòng của thu ngân có invoice, không còn bookingData/statusId", cashRows.json.data.length);
+    if (apptTicket) {
+      const mineInv = withInv.find((r) => Number(r.id) === Number(apptTicket.booking.id));
+      ok(!!mineInv && mineInv.status === "FULFILLED" && mineInv.invoice.status === "UNPAID" && mineInv.invoice.total === 250000 && mineInv.invoice.examinationFee === 250000 && mineInv.invoice.paidAt === null, "ca vừa khám xong: lịch FULFILLED, hoá đơn UNPAID 250.000 (số), chưa thu", mineInv && JSON.stringify(mineInv.invoice));
+    }
+    if (!withInv.length) skip("chưa có lịch hẹn nào đã khám xong có hoá đơn để kiểm tra số tiền");
+    else ok(withInv.every((r) => ["UNPAID", "PAID", "VOID"].includes(r.invoice.status) && typeof r.invoice.total === "number" && typeof r.invoice.examinationFee === "number" && r.invoice.total >= 0), "invoice: trạng thái UNPAID/PAID/VOID, số tiền là SỐ", JSON.stringify(withInv[0].invoice));
+
     section("[8c] Thu tiền vãng lai (thu ngân)");
     const bl = await H.cashier("GET", "/api/queue/billing/walk-in");
     ok(bl.status === 200 && Array.isArray(bl.json.data.items) && typeof bl.json.data.unpaid === "number", "thu ngân xem được danh sách vãng lai đã khám", bl.json);

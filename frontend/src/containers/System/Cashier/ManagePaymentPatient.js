@@ -12,58 +12,14 @@ import "./ManagePaymentPatient.scss";
 
 const socket = getSocket();
 
+/** Tiền khám/thuốc/tổng của một dòng: lấy từ hoá đơn thật (item.invoice); chưa có hoá đơn thì dùng giá khám của bác sĩ. */
 const extractFees = (item) => {
-  let examFee = 0;
-  let medFee = 0;
-  let totalFee = 0;
-
-  // 1. Try parse bookingData.description JSON
-  if (item?.bookingData?.description) {
-    try {
-      const parsed =
-        typeof item.bookingData.description === "string"
-          ? JSON.parse(item.bookingData.description)
-          : item.bookingData.description;
-      if (
-        parsed &&
-        (parsed.examinationFee !== undefined ||
-          parsed.medicineFee !== undefined ||
-          parsed.totalFee !== undefined)
-      ) {
-        examFee = Number(parsed.examinationFee) || 0;
-        medFee = Number(parsed.medicineFee) || 0;
-        totalFee = Number(parsed.totalFee) || (examFee + medFee);
-      }
-    } catch (e) {
-      // not JSON
-    }
+  const inv = item && item.invoice;
+  if (inv && Number(inv.total) > 0) {
+    return { examFee: Number(inv.examinationFee) || 0, medFee: Number(inv.medicineFee) || 0, totalFee: Number(inv.total) };
   }
-
-  // 2. Fallback if not parsed or 0
-  if (!totalFee) {
-    const doctorExamFee =
-      Number(item?.doctorInforData?.priceTypeData?.valueVi) || 300000;
-    const cashierTotal = Number(
-      item?.bookingData?.totalPrire || item?.totalPrice || item?.totalPrire
-    );
-
-    if (cashierTotal && cashierTotal > 0) {
-      totalFee = cashierTotal;
-      if (totalFee >= doctorExamFee) {
-        examFee = doctorExamFee;
-        medFee = totalFee - doctorExamFee;
-      } else {
-        examFee = totalFee;
-        medFee = 0;
-      }
-    } else {
-      examFee = doctorExamFee;
-      medFee = 0;
-      totalFee = examFee;
-    }
-  }
-
-  return { examFee, medFee, totalFee };
+  const doctorExamFee = Number(item?.doctorInforData?.priceTypeData?.valueVi) || 300000;
+  return { examFee: doctorExamFee, medFee: 0, totalFee: doctorExamFee };
 };
 
 class ManagePaymentPatient extends Component {
@@ -73,7 +29,7 @@ class ManagePaymentPatient extends Component {
       dataPatient: [],
       loading: true,
       searchKeyword: "",
-      statusFilter: "ALL", // 'ALL' | 'S6' | 'S5'
+      statusFilter: "ALL", // 'ALL' | 'UNPAID' | 'PAID' (trạng thái hoá đơn)
       dateMode: "ALL", // 'ALL' | 'DATE'
       selectedDate: moment(new Date()).startOf("day").valueOf(),
 
@@ -110,12 +66,13 @@ class ManagePaymentPatient extends Component {
             String(item.id) === String(data.bookingId)
               ? {
                   ...item,
-                  statusId: "S5",
-                  bookingData: {
-                    ...(item.bookingData || {}),
-                    totalPrire: data.amount,
+                  invoice: {
+                    ...(item.invoice || {}),
+                    status: "PAID",
+                    total: Number(data.amount) || (item.invoice && item.invoice.total) || 0,
                     cashier: "Hệ thống xác nhận",
                     paymentMethod: "TRANSFER_QR",
+                    paidAt: Date.now(),
                   },
                 }
               : item
@@ -271,8 +228,8 @@ class ManagePaymentPatient extends Component {
       examinationPrice: examFee,
       medicinePrice: medFee,
       totalPrice: totalFee,
-      paymentMethod: item.bookingData?.paymentMethod || "CASH",
-      cashier: item.bookingData?.cashier || "Thu ngân",
+      paymentMethod: item.invoice?.paymentMethod || "CASH",
+      cashier: item.invoice?.cashier || "Thu ngân",
     };
 
     this.setState({
@@ -317,26 +274,22 @@ class ManagePaymentPatient extends Component {
         });
       }
 
-      const cashierDesc = JSON.stringify({
-        examinationFee: examPrice,
-        medicineFee: medPrice,
-        totalFee: totalPrice,
-        note: dataChild.description || "Thanh toán viện phí",
-      });
-
       // Optimistic state update in table
       this.setState((prevState) => ({
         dataPatient: prevState.dataPatient.map((it) =>
           it.id === dataModal.id
             ? {
                 ...it,
-                statusId: "S5",
-                bookingData: {
+                invoice: {
+                  ...(it.invoice || {}),
+                  status: "PAID",
                   cashier: dataChild.cashier,
-                  date: String(dataChild.date),
-                  totalPrire: String(totalPrice),
+                  paidAt: Number(dataChild.date) || Date.now(),
+                  total: totalPrice,
+                  examinationFee: examPrice,
+                  medicineFee: medPrice,
                   paymentMethod: dataChild.paymentMethod,
-                  description: cashierDesc,
+                  note: dataChild.description || "Thanh toán viện phí",
                 },
               }
             : it
@@ -385,7 +338,7 @@ class ManagePaymentPatient extends Component {
     const normalizedKeyword = searchKeyword.trim().toLowerCase();
     const filteredPatients = dataPatient.filter((item) => {
       // 1. Status Filter
-      if (statusFilter !== "ALL" && item.statusId !== statusFilter) {
+      if (statusFilter !== "ALL" && (item.invoice && item.invoice.status) !== statusFilter) {
         return false;
       }
 
@@ -415,10 +368,10 @@ class ManagePaymentPatient extends Component {
 
     // Metrics
     const totalCount = dataPatient.length;
-    const waitingCount = dataPatient.filter((p) => p.statusId === "S6").length;
-    const paidCount = dataPatient.filter((p) => p.statusId === "S5").length;
+    const waitingCount = dataPatient.filter((p) => p.invoice?.status === "UNPAID").length;
+    const paidCount = dataPatient.filter((p) => p.invoice?.status === "PAID").length;
     const totalRevenue = dataPatient
-      .filter((p) => p.statusId === "S5")
+      .filter((p) => p.invoice?.status === "PAID")
       .reduce((sum, item) => {
         const { totalFee } = extractFees(item);
         return sum + totalFee;
@@ -476,30 +429,30 @@ class ManagePaymentPatient extends Component {
 
           <div
             className={`stat-card stat-waiting ${
-              statusFilter === "S6" ? "card-active" : ""
+              statusFilter === "UNPAID" ? "card-active" : ""
             }`}
-            onClick={() => this.setState({ statusFilter: "S6" })}
+            onClick={() => this.setState({ statusFilter: "UNPAID" })}
           >
             <div className="stat-icon waiting">
               <i className="fa fa-hourglass-half"></i>
             </div>
             <div className="stat-content">
-              <div className="stat-label">Chờ thanh toán (S6)</div>
+              <div className="stat-label">Chờ thanh toán</div>
               <div className="stat-value text-warning">{waitingCount} ca</div>
             </div>
           </div>
 
           <div
             className={`stat-card stat-paid ${
-              statusFilter === "S5" ? "card-active" : ""
+              statusFilter === "PAID" ? "card-active" : ""
             }`}
-            onClick={() => this.setState({ statusFilter: "S5" })}
+            onClick={() => this.setState({ statusFilter: "PAID" })}
           >
             <div className="stat-icon paid">
               <i className="fa fa-check-circle"></i>
             </div>
             <div className="stat-content">
-              <div className="stat-label">Đã thanh toán (S5)</div>
+              <div className="stat-label">Đã thanh toán</div>
               <div className="stat-value text-success">{paidCount} ca</div>
             </div>
           </div>
@@ -554,17 +507,17 @@ class ManagePaymentPatient extends Component {
               </button>
               <button
                 className={`status-tab-btn warning ${
-                  statusFilter === "S6" ? "active" : ""
+                  statusFilter === "UNPAID" ? "active" : ""
                 }`}
-                onClick={() => this.setState({ statusFilter: "S6" })}
+                onClick={() => this.setState({ statusFilter: "UNPAID" })}
               >
                 Chờ thu ({waitingCount})
               </button>
               <button
                 className={`status-tab-btn success ${
-                  statusFilter === "S5" ? "active" : ""
+                  statusFilter === "PAID" ? "active" : ""
                 }`}
-                onClick={() => this.setState({ statusFilter: "S5" })}
+                onClick={() => this.setState({ statusFilter: "PAID" })}
               >
                 Đã thu ({paidCount})
               </button>
@@ -650,9 +603,9 @@ class ManagePaymentPatient extends Component {
                         ? moment(Number(item.date)).format("DD/MM/YYYY")
                         : moment().format("DD/MM/YYYY");
 
-                      const isPaid = item.statusId === "S5";
+                      const isPaid = item.invoice?.status === "PAID";
                       const paymentMethod =
-                        item.bookingData?.paymentMethod === "TRANSFER_QR"
+                        item.invoice?.paymentMethod === "TRANSFER_QR"
                           ? "Quét mã QR"
                           : "Tiền mặt";
 
@@ -721,7 +674,7 @@ class ManagePaymentPatient extends Component {
                               <span className="payment-method-badge">
                                 <i
                                   className={`fa ${
-                                    item.bookingData?.paymentMethod === "TRANSFER_QR"
+                                    item.invoice?.paymentMethod === "TRANSFER_QR"
                                       ? "fa-qrcode text-info"
                                       : "fa-money-bill-wave text-success"
                                   } me-1`}
