@@ -22,6 +22,7 @@ const get = (url, params) => call(() => axios.get(url, { params }));
 
 export const queueApi = {
   roomDisplay: (roomId) => get(`/api/queue/rooms/${roomId}/display`),
+  ttsBlob: (text) => axios.get("/api/queue/tts", { params: { text }, responseType: "blob" }),
   listRooms: () => get("/api/queue/rooms"),
   doctorBoard: (date) => get("/api/queue/doctor/board", date ? { date } : undefined),
   callNext: () => post("/api/queue/doctor/call-next"),

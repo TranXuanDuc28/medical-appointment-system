@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { Link, Redirect, useHistory, useLocation, useParams } from "react-router-dom";
+import { ArrowLeftRight, LogOut, Volume2 } from "lucide-react";
 import queueApi from "../../services/queueServices";
 import { postLogout } from "../../services/userServices";
 import { processLogout } from "../../store/actions";
@@ -11,8 +12,8 @@ import "./TvDisplay.scss";
 /**
  * Màn hình TV sảnh: /tv/:roomId
  *  - Hiển thị số đang gọi + 5 số kế tiếp (KHÔNG có tên bệnh nhân).
- *  - Chuông + đọc loa tiếng Việt khi nhận TICKET_CALLED. Trình duyệt chặn tự phát âm thanh nên phải bấm
- *    "Kích hoạt loa" một lần; không có giọng vi-VN thì chỉ phát chuông và hiển thị lớn (vẫn nhìn thấy số).
+ *  - Chuông + đọc loa tiếng Việt khi nhận TICKET_CALLED: ưu tiên âm thanh TTS tiếng Việt từ server
+ *    (chạy trên mọi trình duyệt Windows/Chrome không cần cài gói giọng), tự dự phòng sang Web Speech API.
  *  - Mất socket thì tự tải lại định kỳ (dự phòng).
  */
 
@@ -23,6 +24,12 @@ const LAST_ROOM_KEY = "tv.lastRoomId";
 // Ghi nhớ phòng đã mở để lần sau thiết bị TV tự vào đúng phòng.
 const readLastRoom = () => { try { return window.localStorage.getItem(LAST_ROOM_KEY); } catch (e) { return null; } };
 const saveLastRoom = (id) => { try { window.localStorage.setItem(LAST_ROOM_KEY, String(id)); } catch (e) { /* bỏ qua */ } };
+
+const formatSpokenText = (raw) =>
+  String(raw || "")
+    .trim()
+    .replace(/\b([A-Za-z]+)(\d+)-(\d+)\b/g, (_, p, a, b) => `${p} ${a.split("").join(" ")}, ${b.split("").join(" ")}`)
+    .replace(/\b([A-Za-z]+)-(\d+)\b/g, (_, p, b) => `${p}, ${b.split("").join(" ")}`);
 
 function chime() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -58,23 +65,26 @@ export default function TvDisplay() {
   const location = useLocation();
   const dispatch = useDispatch();
 
-  const handleLogout = async () => {
-    try { await postLogout(); } catch (e) { /* bỏ qua */ }
-    dispatch(processLogout());
-  };
   const [typedRoom, setTypedRoom] = useState("");
   const [display, setDisplay] = useState(null);
   const [error, setError] = useState("");
   const [now, setNow] = useState(new Date());
   const [audioOn, setAudioOn] = useState(false);
-  const [voiceOk, setVoiceOk] = useState(true);
+  const [voiceMode, setVoiceMode] = useState("server"); // server | browser | chime
+  const [speaking, setSpeaking] = useState(false);
   const [flash, setFlash] = useState(null); // displayNo vừa được gọi (nhấp nháy)
   const [rooms, setRooms] = useState([]);
 
   const audioOnRef = useRef(false);
+  const audioElRef = useRef(null);
   const queueRef = useRef([]);
   const playingRef = useRef(false);
   const seenRef = useRef(new Set());
+
+  const handleLogout = async () => {
+    try { await postLogout(); } catch (e) { /* bỏ qua */ }
+    dispatch(processLogout());
+  };
 
   /* ---- tải dữ liệu ---- */
   const load = useCallback(async () => {
@@ -92,40 +102,75 @@ export default function TvDisplay() {
     queueApi.listRooms().then((r) => { if (r.ok) { setRooms(r.data || []); setError(""); } else setError(r.message); });
   }, [roomId]);
 
-  /* ---- giọng đọc ---- */
-  useEffect(() => {
-    if (!window.speechSynthesis) { setVoiceOk(false); return undefined; }
-    const check = () => setVoiceOk(!!pickVietnameseVoice());
-    check();
-    window.speechSynthesis.addEventListener("voiceschanged", check);
-    return () => window.speechSynthesis.removeEventListener("voiceschanged", check);
+  /* ---- phát giọng nói tiếng Việt (ưu tiên server TTS, dự phòng trình duyệt) ---- */
+  const speakViaServer = useCallback(async (text) => {
+    try {
+      const blob = await queueApi.ttsBlob(text);
+      if (!(blob instanceof Blob) || blob.size === 0) return false;
+      const url = URL.createObjectURL(blob);
+      if (!audioElRef.current) audioElRef.current = new Audio();
+      const el = audioElRef.current;
+      return await new Promise((resolve) => {
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          el.onended = null;
+          el.onerror = null;
+          URL.revokeObjectURL(url);
+          resolve(ok);
+        };
+        const safety = setTimeout(() => finish(true), 15000);
+        el.onended = () => { clearTimeout(safety); finish(true); };
+        el.onerror = () => { clearTimeout(safety); finish(false); };
+        el.src = url;
+        const p = el.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => { clearTimeout(safety); finish(false); });
+        }
+      });
+    } catch (e) {
+      return false;
+    }
   }, []);
 
-  const speakOnce = (text) => new Promise((resolve) => {
+  const speakViaBrowser = useCallback((text) => new Promise((resolve) => {
     const voice = pickVietnameseVoice();
-    if (!window.speechSynthesis || !voice) return resolve();
-    const u = new SpeechSynthesisUtterance(text);
+    if (!window.speechSynthesis || !voice) return resolve(false);
+    const u = new SpeechSynthesisUtterance(formatSpokenText(text));
     u.lang = "vi-VN";
     u.voice = voice;
-    u.rate = 0.9;
-    u.onend = resolve;
-    u.onerror = resolve;
+    u.rate = 0.92;
+    u.onend = () => resolve(true);
+    u.onerror = () => resolve(false);
     window.speechSynthesis.speak(u);
-  });
+  }), []);
+
+  const speakOnce = useCallback(async (text) => {
+    const okServer = await speakViaServer(text);
+    if (okServer) { setVoiceMode("server"); return true; }
+    const okBrowser = await speakViaBrowser(text);
+    if (okBrowser) { setVoiceMode("browser"); return true; }
+    setVoiceMode("chime");
+    return false;
+  }, [speakViaServer, speakViaBrowser]);
 
   const drain = useCallback(async () => {
     if (playingRef.current) return;
     playingRef.current = true;
+    setSpeaking(true);
     while (queueRef.current.length && audioOnRef.current) {
       const item = queueRef.current.shift();
+      const repeat = item.repeat || SPEAK_REPEAT;
       await chime();
-      for (let i = 0; i < SPEAK_REPEAT; i += 1) {
+      for (let i = 0; i < repeat; i += 1) {
         await speakOnce(item.announce);
-        await new Promise((r) => setTimeout(r, 700));
+        if (i < repeat - 1) await new Promise((r) => setTimeout(r, 650));
       }
     }
     playingRef.current = false;
-  }, []);
+    setSpeaking(false);
+  }, [speakOnce]);
 
   const onCalled = useCallback((p) => {
     if (!p) return;
@@ -135,7 +180,7 @@ export default function TvDisplay() {
     const key = `${p.displayNo}#${p.callCount}`;
     if (seenRef.current.has(key)) return;
     seenRef.current.add(key);
-    queueRef.current.push({ announce: p.announce });
+    queueRef.current.push({ announce: p.announce, repeat: SPEAK_REPEAT });
     drain();
   }, [drain]);
 
@@ -151,14 +196,20 @@ export default function TvDisplay() {
   const enableAudio = async () => {
     audioOnRef.current = true;
     setAudioOn(true);
+    if (!audioElRef.current) audioElRef.current = new Audio();
     await chime(); // mở khoá AudioContext bằng thao tác của người dùng
-    if (window.speechSynthesis) { // phát một câu rất ngắn để mở khoá speechSynthesis
-      const u = new SpeechSynthesisUtterance("Đã bật loa gọi số");
-      u.lang = "vi-VN";
-      const v = pickVietnameseVoice();
-      if (v) u.voice = v;
-      window.speechSynthesis.speak(u);
-    }
+    await speakOnce("Đã bật loa gọi số tiếng Việt");
+  };
+
+  const testVoice = () => {
+    if (!audioOnRef.current) return;
+    const cur = display && display.serving && display.serving[0];
+    const roomName = (display && display.room && display.room.name) || "phòng khám";
+    const text = cur
+      ? `Xin mời bệnh nhân có số thứ tự ${cur.displayNo} vào ${roomName}${cur.doctorName ? ` gặp bác sĩ ${cur.doctorName}` : ""}.`
+      : `Hệ thống loa gọi số ${roomName} đã sẵn sàng.`;
+    queueRef.current.push({ announce: text, repeat: 1 });
+    drain();
   };
 
   /* ---- chưa chọn phòng ---- */
@@ -189,7 +240,9 @@ export default function TvDisplay() {
           <button>Mở</button>
           <small>Phòng đã mở sẽ được nhớ cho lần sau; muốn đổi phòng, mở /tv?chon=1.</small>
         </form>
-        <button type="button" className="tv-switch-btn tv-picker-logout" onClick={handleLogout}>Đăng xuất</button>
+        <button type="button" className="tv-switch-btn tv-picker-logout" onClick={handleLogout}>
+          <LogOut size={16} strokeWidth={2} /> Đăng xuất
+        </button>
       </div>
     );
   }
@@ -198,6 +251,13 @@ export default function TvDisplay() {
   const next = display ? display.next : [];
   const main = serving[0];
 
+  const voiceStatusText =
+    voiceMode === "server"
+      ? "Loa tiếng Việt đã bật"
+      : voiceMode === "browser"
+        ? "Loa tiếng Việt đã bật (giọng trình duyệt)"
+        : "Loa đã bật – không kết nối được giọng tiếng Việt, chỉ phát chuông";
+
   return (
     <div className="tv-page">
       <header className="tv-head">
@@ -205,8 +265,12 @@ export default function TvDisplay() {
         <div className="tv-clock">{formatClock(now)}</div>
         <div className="tv-head-actions">
           <div className={`tv-conn ${connected ? "on" : "off"}`}>{connected ? "Trực tiếp" : "Mất kết nối – tự tải lại"}</div>
-          <Link className="tv-switch-btn" to="/tv?chon=1">Đổi phòng</Link>
-          <button type="button" className="tv-switch-btn" onClick={handleLogout}>Đăng xuất</button>
+          <Link className="tv-switch-btn" to="/tv?chon=1">
+            <ArrowLeftRight size={15} strokeWidth={2} /> Đổi phòng
+          </Link>
+          <button type="button" className="tv-switch-btn" onClick={handleLogout}>
+            <LogOut size={15} strokeWidth={2} /> Đăng xuất
+          </button>
         </div>
       </header>
 
@@ -233,11 +297,18 @@ export default function TvDisplay() {
 
       <footer className="tv-foot">
         {!audioOn ? (
-          <button className="tv-audio-btn" onClick={enableAudio}>🔊 Kích hoạt loa gọi số (bấm 1 lần)</button>
+          <button type="button" className="tv-audio-btn" onClick={enableAudio}>
+            <Volume2 size={22} strokeWidth={2.2} /> Kích hoạt loa gọi số (bấm 1 lần)
+          </button>
         ) : (
-          <span className="tv-audio-on">
-            Loa đã bật{voiceOk ? "" : " – máy này không có giọng tiếng Việt, chỉ phát chuông và hiển thị số"}
-          </span>
+          <div className="tv-audio-bar">
+            <span className="tv-audio-on">
+              <Volume2 size={18} strokeWidth={2} /> {voiceStatusText}
+            </span>
+            <button type="button" className="tv-test-btn" disabled={speaking} onClick={testVoice}>
+              {speaking ? "Đang đọc…" : main ? "Đọc lại số" : "Thử loa"}
+            </button>
+          </div>
         )}
       </footer>
     </div>
