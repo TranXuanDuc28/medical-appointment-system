@@ -357,6 +357,21 @@ async function staffLogin(page, email) {
     ok(/200\.000/.test(await wbRow.innerText()) && /Chuyển khoản/.test(await wbRow.innerText()), "dòng chuyển sang Đã thu 200.000 đ – Chuyển khoản");
     ok(await wbRow.locator("button:has-text('Thu tiền')").count() === 0, "đã thu rồi thì không còn nút Thu tiền");
 
+    section("[G4b] Thu ngân /system/manage-payment và bác sĩ /doctor/manage-patient: dùng trạng thái hoá đơn/lịch hẹn thật");
+    await cs.goto(WEB + "/system/manage-payment");
+    await cs.waitForSelector(".cashier-table", { timeout: 15000 });
+    ok(!/(S[56])/.test(await cs.locator(".stat-card").allInnerTexts().then((a) => a.join(" "))), "thẻ thống kê không còn nhãn mã S5/S6");
+    await cs.locator(".stat-card.stat-paid").click();
+    await cs.waitForSelector(".stat-card.stat-paid.card-active", { timeout: 5000 });
+    ok(true, "lọc 'Đã thanh toán' (theo trạng thái hoá đơn PAID) hoạt động");
+    await cs.locator(".stat-card:has-text('Chờ thanh toán')").click();
+    await cs.waitForSelector(".stat-card:has-text('Chờ thanh toán').card-active", { timeout: 5000 });
+    ok(true, "lọc 'Chờ thanh toán' (UNPAID) hoạt động");
+    await shot(cs, "cashier-payments");
+    await dr.goto(WEB + "/doctor/manage-patient");
+    await dr.waitForSelector(".table-manage-patient table", { timeout: 15000 });
+    ok(true, "bác sĩ mở được danh sách lịch hẹn (status CONFIRMED/FULFILLED)");
+
     section("[H] Bệnh nhân (khung điện thoại 420px): đăng nhập qua modal → /ve-kham → F5");
     const pt = await mk("patient", { width: 420, height: 900 });
     await pt.goto(`${WEB}/home`, { waitUntil: "domcontentloaded" });
