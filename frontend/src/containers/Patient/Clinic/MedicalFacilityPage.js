@@ -465,7 +465,7 @@ class MedicalFacilityPage extends Component {
               Trung Tâm Khám Chữa Bệnh <span>Kỹ Thuật Cao Chuẩn Quốc Tế</span>
             </h1>
             <p className="hero-subtitle">
-              Địa chỉ: <strong>28 Thành Thái, Dịch Vọng Hậu, Cầu Giấy, Hà Nội</strong> • 
+              Địa chỉ: <strong>Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng</strong> • 
               Hotline cấp cứu &amp; đặt khám: <strong className="text-warning">1900-2805</strong>
             </p>
 
@@ -853,7 +853,7 @@ class MedicalFacilityPage extends Component {
               <div className="directions-box">
                 <div className="dir-left">
                   <h3><i className="fa fa-map-marker text-danger"></i> Thông Tin Tiếp Đón &amp; Chỉ Đường</h3>
-                  <p><strong>Địa chỉ:</strong> 28 Thành Thái, Dịch Vọng Hậu, Cầu Giấy, Hà Nội</p>
+                  <p><strong>Địa chỉ:</strong> Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng</p>
                   <p><strong>Bãi đỗ xe:</strong> Bệnh viện có bãi đỗ xe ô tô và xe máy miễn phí rộng rãi dưới tầng hầm B1 &amp; B2 có bảo vệ hướng dẫn 24/24.</p>
                   <p><strong>Tuyến xe buýt đi qua:</strong> Xe buýt số 05, 30, 39, 44, 68 dừng ngay trước cổng bệnh viện.</p>
                 </div>

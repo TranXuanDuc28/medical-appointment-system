@@ -2,9 +2,9 @@ import React, { Component } from "react";
 import { Redirect } from "react-router-dom";
 import { connect } from "react-redux";
 import HomeHeader from "./HomeHeader";
+import WhyChooseLifeCare from "./Section/WhyChooseLifeCare";
 import ComprehensiveService from "./Section/ComprehensiveService";
-import Specialty from "./Section/Specialty";
-import OutstandingDoctor from "./Section/OutstandingDoctor";
+import SmartBookingProcess from "./Section/SmartBookingProcess";
 import HandBook from "./Section/HandBook";
 import About from "./Section/About";
 import HomeFooter from "./HomeFooter";
@@ -153,15 +153,15 @@ class HomePage extends Component {
         <HomeHeader isShowBanner={true} />
 
         <div className="scroll-reveal-item">
+          <WhyChooseLifeCare />
+        </div>
+
+        <div className="scroll-reveal-item">
           <ComprehensiveService />
         </div>
 
         <div className="scroll-reveal-item">
-          <Specialty settings={settings} />
-        </div>
-
-        <div className="scroll-reveal-item">
-          <OutstandingDoctor settings={settings} />
+          <SmartBookingProcess />
         </div>
 
         <div className="scroll-reveal-item">

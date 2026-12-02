@@ -3,12 +3,42 @@ import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
 import { FormattedMessage } from "react-intl";
 import { LANGUAGE } from "../../../utils";
-import anh1 from "../../../assets/images/about/images.png";
-import anh2 from "../../../assets/images/about/images (1).png";
-import anh3 from "../../../assets/images/about/vietnam-television-vtv8-logo-png_seeklogo-554877.png";
-import anh4 from "../../../assets/images/about/vtv-cn-th-logo-png_seeklogo-503391.png";
-import anh5 from "../../../assets/images/about/xem-tivi-vtv6-2.png";
-import anh6 from "../../../assets/images/about/vtv2-logo.jpg";
+
+const PATIENT_REVIEWS = [
+  {
+    initials: "MN",
+    avatarBg: "linear-gradient(135deg, #0d9488, #10b981)",
+    name: "Nguyễn Minh Nhật",
+    serviceVi: "Khám Tim mạch • Tại viện",
+    serviceEn: "Cardiology • In-Hospital",
+    commentVi:
+      "Đặt lịch trên web rất nhanh, đến quầy quét mã FastTrack chưa tới 1 phút là vào thẳng phòng khám. Bác sĩ tư vấn kỹ, thanh toán VietQR cực tiện.",
+    commentEn:
+      "Super fast online booking—FastTrack check-in took under a minute. The doctor was thorough and VietQR payment was effortless.",
+  },
+  {
+    initials: "TH",
+    avatarBg: "linear-gradient(135deg, #0284c7, #38bdf8)",
+    name: "Lê Thị Thu Hương",
+    serviceVi: "Khám Nhi & Xét nghiệm tại nhà",
+    serviceEn: "Pediatric & At-Home Lab Test",
+    commentVi:
+      "Bé nhà mình sốt nên đặt bác sĩ khám tại nhà của Life Care. Điều dưỡng lấy mẫu nhẹ nhàng, bé không khóc và có kết quả online ngay trong buổi chiều.",
+    commentEn:
+      "Booked Life Care's at-home pediatric visit when my child had a fever. Gentle nurse, stress-free care, and fast online test results.",
+  },
+  {
+    initials: "ĐK",
+    avatarBg: "linear-gradient(135deg, #6366f1, #0ea5e9)",
+    name: "Trần Đăng Khoa",
+    serviceVi: "Gói Khám Tổng quát",
+    serviceEn: "General Health Check-up",
+    commentVi:
+      "Bệnh viện sạch đẹp, trang thiết bị hiện đại và hướng dẫn từng tầng rất rõ ràng. Toàn bộ đơn thuốc và kết quả đều lưu trên tài khoản nên dễ theo dõi.",
+    commentEn:
+      "Spotless modern hospital with clear guidance on every floor. All prescriptions and lab records stay neatly saved in my account.",
+  },
+];
 
 const VIDEO_CHAPTERS = [
   {
@@ -273,18 +303,51 @@ class About extends Component {
               </div>
             </div>
 
-            {/* Right: Media Press Logos */}
-            <div className="content-right">
-              {[anh1, anh2, anh3, anh4, anh5, anh6].map((img, idx) => (
-                <div className="image-container" key={idx}>
-                  <div
-                    className="image-about"
-                    style={{
-                      backgroundImage: `url(${img})`,
-                    }}
-                  ></div>
+            {/* Right: Patient Reviews (5-star Testimonials) */}
+            <div className="content-right patient-reviews-col">
+              <div className="reviews-summary-bar">
+                <div className="summary-score">
+                  <i className="fa fa-star"></i>
+                  <strong>4.9 / 5.0</strong>
                 </div>
-              ))}
+                <span className="summary-text">
+                  {isVi
+                    ? "Cảm nhận từ người bệnh tại Life Care Đà Nẵng"
+                    : "Verified patient reviews at Life Care Da Nang"}
+                </span>
+              </div>
+
+              <div className="reviews-stack">
+                {PATIENT_REVIEWS.map((rev, idx) => (
+                  <div className="review-card" key={idx}>
+                    <div className="review-top">
+                      <div
+                        className="review-avatar"
+                        style={{ background: rev.avatarBg }}
+                      >
+                        {rev.initials}
+                      </div>
+                      <div className="review-author">
+                        <div className="author-name">{rev.name}</div>
+                        <div className="author-service">
+                          <i className="fa fa-check-circle"></i>{" "}
+                          {isVi ? rev.serviceVi : rev.serviceEn}
+                        </div>
+                      </div>
+                      <div className="review-stars" aria-label="5 stars">
+                        <i className="fa fa-star"></i>
+                        <i className="fa fa-star"></i>
+                        <i className="fa fa-star"></i>
+                        <i className="fa fa-star"></i>
+                        <i className="fa fa-star"></i>
+                      </div>
+                    </div>
+                    <p className="review-quote">
+                      “{isVi ? rev.commentVi : rev.commentEn}”
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>

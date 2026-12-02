@@ -40,14 +40,14 @@ class HomeFooter extends Component {
               <div className="footer-contact-list">
                 <div className="contact-item">
                   <i className="fa fa-map-marker"></i>
-                  <span>28 Thành Thái, Dịch Vọng Hậu, Cầu Giấy, Hà Nội</span>
+                  <span>Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng</span>
                 </div>
                 <div className="contact-item">
                   <i className="fa fa-phone"></i>
                   <span>Hotline 24/7: <strong>1900-2805</strong></span>
                 </div>
                 <div className="contact-item">
-                  <i className="fa fa-envelope-o"></i>
+                  <i className="fa fa-envelope"></i>
                   <span>support@lifecare.vn</span>
                 </div>
               </div>
