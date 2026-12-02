@@ -8,9 +8,7 @@ import logo4 from "../../../assets/images/161340-iconxet-nghiem-y-hoc.webp";
 import logo5 from "../../../assets/images/161403-iconsuc-khoe-tinh-than.webp";
 import logo6 from "../../../assets/images/161410-iconkham-nha-khoa.webp";
 import logo7 from "../../../assets/images/161421-icongoi-phau-thuat.webp";
-import logo8 from "../../../assets/images/145257-thiet-ke-chua-co-ten-3.webp";
 import logo9 from "../../../assets/images/161442-iconbai-test-suc-khoe2.webp";
-import logo10 from "../../../assets/images/163421-153524-near-home-01.webp";
 import { FormattedMessage } from "react-intl";
 class ComprehensiveService extends Component {
   constructor(props) {
@@ -41,20 +39,8 @@ class ComprehensiveService extends Component {
       case "SURGERY":
         this.props.navigate("/detail-specialty/15");
         break;
-      case "DIABETES": {
-        const handbookEl = document.querySelector(".section-handbook");
-        if (handbookEl) {
-          handbookEl.scrollIntoView({ behavior: "smooth" });
-        } else {
-          this.props.navigate("/detail-specialty/12");
-        }
-        break;
-      }
       case "HEALTH_TEST":
         this.props.navigate("/health-test");
-        break;
-      case "NEARBY":
-        this.props.navigate("/medical-facility");
         break;
       default:
         break;
@@ -147,17 +133,6 @@ class ComprehensiveService extends Component {
           </div>
           <div
             className="child-content"
-            onClick={() => this.handleServiceClick("DIABETES")}
-          >
-            <div className="image-container">
-              <img src={logo8} alt="Sống khỏe tiểu đường" />
-            </div>
-            <div className="child-subs-title">
-              <FormattedMessage id="homepage.healthy-living-diabetes" />
-            </div>
-          </div>
-          <div
-            className="child-content"
             onClick={() => this.handleServiceClick("HEALTH_TEST")}
           >
             <div className="image-container">
@@ -165,17 +140,6 @@ class ComprehensiveService extends Component {
             </div>
             <div className="child-subs-title">
               <FormattedMessage id="homepage.health-test" />
-            </div>
-          </div>
-          <div
-            className="child-content"
-            onClick={() => this.handleServiceClick("NEARBY")}
-          >
-            <div className="image-container">
-              <img src={logo10} alt="Y tế gần bạn" />
-            </div>
-            <div className="child-subs-title">
-              <FormattedMessage id="homepage.medical-near-you" />
             </div>
           </div>
         </div>
