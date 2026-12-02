@@ -1,11 +1,12 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import { HeartPulse, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { LANGUAGE, USER_ROLE } from "../../utils";
 import * as actions from "../../store/actions";
 import Navigator from "../../components/Navigator";
 import { adminMenu, doctorMenu, cashierMenu, receptionMenu, nurseMenu, coordinatorMenu } from "./menuApp";
 import { postLogout } from "../../services/userServices";
+import lifecareLogo from "../../assets/images/lifecare-logo.svg";
 import _ from "lodash";
 import "./Header.scss";
 
@@ -57,8 +58,7 @@ class Header extends Component {
       <header className="header-container">
         <div className="header-left">
           <div className="header-brand">
-            <span className="header-brand-icon"><HeartPulse size={18} strokeWidth={2.2} /></span>
-            <span className="header-brand-name">MedQueue</span>
+            <img src={lifecareLogo} alt="Life Care" className="header-brand-logo" />
           </div>
           <div className="header-divider" />
           <div className="header-tabs-container">
