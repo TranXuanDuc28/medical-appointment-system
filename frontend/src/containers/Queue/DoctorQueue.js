@@ -63,9 +63,8 @@ export default function DoctorQueue() {
     await act(() => queueApi.emergency(t.id, reason.trim()), `Đã đưa ${t.displayNo} lên đầu hàng`);
   };
 
-  /** Lịch hẹn còn S2 sau khi khám xong: bác sĩ phải lập đơn thuốc/hoá đơn ở Quản lý bệnh nhân thì thu ngân mới thu được. */
-  const needsInvoice = (t) => !!(t && t.booking && t.booking.status === "CONFIRMED");
-  const billingHint = (t) => (needsInvoice(t) ? "Hoàn thành ca khám. Nhớ lập đơn thuốc/hoá đơn ở mục Quản lý bệnh nhân để thu ngân thu tiền." : "Hoàn thành ca khám");
+  /** Hoàn thành ca khám tự lập hoá đơn tiền khám (chưa thu). Có kê thuốc thì thêm ở Quản lý bệnh nhân trước khi thu ngân thu tiền. */
+  const billingHint = (t) => (t && t.booking ? "Hoàn thành ca khám. Đã lập hoá đơn tiền khám; có kê thuốc thì thêm ở mục Quản lý bệnh nhân trước khi thu ngân thu tiền." : "Hoàn thành ca khám");
 
   if (!doctorId) return <div className="dq-page"><p>Cần đăng nhập bằng tài khoản bác sĩ.</p></div>;
 
@@ -186,7 +185,7 @@ export default function DoctorQueue() {
         {done.length === 0 ? <p className="dq-empty">Chưa có ca nào hoàn thành.</p> : (
           <ul className="dq-done">
             {done.map((t) => (
-              <li key={t.id}><b>{t.displayNo}</b> {t.patientName || ""} <small>{formatHm(t.startedAt)}–{formatHm(t.finishedAt)}</small>{needsInvoice(t) ? <span className="dq-pri" title="Vào Quản lý bệnh nhân để lập đơn thuốc/hoá đơn">Chưa lập hoá đơn</span> : null}</li>
+              <li key={t.id}><b>{t.displayNo}</b> {t.patientName || ""} <small>{formatHm(t.startedAt)}–{formatHm(t.finishedAt)}</small></li>
             ))}
           </ul>
         )}
