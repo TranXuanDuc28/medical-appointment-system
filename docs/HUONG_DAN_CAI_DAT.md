@@ -142,6 +142,18 @@ AI Service cũng tuỳ chọn: không chạy thì ETA dùng trung bình lịch s
 
 (Các tài khoản này có khi chạy Docker hoặc `seed-demo.js`. Một CSDL có dữ liệu thật thì có tài khoản riêng.)
 
+### Dữ liệu demo, lịch sử và các script nạp dữ liệu (thư mục `backend`)
+| Lệnh | Làm gì |
+|---|---|
+| `node scripts/seed-demo.js` | Dữ liệu demo cơ bản: 3 bác sĩ, 3 phòng, lịch trực, 11 tài khoản, 2 lịch hẹn hôm nay chưa check-in |
+| `node scripts/seed-rooms.js --yes` | Tạo phòng + lịch trực 7 ngày cho CSDL có bác sĩ thật mà chưa có phòng (không `--yes` = chỉ xem trước) |
+| `node scripts/seed-staff.js --yes` | Tạo tài khoản lễ tân / điều dưỡng / điều phối / TV (email đã có thì giữ nguyên) |
+| `node scripts/seed-history.js --yes` | **Lịch sử khám mẫu** (mặc định 21 ngày gần nhất, hơn 800 lượt, có hoá đơn, bệnh án, đơn thuốc) để các màn thống kê, bản đồ nhiệt, doanh thu và "lịch sử khám" có số liệu |
+| `node scripts/seed-history.js --purge --yes` | Xoá đúng dữ liệu lịch sử mẫu đã tạo |
+| `node scripts/demo-reset.js --yes` | Đưa dữ liệu **hôm nay** về sạch (hàng đợi trống, 2 lịch hẹn demo chưa check-in); không đụng lịch sử |
+
+Các script đều dùng CSDL đang trỏ ở `backend/.env` và in tên CSDL khi chạy: **kiểm tra tên trước khi thêm `--yes`**. Dữ liệu `seed-history` là **tổng hợp** (sinh ngẫu nhiên có tham số): đừng dùng số đo từ nó làm số liệu thực trong báo cáo, nhất là thời lượng khám / thời gian chờ cho ML.
+
 ## 5. Kiểm tra mọi thứ chạy đúng
 - Mở http://localhost:3000, đăng nhập `admin@demo.local`. Menu quản trị có "Cấu hình hàng đợi", "Thông tin bệnh viện".
 - Trang http://localhost:3000/hospital hiện thông tin bệnh viện và bác sĩ.
