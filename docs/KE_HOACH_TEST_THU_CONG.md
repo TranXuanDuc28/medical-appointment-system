@@ -21,6 +21,8 @@ node scripts/demo-reset.js --yes
 ```
 Sau lệnh: hàng đợi trống, benhnhan1 và benhnhan2 có lịch hẹn hôm nay chưa check-in.
 
+**Muốn có sẵn lịch sử khám để xem thống kê, bản đồ nhiệt, doanh thu:** chạy thêm `node scripts/seed-history.js --yes` (xem [HUONG_DAN_CAI_DAT.md](HUONG_DAN_CAI_DAT.md)); đó là dữ liệu tổng hợp, chỉ dùng để xem giao diện. Không chạy thì các màn đó gần như trống (chỉ có 2 lịch hẹn demo hôm nay).
+
 **Tài khoản** (mật khẩu chung `Demo@12345`):
 
 | Vai trò | Email | Màn hình chính |
