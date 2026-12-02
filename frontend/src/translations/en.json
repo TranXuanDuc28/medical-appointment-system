@@ -38,6 +38,7 @@
       "crud": "CRUD user",
       "crud-redux": "Manage User",
       "rbac": "Roles, permissions and audit log",
+      "settings": "Queue settings",
       "clinic": "Clinics",
       "manage-clinic": "Manage clinics",
       "specialty": "Specialties",

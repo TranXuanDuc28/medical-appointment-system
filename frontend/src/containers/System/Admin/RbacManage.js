@@ -11,7 +11,7 @@ const ADMIN_LOCKED = ["role:manage", "role:assign", "user:read:any", "user:updat
 const GROUP_LABEL = {
   user: "Người dùng", role: "Vai trò & phân quyền", schedule: "Lịch khám", "doctor-data": "Dữ liệu bác sĩ", "doctor-profile": "Hồ sơ bác sĩ",
   booking: "Lịch hẹn", "patient-record": "Bệnh án", prescription: "Đơn thuốc", "patient-list": "Danh sách bệnh nhân", medicine: "Thuốc",
-  payment: "Viện phí", content: "Nội dung", analytics: "Thống kê", "ai-metrics": "Chỉ số AI", audit: "Nhật ký truy cập", queue: "Hàng đợi", room: "Phòng khám",
+  payment: "Viện phí", content: "Nội dung", analytics: "Thống kê", "ai-metrics": "Chỉ số AI", audit: "Nhật ký truy cập", queue: "Hàng đợi", room: "Phòng khám", settings: "Cấu hình vận hành",
 };
 
 const RESULT_LABEL = { ALLOWED: "Cho phép", DENIED: "Từ chối", FAILED: "Thất bại" };
@@ -22,7 +22,7 @@ const ACTION_LABEL = {
   ROLE_CREATE: "Tạo vai trò", ROLE_DELETE: "Xoá vai trò", ROLE_PERMISSIONS_CHANGE: "Đổi quyền của vai trò", ROLE_ASSIGN: "Gán vai trò cho người dùng",
   USER_ACTIVATE: "Mở khoá tài khoản", USER_DEACTIVATE: "Khoá tài khoản",
   QUEUE_WALK_IN: "Đăng ký vãng lai", QUEUE_EMERGENCY: "Nâng khẩn cấp", QUEUE_TRANSFER: "Chuyển phòng",
-  APPOINTMENT_READ: "Xem lịch hẹn", RECORD_READ: "Xem bệnh án",
+  APPOINTMENT_READ: "Xem lịch hẹn", RECORD_READ: "Xem bệnh án", SETTINGS_UPDATE: "Sửa cấu hình vận hành",
 };
 const PAGE = 25;
 
