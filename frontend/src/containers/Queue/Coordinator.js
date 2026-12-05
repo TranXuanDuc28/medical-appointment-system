@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import moment from "moment";
 import queueApi from "../../services/queueServices";
 import { errorText, minutesText } from "./queueUtils";
+import EtaAccuracy from "./EtaAccuracy";
 import "./Coordinator.scss";
 
 const POLL_MS = 15000;
@@ -263,8 +264,9 @@ export default function Coordinator() {
       <div className="co-tabs">
         <button className={tab === "heatmap" ? "on" : ""} onClick={() => setTab("heatmap")}>Bản đồ nhiệt phòng khám</button>
         <button className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>Thống kê</button>
+        <button className={tab === "eta" ? "on" : ""} onClick={() => setTab("eta")}>Độ chính xác ETA</button>
       </div>
-      {tab === "heatmap" ? <HeatmapTab canTransfer={canTransfer} /> : <StatsTab />}
+      {tab === "heatmap" ? <HeatmapTab canTransfer={canTransfer} /> : tab === "stats" ? <StatsTab /> : <EtaAccuracy />}
     </div>
   );
 }

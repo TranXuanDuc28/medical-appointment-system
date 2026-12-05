@@ -48,6 +48,7 @@ export const queueApi = {
   searchPatients: (q) => get("/api/queue/patients/search", { q }),
   heatmap: (params) => get("/api/queue/heatmap", params),
   stats: (params) => get("/api/queue/stats", params),
+  etaAccuracy: (params) => get("/api/queue/eta-accuracy", params),
   transfer: (id, body) => post(`/api/queue/tickets/${id}/transfer`, body),
 };
 
