@@ -49,6 +49,9 @@ export const queueApi = {
   heatmap: (params) => get("/api/queue/heatmap", params),
   stats: (params) => get("/api/queue/stats", params),
   etaAccuracy: (params) => get("/api/queue/eta-accuracy", params),
+  feedbackPending: () => get("/api/feedback/pending"),
+  submitFeedback: (body) => post("/api/feedback", body),
+  feedbackSummary: (params) => get("/api/feedback/summary", params),
   transfer: (id, body) => post(`/api/queue/tickets/${id}/transfer`, body),
 };
 
