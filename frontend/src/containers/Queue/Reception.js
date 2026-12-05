@@ -34,6 +34,7 @@ import { getAllSpecialty } from "../../services/userServices";
 import { errorText, formatHm, minutesText, parseCheckIn } from "./queueUtils";
 import { getReceptionText } from "./receptionI18n";
 import QrScannerModal from "./QrScannerModal";
+import RescheduleModal from "../Patient/RescheduleModal";
 import "./Reception.scss";
 
 const todayKey = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
@@ -265,12 +266,17 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, txt }
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [busyId, setBusyId] = useState(null);
+  const [rescheduling, setRescheduling] = useState(null); // lịch đang được dời giúp bệnh nhân
+  const [maxReschedules, setMaxReschedules] = useState(2);
 
   const load = useCallback(async () => {
     setLoading(true);
     const res = await queueApi.todayBookings();
     setLoading(false);
-    if (res.ok) setBookings((res.data && res.data.bookings) || []);
+    if (res.ok) {
+      setBookings((res.data && res.data.bookings) || []);
+      if (res.data && res.data.maxReschedules) setMaxReschedules(res.data.maxReschedules);
+    }
   }, []);
 
   useEffect(() => { load(); }, [load, refreshKey]);
@@ -375,6 +381,7 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, txt }
                 const activeTicket = b.ticket && b.ticket.status !== "CANCELLED" ? b.ticket : null;
                 const canCheckIn = b.status === "CONFIRMED" && !activeTicket;
                 const canCancel = (b.status === "CONFIRMED" || b.status === "HELD") && !activeTicket;
+                const canReschedule = b.status === "CONFIRMED" && !activeTicket && (b.rescheduleCount || 0) < maxReschedules;
                 const stMeta = txt.bookingStatus[b.status] || { label: b.status, cls: "pending" };
                 return (
                   <tr key={b.id}>
@@ -417,6 +424,17 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, txt }
                           {txt.checkinBtn}
                         </button>
                       )}
+                      {canReschedule && (
+                        <button
+                          type="button"
+                          className="rc-mini-btn"
+                          disabled={busyId === b.id}
+                          onClick={() => setRescheduling(b)}
+                          style={{ marginLeft: 6 }}
+                        >
+                          {txt.rescheduleBtn}
+                        </button>
+                      )}
                       {canCancel && (
                         <button
                           type="button"
@@ -436,6 +454,17 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, txt }
             </tbody>
           </table>
         </div>
+      )}
+      {rescheduling && (
+        <RescheduleModal
+          booking={{
+            id: rescheduling.id, doctorId: rescheduling.doctorId, doctorName: rescheduling.doctorName,
+            time: String(new Date().setHours(0, 0, 0, 0)), timeCode: rescheduling.timeType, timeType: rescheduling.timeLabel,
+            rescheduleCount: rescheduling.rescheduleCount || 0, maxReschedules,
+          }}
+          onClose={() => setRescheduling(null)}
+          onDone={() => { setRescheduling(null); load(); }}
+        />
       )}
     </div>
   );

@@ -79,6 +79,11 @@ export default function FeedbackSummary() {
 
       {data && data.n > 0 && (
         <>
+          {data.simulated > 0 && (
+            <div className="fs-warn fs-sim" role="alert">
+              <b>Dữ liệu mô phỏng:</b> {data.simulated}/{data.n} đánh giá (góp ý bắt đầu bằng “[mô phỏng]”) do script <code>seed-sim-metrics</code> sinh ra để demo — không phải ý kiến thật của bệnh nhân.
+            </div>
+          )}
           {data.n < 30 && <div className="fs-warn">Mới có {data.n} đánh giá — quá ít để kết luận. Số liệu chỉ mang tính tham khảo.</div>}
           <div className="co-tiles big">
             <div><b>{data.n}</b><span>đánh giá</span></div>
