@@ -5,15 +5,42 @@ import HomeHeader from "../HomePage/HomeHeader";
 // Giả sử bạn có service lấy lịch hẹn
 import { getPatientAppointments } from "../../services/userServices";
 import moment from "moment";
+import { toast } from "react-toastify";
+import queueApi from "../../services/queueServices";
+import RescheduleModal from "./RescheduleModal";
+
+/** Vì sao lịch này không huỷ/dời được (mã do backend trả: cancelBlockedReason / rescheduleBlockedReason). */
+export const BLOCKED_TEXT = {
+  CHECKED_IN: "Đã check-in: nếu không khám nữa, hãy huỷ vé tại “Vé khám của tôi”.",
+  TOO_LATE: "Sát giờ khám nên không dời được. Có thể huỷ và đặt lại.",
+  LIMIT_REACHED: "Đã dời đủ số lần cho phép.",
+  NOT_CONFIRMED: "Cần xác nhận email trước khi dời lịch.",
+};
 
 class AppointmentHistory extends Component {
   state = {
     appointments: [],
     loading: true,
     error: "",
+    rescheduling: null, // lịch đang được dời (mở hộp thoại)
+    busyId: null,
   };
 
-  async componentDidMount() {
+  componentDidMount() {
+    this.load();
+  }
+
+  cancel = async (item) => {
+    if (this.state.busyId) return;
+    if (!window.confirm(`Huỷ lịch hẹn ${item.code || item.id} với BS ${item.doctorName}? Khung giờ sẽ được nhả cho người khác.`)) return;
+    this.setState({ busyId: item.id });
+    const res = await queueApi.cancelBooking(item.id);
+    this.setState({ busyId: null });
+    if (res.ok) toast.success("Đã huỷ lịch hẹn"); else toast.error(res.message || "Không huỷ được lịch hẹn");
+    this.load();
+  };
+
+  async load() {
     const { patientInfo } = this.props;
     if (!patientInfo) return;
     try {
@@ -33,7 +60,7 @@ class AppointmentHistory extends Component {
 
   render() {
     const { isLoggedInPatient, patientInfo } = this.props;
-    const { appointments, loading, error } = this.state;
+    const { appointments, loading, error, rescheduling, busyId } = this.state;
 
     if (!isLoggedInPatient || !patientInfo) {
       // Nếu chưa đăng nhập, chuyển hướng về trang chủ
@@ -58,9 +85,10 @@ class AppointmentHistory extends Component {
                   <th>STT</th>
                   <th>Bác sĩ</th>
                   <th>Chuyên khoa</th>
-                  <th>Thời gian khám</th>
-                  <th>Ngày đặt lịch hẹn</th>
+                  <th>Ngày khám</th>
+                  <th>Khung giờ</th>
                   <th>Trạng thái</th>
+                  <th>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -73,13 +101,37 @@ class AppointmentHistory extends Component {
                       {moment.unix(+item.time / 1000).format("DD/MM/YYYY")}
                     </td>
                     <td>{item.timeType}</td>
-                    <td>{item.status}</td>
+                    <td>
+                      {item.status}
+                      {item.rescheduleCount > 0 && <small className="d-block text-muted">Đã dời {item.rescheduleCount}/{item.maxReschedules} lần</small>}
+                    </td>
+                    <td>
+                      {item.canReschedule && (
+                        <button className="btn btn-sm btn-outline-primary me-1" disabled={!!busyId} onClick={() => this.setState({ rescheduling: item })}>Dời lịch</button>
+                      )}
+                      {item.canCancel && (
+                        <button className="btn btn-sm btn-outline-danger" disabled={busyId === item.id} onClick={() => this.cancel(item)}>Huỷ lịch</button>
+                      )}
+                      {!item.canCancel && !item.canReschedule && BLOCKED_TEXT[item.cancelBlockedReason] && (
+                        <small className="text-muted">{BLOCKED_TEXT[item.cancelBlockedReason]}</small>
+                      )}
+                      {item.canCancel && !item.canReschedule && BLOCKED_TEXT[item.rescheduleBlockedReason] && (
+                        <small className="d-block text-muted">{BLOCKED_TEXT[item.rescheduleBlockedReason]}</small>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
         </div>
+        {rescheduling && (
+          <RescheduleModal
+            booking={rescheduling}
+            onClose={() => this.setState({ rescheduling: null })}
+            onDone={() => { this.setState({ rescheduling: null }); this.load(); }}
+          />
+        )}
       </div>
     );
   }
