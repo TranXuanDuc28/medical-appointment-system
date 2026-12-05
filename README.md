@@ -15,10 +15,13 @@ Nhóm thực hiện: Trần Xuân Đức (backend, CSDL, AI) · Ngô Thị Mỹ 
 - **Bệnh nhân vãng lai:** đăng ký tại quầy, hệ thống tự chọn bác sĩ đang trực có thời gian chờ ngắn nhất.
 - **Nhắc hẹn:** trước 24h và 2h; cảnh báo khi sắp đến lượt; API thông báo + realtime cho chuông thông báo.
 - **Gợi ý chuyên khoa:** từ triệu chứng tiếng Việt, kèm luật cấp cứu chạy trước mô hình.
+- **Huỷ và dời lịch hẹn:** bệnh nhân tự huỷ/dời sang khung giờ khác của cùng bác sĩ (tối đa 2 lần, còn ≥ 2 giờ trước giờ khám), lễ tân dời giúp; có nhật ký, thông báo trong ứng dụng và email; lịch đã check-in không huỷ được (huỷ vé thay thế).
+- **Đánh giá sau khám:** mời đánh giá ngay khi khám xong, chấm 1–5 sao (chung, thời gian chờ, bác sĩ) + góp ý; quản trị xem điểm theo ngày/bác sĩ/thời gian chờ thực tế.
+- **Độ chính xác ETA:** màn hình so ETA đã báo lúc vào hàng với thời gian chờ thực tế (so với "TB lịch sử × số người" và "15'/người"), phân bố sai số, theo bác sĩ.
 - **Phân quyền chi tiết (RBAC theo permission):** cấu hình trong DB, default-deny, nhật ký audit.
 - **Tính năng sẵn có từ trước:** hồ sơ bệnh án + đơn thuốc PDF qua email, thanh toán PayOS/VietQR, chat bác sĩ–bệnh nhân, cẩm nang, gói khám, chatbot tư vấn (RAG + Gemini).
 
-## Trạng thái (02/12/2026)
+## Trạng thái (06/12/2026)
 
 Đã thiết kế lại theo mô hình **V3** (lượt khám là trung tâm); chi tiết và nhật ký từng pha ở [backend/docs/THIET_KE_V3.md](https://github.com/TranXuanDuc28/medical-appointment-system-NodeJs/blob/main/docs/THIET_KE_V3.md).
 
@@ -27,8 +30,10 @@ Nhóm thực hiện: Trần Xuân Đức (backend, CSDL, AI) · Ngô Thị Mỹ 
 | Backend: xác thực/RBAC, đặt lịch (`appointments`, slot không cột đếm), lõi hàng đợi (`visits`), hoá đơn/thanh toán, bệnh án có cấu trúc, cấu hình vận hành, một bệnh viện | Xong (pha 0–6c) |
 | AI Service (3 mô hình + API) | Xong |
 | Frontend: lễ tân, TV sảnh + đọc loa, bác sĩ, điều dưỡng (khẩn cấp), điều phối (heatmap), thu ngân, quản trị (RBAC, cấu hình, bệnh viện), cổng bệnh nhân | Xong |
-| Kiểm thử | 139 test backend (cần MySQL), E2E API 140, E2E giao diện 82 |
+| Kiểm thử | 173 test backend (cần MySQL cho phần tích hợp), 39 test frontend, 112 test AI Service (107 chạy + 5 cần dataset Kaggle nên tự bỏ qua nếu thiếu file); E2E API 140, E2E giao diện 82 (chạy ở lần phát hành V3, chưa chạy lại sau các tính năng thêm). CI tự chạy lint + test thuần ở mỗi PR |
+| Chất lượng mã | ESLint (backend), logger có mức độ (`LOG_LEVEL`), GitHub Actions cho backend, frontend, ai-service; `npm audit` phần chạy thật backend: 0 lỗ hổng mức cao/nghiêm trọng |
 | Docker compose chạy cả hệ thống 1 lệnh | Xong (xem [Chạy bằng Docker](#chạy-bằng-docker)) |
+| Cập nhật con trỏ submodule sau khi merge PR của repo con | `bash scripts/bump-submodules.sh` (xem trước) · `--apply` (ghi vào index) |
 | Cài đặt và chạy cho thành viên mới | [docs/HUONG_DAN_CAI_DAT.md](docs/HUONG_DAN_CAI_DAT.md) |
 | Kế hoạch test thủ công từ A đến Z | [docs/KE_HOACH_TEST_THU_CONG.md](docs/KE_HOACH_TEST_THU_CONG.md) |
 | Cần thử trên thiết bị thật | giọng đọc tiếng Việt, quét QR, TV, điện thoại khổ nhỏ |
@@ -169,8 +174,12 @@ Rồi đặt `AI_SERVICE_URL=http://127.0.0.1:8001` trong `.env` của backend.
 ```bash
 cd backend && npm test                      # test thuần (không cần DB)
 RUN_DB_TESTS=1 npm test                     # thêm test trên MySQL thật (hàng đợi, đồng thời, phân quyền, nhắc hẹn...)
-cd ai-service && python -m pytest           # 107 test
+cd ai-service && python -m pytest           # 112 test (5 cần dataset Kaggle: bỏ qua nếu thiếu file)
+cd backend && npm run lint                  # ESLint: 0 lỗi
+cd frontend && npm test -- --watchAll=false # 39 test giao diện
 ```
+Dữ liệu mô phỏng để demo màn hình ETA/đánh giá: `cd backend && node scripts/seed-history.js --yes && node scripts/seed-sim-metrics.js --yes` (xoá bằng `--purge --yes`; màn hình tự cảnh báo khi có dữ liệu mô phỏng — **không đưa vào báo cáo như số đo thật**).
+
 Test DB dùng đúng CSDL trong `.env`: tạo dữ liệu tạm rồi tự dọn, chạy **tuần tự** (đã cấu hình). Nên trỏ `.env` tới DB thử nghiệm, không phải DB đang có dữ liệu thật.
 
 ## Tài liệu
@@ -181,9 +190,9 @@ Test DB dùng đúng CSDL trong `.env`: tạo dữ liệu tạm rồi tự dọn
 | [docs/HUONG_DAN_CAI_DAT.md](docs/HUONG_DAN_CAI_DAT.md) · [KE_HOACH_TEST_THU_CONG.md](docs/KE_HOACH_TEST_THU_CONG.md) | Cài đặt, chạy (Docker / local), kế hoạch test A→Z | ✅ |
 | [backend/docs/THIET_KE_V3.md](backend/docs/THIET_KE_V3.md) · [CSDL_V3.md](backend/docs/CSDL_V3.md) · [UML_V3.md](backend/docs/UML_V3.md) | Mô hình V3: thiết kế, nhật ký từng pha, CSDL (sinh tự động), UML | ✅ (mới nhất) |
 | [docs/database_schema_v2.md](docs/database_schema_v2.md) | Schema v2 (trước V3) | ⚠ thay bằng `backend/docs/CSDL_V3.md` |
-| [docs/UML_v2.md](docs/UML_v2.md) (trước V3; bản mới: `backend/docs/UML_V3.md`) | Bộ UML theo mã nguồn hiện tại: kiến trúc, use case, ERD, lớp, trạng thái, tuần tự, hoạt động (Mermaid) | ✅ |
+| [docs/UML_v2.md](docs/UML_v2.md) | Bộ UML trước V3 (kiến trúc, use case, ERD, lớp, trạng thái, tuần tự, hoạt động) | ⚠ thay bằng `backend/docs/UML_V3.md` (có đánh giá sau khám, dời lịch) |
 | [backend/QUEUE_ENGINE.md](backend/QUEUE_ENGINE.md) · [AI_INTEGRATION.md](backend/AI_INTEGRATION.md) · [REMINDERS.md](backend/REMINDERS.md) | Hàng đợi, tích hợp AI, nhắc hẹn/thông báo | ✅ |
 | [ai-service/README.md](ai-service/README.md) | Mô hình, quy trình ML, báo cáo | ✅ |
 | [docs/chatbot_evaluation_and_upgrade_plan.md](docs/chatbot_evaluation_and_upgrade_plan.md) | Đánh giá và kế hoạch nâng cấp **chatbot** | ✅ trong phạm vi chatbot |
-| [docs/workflows.md](docs/workflows.md) · [activity_diagrams.md](docs/activity_diagrams.md) · [sequence_diagrams.md](docs/sequence_diagrams.md) · [usecase_diagram.md](docs/usecase_diagram.md) · [class_diagram.md](docs/class_diagram.md) | Sơ đồ luồng/UML của hệ thống đặt lịch **trước khi có hàng đợi, AI và schema v2** | ⚠️ lỗi thời, đã thay bằng `UML_v2.md` |
+| [docs/workflows.md](docs/workflows.md) · [activity_diagrams.md](docs/activity_diagrams.md) · [sequence_diagrams.md](docs/sequence_diagrams.md) · [usecase_diagram.md](docs/usecase_diagram.md) · [class_diagram.md](docs/class_diagram.md) | Sơ đồ luồng/UML của hệ thống đặt lịch **trước khi có hàng đợi, AI và schema v2** | ⚠️ lỗi thời, đã thay bằng `backend/docs/UML_V3.md` |
 | [docs/database_schema.md](docs/database_schema.md) | Schema **cũ** (v1) | ❌ lỗi thời, thay bằng `database_schema_v2.md` |
