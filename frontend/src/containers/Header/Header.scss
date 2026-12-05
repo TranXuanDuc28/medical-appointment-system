@@ -166,21 +166,50 @@
     display: none;
 }
 
-@include respond-to(sm) {
+@media (max-width: 768px) {
     .header-container {
-        height: auto;
-        min-height: 52px;
-        padding: 8px 12px;
-        flex-wrap: wrap;
+        height: 52px;
+        padding: 0 12px;
         gap: 8px;
+        flex-wrap: nowrap;
 
-        .header-divider { display: none; }
-        .btn-logout span { display: none; }
+        .header-left {
+            gap: 8px;
+            flex: 0 1 auto;
+        }
+
+        .header-brand .header-brand-logo {
+            height: 28px;
+        }
+
+        .header-divider {
+            display: none;
+        }
+
+        .btn-logout {
+            padding: 0 9px;
+            height: 32px;
+
+            span {
+                display: none;
+            }
+        }
     }
 
     .header-content-right {
-        gap: 8px;
+        gap: 6px;
 
-        .header-user .header-role { display: none; }
+        .header-user {
+            padding: 3px;
+
+            .header-user-meta {
+                display: none;
+            }
+        }
+
+        .language .lang-btn {
+            padding: 4px 7px;
+            font-size: 11.5px;
+        }
     }
 }

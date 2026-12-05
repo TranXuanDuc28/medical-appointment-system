@@ -8,6 +8,7 @@ import * as actions from "../../store/actions";
 import Navigator from "../../components/Navigator";
 import { adminMenu, doctorMenu, cashierMenu, receptionMenu, nurseMenu, coordinatorMenu } from "./menuApp";
 import { postLogout } from "../../services/userServices";
+import { disconnectSocket } from "../../socket";
 import lifecareLogo from "../../assets/images/lifecare-logo.svg";
 import _ from "lodash";
 import "./Header.scss";
@@ -73,7 +74,7 @@ class Header extends Component {
 
         <div className="header-content-right">
           {fullName && (
-            <div className="header-user">
+            <div className="header-user" title={`${fullName}${roleLabel ? ` (${roleLabel})` : ""}`}>
               <span className="header-avatar">{initials}</span>
               <div className="header-user-meta">
                 <span className="nameuser">{fullName}</span>
@@ -122,11 +123,11 @@ const mapDispatchToProps = (dispatch) => {
     processLogout: async () => {
       try {
         await postLogout();
-        dispatch(actions.processLogout());
       } catch (e) {
         console.log(e);
-        dispatch(actions.processLogout());
       }
+      disconnectSocket();
+      dispatch(actions.processLogout());
     },
     changeLanguageRedux: (language) =>
       dispatch(actions.changeLanguage(language)),

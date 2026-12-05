@@ -13,6 +13,7 @@ import {
   userIsNotAuthenticated,
 } from "../hoc/authentication";
 
+import actionTypes from "../store/actions/actionTypes";
 import { path } from "../utils";
 import {
   canAccessRoles,
@@ -179,8 +180,8 @@ function useSocketPaymentNotification() {
   }, [patient]);
 }
 
-// Chỉ hiển thị trợ lý AI trên khu vực bệnh nhân/công khai; ẩn ở các màn hình nhân viên & TV sảnh
-const STAFF_OR_AUTH_PATH = /^\/(reception|tv|doctor|triage|coordinator|system|login)(\/|$)/i;
+// Chỉ hiển thị trợ lý AI trên khu vực bệnh nhân/công khai; ẩn ở các màn hình nhân viên, TV sảnh và trang chat trực tiếp với bác sĩ
+const STAFF_OR_AUTH_PATH = /^\/(reception|tv|doctor|triage|coordinator|system|login|chat-patient)(\/|$)/i;
 function PatientOnlyAIAssistant() {
   const { pathname } = useLocation();
   if (STAFF_OR_AUTH_PATH.test(pathname || "")) return null;
@@ -196,15 +197,34 @@ function TvGuarded(props) {
 }
 const GuardedTvDisplay = userIsAuthenticated(TvGuarded);
 
-// Kiểm tra phiên thực tế với server khi Redux vẫn lưu trạng thái đăng nhập (tránh kẹt sau khi xoá cookie)
+// Kiểm tra phiên thực tế với server khi Redux vẫn lưu trạng thái đăng nhập (tránh lệch cookie / kẹt sau khi xoá cookie)
 function useVerifySession() {
+  const dispatch = useDispatch();
   const isLoggedIn = useSelector((state) => state.user.isLoggedIn);
+  const userInfo = useSelector((state) => state.user.userInfo);
   const isLoggedInPatient = useSelector((state) => state.patient.isLoggedInPatient);
+  const patientInfo = useSelector((state) => state.patient.patientInfo);
 
   React.useEffect(() => {
     if (!isLoggedIn && !isLoggedInPatient) return;
-    axios.get("/api/rbac/me").catch(() => {});
-  }, [isLoggedIn, isLoggedInPatient]);
+    axios
+      .get("/api/rbac/me")
+      .then((res) => {
+        const authedId = res && res.user ? Number(res.user.id) : null;
+        if (!authedId) return;
+        if (isLoggedIn && userInfo?.id && Number(userInfo.id) !== authedId) {
+          dispatch({ type: actionTypes.PROCESS_LOGOUT });
+        }
+        if (
+          isLoggedInPatient &&
+          patientInfo?.id &&
+          Number(patientInfo.id) !== authedId
+        ) {
+          dispatch({ type: actionTypes.PATIENT_LOGOUT });
+        }
+      })
+      .catch(() => {});
+  }, [isLoggedIn, userInfo?.id, isLoggedInPatient, patientInfo?.id, dispatch]);
 }
 
 // Bọc App class bằng function component để dùng hook

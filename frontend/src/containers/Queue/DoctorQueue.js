@@ -30,6 +30,7 @@ import queueApi from "../../services/queueServices";
 import useQueueSocket from "../../hooks/useQueueSocket";
 import { errorText, formatElapsed, formatHm, minutesText } from "./queueUtils";
 import { getDoctorQueueText } from "./doctorQueueI18n";
+import MedicalSummaryModal from "../System/Doctor/MedicalSummaryModal";
 import "./DoctorQueue.scss";
 
 const POLL_MS = 20000;
@@ -71,6 +72,7 @@ export default function DoctorQueue() {
   const [emergency, setEmergency] = useState(null);
   const [reason, setReason] = useState("");
   const [finishing, setFinishing] = useState(null);
+  const [summaryTarget, setSummaryTarget] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [medicines, setMedicines] = useState([]);
   const loadingRef = useRef(false);
@@ -379,9 +381,21 @@ export default function DoctorQueue() {
                       </>
                     )}
                     {current.status === "IN_PROGRESS" && (
-                      <Button disabled={busy} variant="primary" size="lg" className="dq-btn-ico" onClick={() => openFinish(current)}>
-                        <ClipboardCheck size={18} strokeWidth={2.2} /> {txt.finishBtn}
-                      </Button>
+                      <>
+                        <Button disabled={busy} variant="primary" size="lg" className="dq-btn-ico" onClick={() => openFinish(current)}>
+                          <ClipboardCheck size={18} strokeWidth={2.2} /> {txt.finishBtn}
+                        </Button>
+                        {current.patientUserId && (
+                          <Button
+                            disabled={busy}
+                            variant="outline-primary"
+                            className="dq-btn-ico"
+                            onClick={() => setSummaryTarget({ patientId: current.patientUserId, patientName: current.patientName })}
+                          >
+                            <Sparkles size={16} strokeWidth={2} /> {txt.aiSummaryBtn}
+                          </Button>
+                        )}
+                      </>
                     )}
                   </div>
                 </>
@@ -711,6 +725,12 @@ export default function DoctorQueue() {
             <Button variant="danger" onClick={submitEmergency}>{txt.confirmEmgBtn}</Button>
           </Modal.Footer>
         </Modal>
+
+        <MedicalSummaryModal
+          isOpenModal={!!summaryTarget}
+          dataModal={summaryTarget || {}}
+          closeSummaryModal={() => setSummaryTarget(null)}
+        />
       </div>
     </div>
   );

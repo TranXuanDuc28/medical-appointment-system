@@ -52,7 +52,7 @@
       "manage-schedule": "Manage Doctor's schedule",
       "manage-patient": "Manage patients",
       "queue": "Patient queue",
-      "chat-patient": "Manage message"
+      "chat-patient": "Messages"
     },
     "coordinator": {
       "menu": "Coordination",
@@ -70,7 +70,7 @@
       "cashier-menu": "Cashier",
       "manage-payment": "Manage payment",
       "walk-in-billing": "Walk-in billing",
-      "chat-patient": "Manage message"
+      "chat-patient": "Messages"
     }
   },
   "manage-user": {

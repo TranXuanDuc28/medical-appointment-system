@@ -12,8 +12,8 @@
     "welcome": "Xin chào,",
     "schedule": "Lịch hẹn",
     "chat": "Chat",
-    "guest": "Guest",
-    "logout": "Logout",
+    "guest": "Khách",
+    "logout": "Đăng xuất",
     "all": "Tất cả",
     "at-home": "Tại nhà",
     "at-hospital": "Tại viện",
@@ -50,7 +50,7 @@
     },
     "doctor": {
       "doctor-menu": "Bác sĩ",
-      "manage-schedule": "Quản lí kế hoạch khám bệnh",
+      "manage-schedule": "Quản lý kế hoạch khám bệnh",
       "manage-patient": "Quản lý bệnh nhân",
       "queue": "Hàng đợi khám",
       "chat-patient": "Quản lý tin nhắn"

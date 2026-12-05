@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { connect } from "react-redux";
 import * as actions from "../../store/actions";
 import { handlePatientChatLogin } from "../../services/userServices";
+import { reconnectSocket } from "../../socket";
 import { GoogleLogin, googleLogout } from "@react-oauth/google";
 import FacebookLogin from "@greatsumini/react-facebook-login";
 import { jwtDecode } from "jwt-decode"; // đúng với version mới
@@ -39,9 +40,8 @@ const LoginModal = ({ onClose, onLoginSuccess, patientLoginSuccess }) => {
         setErrMessage(data.errMessage);
       } else if (data && data.errCode === 0) {
         patientLoginSuccess(data.users);
-        // this.props.patientLoginSuccess(data.users);
+        reconnectSocket();
         onLoginSuccess();
-        //console.log("Đăng nhập thành công!");
       }
     } catch (error) {
       if (error.response && error.response.data) {

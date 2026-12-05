@@ -10,12 +10,19 @@ import IntlProviderWrapper from "./hoc/IntlProviderWrapper";
 
 import { Provider } from "react-redux";
 import reduxStore, { persistor } from "./redux";
-import { setOnUnauthorized } from "./axios";
+import { setOnTokenRefreshed, setOnUnauthorized } from "./axios";
+import { disconnectSocket, reconnectSocket } from "./socket";
 import actionTypes from "./store/actions/actionTypes";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
-// Khi cookie/refresh token bị xoá hoặc hết hạn -> xoá trạng thái đăng nhập lưu ở Redux/localStorage
+// Khi Access Token được làm mới qua /api/refresh-token -> nối lại Socket.IO mang cookie `jwt` mới
+setOnTokenRefreshed(() => {
+  reconnectSocket();
+});
+
+// Khi cookie/refresh token bị xoá hoặc hết hạn -> xoá trạng thái đăng nhập lưu ở Redux/localStorage & ngắt socket
 setOnUnauthorized(() => {
+  disconnectSocket();
   const state = reduxStore.getState();
   if (state.user && state.user.isLoggedIn) {
     reduxStore.dispatch({ type: actionTypes.PROCESS_LOGOUT });

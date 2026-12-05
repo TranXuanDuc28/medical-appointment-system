@@ -7,6 +7,8 @@ import { LANGUAGE } from "../../utils";
 import { changeLanguage } from "../../store/actions/appActions";
 import LoginModal from "../../containers/Auth/LoginModal";
 import * as actions from "../../store/actions";
+import { postLogout } from "../../services/userServices";
+import { disconnectSocket } from "../../socket";
 import lifeCareLogo from "../../assets/images/lifecare-logo.svg";
 import heroBanner1 from "../../assets/images/banner/lifecare-hero-1.jpg";
 import heroBanner2 from "../../assets/images/banner/lifecare-hero-2.jpg";
@@ -142,7 +144,13 @@ class HomeHeader extends Component {
     }
   };
 
-  handleLogout = () => {
+  handleLogout = async () => {
+    try {
+      await postLogout();
+    } catch (e) {
+      // vẫn tiếp tục dọn phiên phía client
+    }
+    disconnectSocket();
     if (this.props.patientLogout) this.props.patientLogout();
     this.setState({ showLogoutMenu: false });
     this.props.history.push("/home");
