@@ -9,6 +9,7 @@ import queueApi from "../../services/queueServices";
 import { getPatientAppointments } from "../../services/userServices";
 import useQueueSocket from "../../hooks/useQueueSocket";
 import { errorText, formatHm, minutesText, PRIORITY_LABEL, ETA_BASIS_LABEL } from "../Queue/queueUtils";
+import VisitFeedback from "./VisitFeedback";
 import "./MyQueue.scss";
 
 const POLL_MS = 30000;
@@ -88,6 +89,7 @@ export default function MyQueue() {
 
   const [tickets, setTickets] = useState([]);
   const [bookings, setBookings] = useState([]); // lịch hẹn hôm nay chưa có vé
+  const [pendingFeedback, setPendingFeedback] = useState([]); // lượt khám đã xong chưa đánh giá
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -97,12 +99,14 @@ export default function MyQueue() {
   const load = useCallback(async () => {
     if (!patient || loadingRef.current) return;
     loadingRef.current = true;
-    const [tr, ar] = await Promise.all([
+    const [tr, fr, ar] = await Promise.all([
       queueApi.myTickets(),
+      queueApi.feedbackPending(),
       getPatientAppointments(patient.id).catch(() => null),
     ]);
     loadingRef.current = false;
     setLoading(false);
+    if (fr.ok) setPendingFeedback(fr.data || []);
     if (!tr.ok) { setError(errorText(tr)); return; }
     setError("");
     setTickets(tr.data || []);
@@ -194,6 +198,8 @@ export default function MyQueue() {
             <div className="mq-note">Chỉ check-in được lịch hẹn đã xác nhận qua email và đúng ngày khám. Bạn cũng có thể đưa mã QR cho nhân viên quầy.</div>
           </section>
         )}
+
+        <VisitFeedback pending={pendingFeedback} onDone={(id) => setPendingFeedback((cur) => cur.filter((x) => x.visitId !== id))} />
 
         {past.length > 0 && (
           <section className="mq-past">
