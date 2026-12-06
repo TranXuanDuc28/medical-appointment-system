@@ -38,6 +38,17 @@ test("hiển thị số liệu và biểu đồ khi có dữ liệu", async () =
   expect(box.querySelectorAll("svg").length).toBe(2);
 });
 
+test("có ca mô phỏng => cảnh báo rõ; không có thì không cảnh báo", async () => {
+  queueApi.etaAccuracy.mockResolvedValue({ ok: true, data: { ...DATA, simulated: 30 } });
+  await mount();
+  expect(box.querySelector(".eta-sim").textContent).toContain("30/42");
+  expect(box.querySelector(".eta-sim").textContent).toContain("Dữ liệu mô phỏng");
+  ReactDOM.unmountComponentAtNode(box);
+  queueApi.etaAccuracy.mockResolvedValue({ ok: true, data: { ...DATA, simulated: 0 } });
+  await mount();
+  expect(box.querySelector(".eta-sim")).toBeNull();
+});
+
 test("không có ca nào => thông báo rỗng, không biểu đồ", async () => {
   queueApi.etaAccuracy.mockResolvedValue({ ok: true, data: { ...DATA, overall: { ...DATA.overall, n: 0 } } });
   await mount();

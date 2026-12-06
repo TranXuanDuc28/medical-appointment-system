@@ -34,6 +34,16 @@ test("hiển thị điểm, phân bố, theo bác sĩ (đánh dấu ít mẫu) v
   expect(box.querySelectorAll("svg").length).toBe(1);
 });
 
+test("có đánh giá mô phỏng => cảnh báo rõ; không có thì không cảnh báo", async () => {
+  queueApi.feedbackSummary.mockResolvedValue({ ok: true, data: { ...DATA, simulated: 20 } });
+  await mount();
+  expect(box.querySelector(".fs-sim").textContent).toContain("20/45");
+  ReactDOM.unmountComponentAtNode(box);
+  queueApi.feedbackSummary.mockResolvedValue({ ok: true, data: { ...DATA, simulated: 0 } });
+  await mount();
+  expect(box.querySelector(".fs-sim")).toBeNull();
+});
+
 test("không có đánh giá => thông báo rỗng", async () => {
   queueApi.feedbackSummary.mockResolvedValue({ ok: true, data: { ...DATA, n: 0 } });
   await mount();

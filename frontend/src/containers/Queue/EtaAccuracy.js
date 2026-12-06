@@ -134,6 +134,12 @@ export default function EtaAccuracy() {
 
       {data && o.n > 0 && (
         <>
+          {data.simulated > 0 && (
+            <div className="eta-warn eta-sim" role="alert">
+              <b>Dữ liệu mô phỏng:</b> {data.simulated}/{o.n} ca do script <code>seed-sim-metrics</code> sinh ra để demo, ETA của chúng được tạo từ chính thời gian chờ thực tế nên đẹp một cách giả tạo.
+              Không dùng các con số này làm kết quả đánh giá mô hình.
+            </div>
+          )}
           {few && <div className="eta-warn">Mới có {o.n} ca — quá ít để kết luận. Số liệu chỉ mang tính tham khảo.</div>}
 
           <div className="co-tiles big">
