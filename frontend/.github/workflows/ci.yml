@@ -1,0 +1,29 @@
+# CI frontend: test (Jest) + build production mỗi khi có PR/push vào main.
+name: CI (frontend)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cài thư viện
+        run: npm ci --legacy-peer-deps
+      - name: Kiểm thử
+        run: npm test -- --watchAll=false
+        env:
+          CI: "true"
+      - name: Build production
+        run: npm run build
+        env:
+          CI: "false" # CRA coi cảnh báo ESLint là lỗi khi CI=true; code cũ còn nhiều cảnh báo
+          REACT_APP_BACKEND_URL: http://localhost:6969
