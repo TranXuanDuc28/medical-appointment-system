@@ -1,0 +1,21 @@
+# Lớp ghi đè cho VPS dùng chung: bỏ publish cổng web/API, nối vào mạng `edge` dưới các alias riêng.
+# Chạy từ thư mục repo gốc (xem DEPLOY_VPS.md):
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.vps.yml --env-file deploy/.env.vps up -d --build
+services:
+  web:
+    ports: !reset []
+    networks:
+      default: {}
+      edge:
+        aliases: [clinic-web]
+  api:
+    ports: !reset []
+    environment:
+      TRUST_PROXY: "1" # sau Caddy: lấy IP thật của người dùng (giới hạn đăng nhập theo IP)
+    networks:
+      default: {}
+      edge:
+        aliases: [clinic-api]
+networks:
+  edge:
+    external: true

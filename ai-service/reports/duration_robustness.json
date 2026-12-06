@@ -1,0 +1,331 @@
+{
+  "model_version": "20261112-1d315e5e",
+  "n_sessions": 800,
+  "retrain_sessions": 40,
+  "results": [
+    {
+      "scenario": "0. Gốc (đối chứng, seed khác)",
+      "visit_mae": {
+        "Cố định 15 phút": 6.69,
+        "Trung bình khoa": 6.03,
+        "Lịch sử bác sĩ": 5.87,
+        "Mô hình đang triển khai": 3.51,
+        "Tái huấn luyện từ 40 buổi": 4.14
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 23.97,
+        "Trung bình khoa": 16.45,
+        "Lịch sử bác sĩ": 14.91,
+        "Mô hình đang triển khai": 11.13,
+        "Tái huấn luyện từ 40 buổi": 13.46
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 31.4,
+        "Lịch sử bác sĩ": 37.8,
+        "Mô hình đang triển khai": 53.6,
+        "Tái huấn luyện từ 40 buổi": 43.8
+      },
+      "coverage": 0.765,
+      "n": 8116,
+      "mean_duration": 18.0
+    },
+    {
+      "scenario": "1. Nhiễu từng ca lớn hơn (σ 0,20→0,30)",
+      "visit_mae": {
+        "Cố định 15 phút": 7.32,
+        "Trung bình khoa": 6.76,
+        "Lịch sử bác sĩ": 6.65,
+        "Mô hình đang triển khai": 4.84,
+        "Tái huấn luyện từ 40 buổi": 5.56
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 25.89,
+        "Trung bình khoa": 18.4,
+        "Lịch sử bác sĩ": 18.25,
+        "Mô hình đang triển khai": 15.21,
+        "Tái huấn luyện từ 40 buổi": 17.49
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 28.9,
+        "Lịch sử bác sĩ": 29.5,
+        "Mô hình đang triển khai": 41.3,
+        "Tái huấn luyện từ 40 buổi": 32.4
+      },
+      "coverage": 0.608,
+      "n": 8012,
+      "mean_duration": 18.4
+    },
+    {
+      "scenario": "2. Nhiễu gấp đôi + 8% ca phức tạp",
+      "visit_mae": {
+        "Cố định 15 phút": 8.71,
+        "Trung bình khoa": 8.23,
+        "Lịch sử bác sĩ": 8.17,
+        "Mô hình đang triển khai": 6.74,
+        "Tái huấn luyện từ 40 buổi": 8.07
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 28.69,
+        "Trung bình khoa": 20.44,
+        "Lịch sử bác sĩ": 22.29,
+        "Mô hình đang triển khai": 19.51,
+        "Tái huấn luyện từ 40 buổi": 24.21
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 28.8,
+        "Lịch sử bác sĩ": 22.3,
+        "Mô hình đang triển khai": 32.0,
+        "Tái huấn luyện từ 40 buổi": 15.6
+      },
+      "coverage": 0.473,
+      "n": 7880,
+      "mean_duration": 19.2
+    },
+    {
+      "scenario": "3. Bác sĩ chậm hơn 20%",
+      "visit_mae": {
+        "Cố định 15 phút": 8.38,
+        "Trung bình khoa": 6.99,
+        "Lịch sử bác sĩ": 6.85,
+        "Mô hình đang triển khai": 4.96,
+        "Tái huấn luyện từ 40 buổi": 4.98
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 32.96,
+        "Trung bình khoa": 20.32,
+        "Lịch sử bác sĩ": 17.8,
+        "Mô hình đang triển khai": 19.61,
+        "Tái huấn luyện từ 40 buổi": 16.44
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 38.3,
+        "Lịch sử bác sĩ": 46.0,
+        "Mô hình đang triển khai": 40.5,
+        "Tái huấn luyện từ 40 buổi": 50.1
+      },
+      "coverage": 0.669,
+      "n": 7903,
+      "mean_duration": 21.2
+    },
+    {
+      "scenario": "4. Bác sĩ nhanh hơn 20%",
+      "visit_mae": {
+        "Cố định 15 phút": 5.57,
+        "Trung bình khoa": 6.15,
+        "Lịch sử bác sĩ": 4.91,
+        "Mô hình đang triển khai": 3.19,
+        "Tái huấn luyện từ 40 buổi": 3.05
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 20.3,
+        "Trung bình khoa": 24.44,
+        "Lịch sử bác sĩ": 14.64,
+        "Mô hình đang triển khai": 10.46,
+        "Tái huấn luyện từ 40 buổi": 8.53
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": -20.4,
+        "Lịch sử bác sĩ": 27.9,
+        "Mô hình đang triển khai": 48.5,
+        "Tái huấn luyện từ 40 buổi": 58.0
+      },
+      "coverage": 0.668,
+      "n": 7976,
+      "mean_duration": 13.7
+    },
+    {
+      "scenario": "5. Thời lượng nền từng khoa lệch ±30%",
+      "visit_mae": {
+        "Cố định 15 phút": 7.92,
+        "Trung bình khoa": 6.7,
+        "Lịch sử bác sĩ": 6.13,
+        "Mô hình đang triển khai": 4.43,
+        "Tái huấn luyện từ 40 buổi": 4.39
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 32.03,
+        "Trung bình khoa": 21.91,
+        "Lịch sử bác sĩ": 16.85,
+        "Mô hình đang triển khai": 17.15,
+        "Tái huấn luyện từ 40 buổi": 14.37
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 31.6,
+        "Lịch sử bác sĩ": 47.4,
+        "Mô hình đang triển khai": 46.5,
+        "Tái huấn luyện từ 40 buổi": 55.1
+      },
+      "coverage": 0.677,
+      "n": 7996,
+      "mean_duration": 18.8
+    },
+    {
+      "scenario": "6. Tuổi & độ nặng gần như không ảnh hưởng",
+      "visit_mae": {
+        "Cố định 15 phút": 5.79,
+        "Trung bình khoa": 4.9,
+        "Lịch sử bác sĩ": 4.84,
+        "Mô hình đang triển khai": 4.17,
+        "Tái huấn luyện từ 40 buổi": 3.89
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 21.7,
+        "Trung bình khoa": 13.69,
+        "Lịch sử bác sĩ": 12.93,
+        "Mô hình đang triển khai": 11.16,
+        "Tái huấn luyện từ 40 buổi": 12.23
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 36.9,
+        "Lịch sử bác sĩ": 40.4,
+        "Mô hình đang triển khai": 48.6,
+        "Tái huấn luyện từ 40 buổi": 43.6
+      },
+      "coverage": 0.661,
+      "n": 8009,
+      "mean_duration": 17.2
+    },
+    {
+      "scenario": "7. Không có hiệu ứng mệt mỏi/áp lực hàng đợi",
+      "visit_mae": {
+        "Cố định 15 phút": 6.65,
+        "Trung bình khoa": 5.86,
+        "Lịch sử bác sĩ": 5.72,
+        "Mô hình đang triển khai": 3.69,
+        "Tái huấn luyện từ 40 buổi": 4.12
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 26.74,
+        "Trung bình khoa": 16.28,
+        "Lịch sử bác sĩ": 16.07,
+        "Mô hình đang triển khai": 13.55,
+        "Tái huấn luyện từ 40 buổi": 14.01
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 39.1,
+        "Lịch sử bác sĩ": 39.9,
+        "Mô hình đang triển khai": 49.3,
+        "Tái huấn luyện từ 40 buổi": 47.6
+      },
+      "coverage": 0.739,
+      "n": 8108,
+      "mean_duration": 18.0
+    },
+    {
+      "scenario": "8. Tốc độ bác sĩ chênh lệch lớn (σ 0,08→0,25)",
+      "visit_mae": {
+        "Cố định 15 phút": 6.81,
+        "Trung bình khoa": 6.32,
+        "Lịch sử bác sĩ": 5.66,
+        "Mô hình đang triển khai": 3.59,
+        "Tái huấn luyện từ 40 buổi": 4.18
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 26.08,
+        "Trung bình khoa": 21.54,
+        "Lịch sử bác sĩ": 14.97,
+        "Mô hình đang triển khai": 12.02,
+        "Tái huấn luyện từ 40 buổi": 13.98
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 17.4,
+        "Lịch sử bác sĩ": 42.6,
+        "Mô hình đang triển khai": 53.9,
+        "Tái huấn luyện từ 40 buổi": 46.4
+      },
+      "coverage": 0.726,
+      "n": 7962,
+      "mean_duration": 17.1
+    },
+    {
+      "scenario": "9. Buổi khám dài hơn (12–20 ca)",
+      "visit_mae": {
+        "Cố định 15 phút": 6.29,
+        "Trung bình khoa": 5.78,
+        "Lịch sử bác sĩ": 5.63,
+        "Mô hình đang triển khai": 3.24,
+        "Tái huấn luyện từ 40 buổi": 3.9
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 31.29,
+        "Trung bình khoa": 21.62,
+        "Lịch sử bác sĩ": 19.83,
+        "Mô hình đang triển khai": 13.38,
+        "Tái huấn luyện từ 40 buổi": 18.58
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 30.9,
+        "Lịch sử bác sĩ": 36.6,
+        "Mô hình đang triển khai": 57.2,
+        "Tái huấn luyện từ 40 buổi": 40.6
+      },
+      "coverage": 0.773,
+      "n": 12744,
+      "mean_duration": 16.9
+    },
+    {
+      "scenario": "10. Chưa có lịch sử bác sĩ (cold-start)",
+      "visit_mae": {
+        "Cố định 15 phút": 6.18,
+        "Trung bình khoa": 5.77,
+        "Lịch sử bác sĩ": 5.77,
+        "Mô hình đang triển khai": 3.5,
+        "Tái huấn luyện từ 40 buổi": 3.88
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 20.91,
+        "Trung bình khoa": 15.34,
+        "Lịch sử bác sĩ": 15.34,
+        "Mô hình đang triển khai": 12.22,
+        "Tái huấn luyện từ 40 buổi": 11.85
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 26.6,
+        "Lịch sử bác sĩ": 26.6,
+        "Mô hình đang triển khai": 41.6,
+        "Tái huấn luyện từ 40 buổi": 43.3
+      },
+      "coverage": 0.74,
+      "n": 7976,
+      "mean_duration": 17.0
+    },
+    {
+      "scenario": "11. Tổ hợp xấu nhất (3+5+6+7, nhiễu 0,35, 6% ca phức tạp)",
+      "visit_mae": {
+        "Cố định 15 phút": 11.05,
+        "Trung bình khoa": 9.2,
+        "Lịch sử bác sĩ": 8.36,
+        "Mô hình đang triển khai": 8.48,
+        "Tái huấn luyện từ 40 buổi": 8.29
+      },
+      "eta_mae": {
+        "Cố định 15 phút": 53.01,
+        "Trung bình khoa": 37.82,
+        "Lịch sử bác sĩ": 24.55,
+        "Mô hình đang triển khai": 34.28,
+        "Tái huấn luyện từ 40 buổi": 23.53
+      },
+      "eta_gain_pct": {
+        "Cố định 15 phút": 0.0,
+        "Trung bình khoa": 28.7,
+        "Lịch sử bác sĩ": 53.7,
+        "Mô hình đang triển khai": 35.3,
+        "Tái huấn luyện từ 40 buổi": 55.6
+      },
+      "coverage": 0.447,
+      "n": 8120,
+      "mean_duration": 23.3
+    }
+  ]
+}
