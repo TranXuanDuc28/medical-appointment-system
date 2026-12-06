@@ -1,0 +1,32 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# Mỗi ứng dụng một tên miền. HTTPS tự cấp/gia hạn; HTTP tự chuyển sang HTTPS.
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	encode zstd gzip
+}
+
+# --- Life Care: một tên miền, chia theo đường dẫn (cùng origin => không CORS, cookie first-party) ---
+{$LIFECARE_DOMAIN} {
+	import security
+	@backend path /api/* /uploads/* /socket.io/*
+	handle @backend {
+		reverse_proxy clinic-api:6969
+	}
+	handle {
+		reverse_proxy clinic-web:80
+	}
+}
+
+# --- event-management-system ---
+{$EMS_DOMAIN} {
+	import security
+	reverse_proxy ems-frontend:80
+}

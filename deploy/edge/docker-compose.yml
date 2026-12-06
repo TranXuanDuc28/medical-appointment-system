@@ -1,0 +1,33 @@
+# EDGE: reverse proxy dùng chung cho mọi ứng dụng trên VPS. Chỉ container này mở cổng 80/443.
+# Mỗi ứng dụng chỉ nối vào mạng `edge`, KHÔNG publish cổng web nào ra host.
+# Triển khai tại ~/infra/edge (xem ../DEPLOY_VPS.md). Mạng `edge` tạo một lần: docker network create edge
+name: edge
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: edge-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?điền ACME_EMAIL trong .env}
+      LIFECARE_DOMAIN: ${LIFECARE_DOMAIN:?điền LIFECARE_DOMAIN trong .env}
+      EMS_DOMAIN: ${EMS_DOMAIN:?điền EMS_DOMAIN trong .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # chứa chứng chỉ HTTPS, KHÔNG xoá
+      - caddy_config:/config
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "caddy", "validate", "--config", "/etc/caddy/Caddyfile"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+networks:
+  edge:
+    external: true
+volumes:
+  caddy_data:
+  caddy_config:
