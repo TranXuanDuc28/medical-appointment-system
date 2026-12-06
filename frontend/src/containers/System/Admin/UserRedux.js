@@ -162,7 +162,6 @@ class UserRedux extends Component {
       this.props.editUser({
         id: this.state.userIdEdit,
         email: this.state.email.trim(),
-        password: this.state.password,
         firstName: this.state.firstName.trim(),
         lastName: this.state.lastName.trim(),
         phoneNumber: String(this.state.phoneNumber).trim(),
@@ -211,7 +210,7 @@ class UserRedux extends Component {
     let positionVal = user.roleId === "R2" ? user.positionId || "" : "";
     this.setState({
       email: user.email,
-      password: "HARDCODE",
+      password: "", // khi sửa người dùng không hiển thị/gửi mật khẩu (đổi mật khẩu là chức năng riêng)
       firstName: user.firstName,
       lastName: user.lastName,
       phoneNumber: user.phoneNumber,
