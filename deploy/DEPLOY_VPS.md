@@ -69,8 +69,11 @@ docker compose -f docker-compose.yml -f deploy/docker-compose.vps.yml --env-file
 ```
 
 ## CD (triển khai bằng GitHub Actions)
-**Tự động:** merge PR vào `main` → workflow `CI` (backend, frontend, ai-service) chạy → nếu **thành công**, workflow `Deploy (VPS)` tự chạy và triển khai **đúng commit đã qua CI** (không phải `main` lúc đó). Nếu CI đỏ thì không deploy.
-Cũng chạy được **bấm tay** (Actions > Deploy (VPS) > Run workflow: nhánh/tag/commit, tuỳ chọn `force`) hoặc khi **đẩy tag `v*`**.
+Một workflow duy nhất `.github/workflows/ci-cd.yml` ("CI/CD"): mỗi commit hoặc PR là **một lần chạy, một sơ đồ** `[backend, frontend, ai-service] → deploy (VPS)`.
+- **Pull request:** chạy 3 job kiểm thử; job deploy bị bỏ qua.
+- **Merge vào `main`:** 3 job kiểm thử xanh → job deploy **tự chạy** và triển khai **đúng commit đã qua kiểm thử** (không phải `main` lúc đó). CI đỏ thì không deploy.
+- **Đẩy tag `v*`:** kiểm thử rồi deploy commit của tag.
+- **Bấm tay** (Actions > CI/CD > Run workflow: nhánh/tag/commit, tuỳ chọn `force`): bỏ qua kiểm thử, chỉ deploy. Hoặc `gh workflow run ci-cd.yml -f ref=main`.
 
 Nút điều khiển (không cần sửa mã):
 - **Tắt tự động** (vd trước buổi báo cáo): Settings > Secrets and variables > Actions > **Variables** > đặt `AUTO_DEPLOY` = `false`. Bấm tay vẫn dùng được. Xoá biến hoặc đặt `true` để bật lại.
@@ -81,7 +84,7 @@ Nút điều khiển (không cần sửa mã):
 
 `deploy.sh`: khoá chống chạy song song → **sao lưu DB** → checkout → `up -d --build` → chờ healthy → gọi thử tên miền → dọn image. Lỗi sau khi đổi mã thì quay về commit trước (**migration DB đã chạy không tự hoàn tác**, bản sao lưu ở `~/backups`). Chạy thử không đổi gì: `DRY_RUN=1 deploy/deploy.sh main`. Thay đổi chỉ ở `docs/` không làm build lại gì (không nằm trong ngữ cảnh build) nên deploy rất nhanh.
 
-Hai merge liên tiếp: lần đang chạy chạy xong, chỉ giữ lần chờ mới nhất (bản mới đã chứa bản cũ nên không mất gì).
+Hai merge liên tiếp: lần đang deploy chạy xong, chỉ giữ lần chờ mới nhất (bản mới đã chứa bản cũ nên không mất gì). Chạy lại một lần deploy lỗi: mở lần chạy đó > Re-run failed jobs (kiểm thử xanh không chạy lại).
 
 Secrets cần có ở repo: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`. Xoay khoá: tạo khoá mới, thay dòng trong `~/.ssh/authorized_keys` (mang tiền tố `command="/home/ubuntu/ci/entry.sh",...`), cập nhật secret.
 

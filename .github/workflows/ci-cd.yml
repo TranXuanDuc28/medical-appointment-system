@@ -1,0 +1,159 @@
+# CI + CD trong MỘT workflow: mỗi commit/PR là một lần chạy, một sơ đồ: [backend, frontend, ai-service] -> deploy.
+#   - Pull request:        chạy 3 job kiểm thử; job deploy bị bỏ qua.
+#   - Push vào main:       3 job kiểm thử xanh -> TỰ ĐỘNG deploy đúng commit đó lên VPS.
+#   - Đẩy tag v*:          kiểm thử -> deploy commit của tag.
+#   - Bấm tay (Run workflow): bỏ qua kiểm thử, deploy nhánh/tag/commit tuỳ chọn (có tuỳ chọn force).
+# Tắt tự động mà không sửa mã: Settings > Secrets and variables > Actions > Variables > AUTO_DEPLOY=false (bấm tay vẫn dùng được).
+# Cần người duyệt trước mỗi lần deploy: Settings > Environments > production > Required reviewers.
+# Check bắt buộc nên chọn trong branch protection: backend, frontend, ai-service.
+# Khoá SSH của CI bị ràng buộc ở VPS chỉ chạy deploy/deploy.sh. Xem deploy/DEPLOY_VPS.md mục "CD".
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Nhánh, tag hoặc mã commit cần triển khai"
+        required: true
+        default: main
+      force:
+        description: "Build lại dù không có thay đổi"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # PR: huỷ lần cũ; main/tag: chạy đủ để deploy đúng commit
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    timeout-minutes: 15
+    env:
+      # Giá trị giả: chỉ để ứng dụng qua được bước kiểm tra biến môi trường; test thuần không kết nối DB
+      # (test cần MySQL thật chạy tay trước khi merge:  RUN_DB_TESTS=1 npm test)
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USERNAME: ci
+      DB_PASSWORD: ci
+      DB_DIALECT: mysql
+      DB_DATABASE_NAME: ci
+      JWT_SECRET: ci-secret-ci-secret-ci-secret-0001
+      JWT_REFRESH_SECRET: ci-refresh-ci-refresh-ci-refresh-02
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Cài thư viện
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Biên dịch (Babel)
+        run: npm run build-src
+      - name: Kiểm thử thuần (bỏ qua test cần MySQL)
+        run: npm test
+
+  frontend:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Cài thư viện
+        run: npm ci --legacy-peer-deps
+      - name: Kiểm thử
+        run: npm test -- --watchAll=false
+        env:
+          CI: "true"
+      - name: Build production
+        run: npm run build
+        env:
+          CI: "false" # CRA coi cảnh báo ESLint là lỗi khi CI=true; code cũ còn nhiều cảnh báo
+          REACT_APP_BACKEND_URL: http://localhost:6969
+
+  ai-service:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-service
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+      - name: Cài thư viện
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest httpx
+      - name: Kiểm thử
+        run: python -m pytest
+
+  deploy:
+    name: deploy (VPS)
+    needs: [backend, frontend, ai-service]
+    # Chạy khi: không job kiểm thử nào lỗi/bị huỷ (bị bỏ qua khi bấm tay là hợp lệ) VÀ
+    #   bấm tay | tag v* | push vào main chưa tắt AUTO_DEPLOY. Với PR thì bị bỏ qua.
+    if: >-
+      !cancelled() &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') &&
+      (github.event_name == 'workflow_dispatch' ||
+       startsWith(github.ref, 'refs/tags/v') ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AUTO_DEPLOY != 'false'))
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 40
+    concurrency:
+      group: deploy-vps
+      cancel-in-progress: false # lần đang deploy luôn chạy xong; chỉ giữ lần chờ mới nhất
+    steps:
+      - name: Cấu hình SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Triển khai
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          # Đúng commit vừa qua kiểm thử (không phải "main" lúc này); bấm tay thì theo ô nhập
+          REF: ${{ github.event.inputs.ref || github.sha }}
+          FORCE: ${{ github.event.inputs.force }}
+        run: |
+          arg="$REF"
+          if [ "$FORCE" = "true" ]; then arg="$REF force"; fi
+          echo "Triển khai: $arg"
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 -o ServerAliveCountMax=20 \
+              "$VPS_USER@$VPS_HOST" "$arg"
