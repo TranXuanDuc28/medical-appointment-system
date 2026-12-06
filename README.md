@@ -33,7 +33,6 @@ Nhóm thực hiện: Trần Xuân Đức (backend, CSDL, AI) · Ngô Thị Mỹ 
 | Kiểm thử | 173 test backend (cần MySQL cho phần tích hợp), 39 test frontend, 112 test AI Service (107 chạy + 5 cần dataset Kaggle nên tự bỏ qua nếu thiếu file); E2E API 140, E2E giao diện 82 (chạy ở lần phát hành V3, chưa chạy lại sau các tính năng thêm). CI tự chạy lint + test thuần ở mỗi PR |
 | Chất lượng mã | ESLint (backend), logger có mức độ (`LOG_LEVEL`), GitHub Actions cho backend, frontend, ai-service; `npm audit` phần chạy thật backend: 0 lỗ hổng mức cao/nghiêm trọng |
 | Docker compose chạy cả hệ thống 1 lệnh | Xong (xem [Chạy bằng Docker](#chạy-bằng-docker)) |
-| Cập nhật con trỏ submodule sau khi merge PR của repo con | `bash scripts/bump-submodules.sh` (xem trước) · `--apply` (ghi vào index) |
 | Cài đặt và chạy cho thành viên mới | [docs/HUONG_DAN_CAI_DAT.md](docs/HUONG_DAN_CAI_DAT.md) |
 | Kế hoạch test thủ công từ A đến Z | [docs/KE_HOACH_TEST_THU_CONG.md](docs/KE_HOACH_TEST_THU_CONG.md) |
 | Cần thử trên thiết bị thật | giọng đọc tiếng Việt, quét QR, TV, điện thoại khổ nhỏ |
@@ -83,17 +82,17 @@ Chatbot tư vấn là **module phụ** (có dùng Gemini); các module cốt lõ
 
 ## Cấu trúc thư mục
 
-> `backend`, `frontend`, `chatbot` là **git submodule** (repo riêng); `ai-service` và `docs` nằm trực tiếp trong repo này. Clone: `git clone --recurse-submodules <url>`.
+> Đây là **monorepo**: `backend`, `frontend`, `chatbot`, `ai-service`, `docs` cùng nằm trong một repo (trước 07/12/2026 `backend`/`frontend`/`chatbot` là các repo riêng, lịch sử commit của chúng đã được giữ nguyên ở đây). Clone: `git clone <url>`.
 
 ```text
 medical-appointment-system/
-├── backend/        # Node.js + Express + Sequelize + Socket.io (submodule)
+├── backend/        # Node.js + Express + Sequelize + Socket.io
 │   ├── src/        #   config · controllers · middleware · models · services (queue, ai) · socket · migrations
 │   ├── QUEUE_ENGINE.md      # lõi hàng đợi, API, cân bằng tải
 │   ├── AI_INTEGRATION.md    # cách backend dùng AI Service
 │   └── REMINDERS.md         # nhắc hẹn + API thông báo
-├── frontend/       # React SPA (submodule)
-├── chatbot/        # Flask: PhoBERT + FAISS + Gemini (submodule)
+├── frontend/       # React SPA
+├── chatbot/        # Flask: PhoBERT + FAISS + Gemini
 ├── ai-service/     # FastAPI: dự đoán thời lượng khám, phân loại triệu chứng, báo cáo ML (xem README riêng)
 └── docs/           # tài liệu thiết kế (xem bảng dưới)
 ```
@@ -103,7 +102,7 @@ medical-appointment-system/
 Cần Docker Desktop (hoặc Docker Engine + Compose v2). **Một lệnh** dựng MySQL, Redis, AI Service, API và giao diện:
 
 ```bash
-git clone --recurse-submodules <url-repo> && cd medical-appointment-system
+git clone <url-repo> && cd medical-appointment-system
 docker compose up --build
 ```
 

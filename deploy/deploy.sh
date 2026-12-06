@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Triển khai Life Care TRÊN VPS. Dùng:  deploy/deploy.sh [nhánh|tag] [force]      (DRY_RUN=1: chỉ kiểm tra, không đổi gì)
-# Thứ tự: khoá chống chạy đồng thời -> sao lưu DB -> checkout + submodule -> build/up -> chờ healthy -> kiểm tra tên miền.
+# Thứ tự: khoá chống chạy đồng thời -> sao lưu DB -> checkout -> build/up -> chờ healthy -> kiểm tra tên miền.
 # Lỗi sau khi đã đổi mã: tự quay về commit trước (LƯU Ý: migration DB đã chạy KHÔNG tự hoàn tác; có bản sao lưu ở ~/backups).
 set -Eeuo pipefail
 
@@ -24,7 +24,7 @@ main() {
   TARGET=$(git rev-parse --verify -q "origin/$REF^{commit}" || git rev-parse --verify -q "refs/tags/$REF^{commit}") || die "không tìm thấy '$REF' (nhánh hoặc tag)"
   log "hiện tại ${PREV:0:8} -> mục tiêu ${TARGET:0:8} ($REF)"
 
-  if [ "$TARGET" = "$PREV" ] && [ "$FORCE" != "force" ] && ! git submodule status | grep -q '^[-+U]'; then
+  if [ "$TARGET" = "$PREV" ] && [ "$FORCE" != "force" ]; then
     log "không có thay đổi, bỏ qua (thêm 'force' để build lại)"; exit 0
   fi
   "${COMPOSE[@]}" config -q || die "cấu hình compose hiện tại không hợp lệ"
@@ -36,14 +36,13 @@ main() {
   rollback() {
     local rc=$?; trap - ERR
     log "THẤT BẠI (mã $rc) -> quay về ${PREV:0:8}"
-    git checkout -q --detach "$PREV" && git submodule update -q --init --recursive \
+    git checkout -q --detach "$PREV" \
       && "${COMPOSE[@]}" up -d --build >/dev/null 2>&1 && log "đã quay về bản trước" || log "QUAY VỀ CŨNG LỖI, cần xử lý tay"
     exit "$rc"
   }
   trap rollback ERR
 
   git checkout -q --detach "$TARGET"
-  git submodule update -q --init --recursive
   log "build + khởi động"
   "${COMPOSE[@]}" up -d --build
 

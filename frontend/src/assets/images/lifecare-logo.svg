@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 88" fill="none">
+  <defs>
+    <linearGradient id="lcBadgeGrad" x1="8" y1="8" x2="76" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="55%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <linearGradient id="lcWordGrad" x1="168" y1="20" x2="345" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <filter id="lcSoftShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#0d9488" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- Emblem Container -->
+  <g filter="url(#lcSoftShadow)">
+    <rect x="6" y="8" width="72" height="72" rx="22" fill="url(#lcBadgeGrad)"/>
+    <!-- Subtle inner highlight -->
+    <rect x="8" y="10" width="68" height="68" rx="20" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.5"/>
+    <!-- Heart + Pulse silhouette -->
+    <path d="M42 63.5C41.2 63.5 40.4 63.2 39.8 62.6C29.6 53.5 22 46.8 22 37.8C22 31.3 27 26.5 33.2 26.5C37 26.5 40.2 28.4 42 31.3C43.8 28.4 47 26.5 50.8 26.5C57 26.5 62 31.3 62 37.8C62 46.8 54.4 53.5 44.2 62.6C43.6 63.2 42.8 63.5 42 63.5Z" fill="#ffffff" fill-opacity="0.96"/>
+    <!-- Medical Cross / Pulse inside Heart -->
+    <path d="M29.5 42.5H36.2L39.2 35.8L43.4 48.2L46.6 40.5L48.5 42.5H54.5" stroke="#0d9488" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Brand Wordmark: Life Care -->
+  <text x="94" y="54" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-0.8">
+    <tspan fill="#0f172a">Life</tspan><tspan fill="url(#lcWordGrad)"> Care</tspan>
+  </text>
+
+  <!-- Subtle Medical Tagline -->
+  <text x="96" y="74" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#64748b">
+    MEDICAL &amp; HEALTHCARE
+  </text>
+</svg>

@@ -1,0 +1,129 @@
+import React, { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
+import { CalendarPlus } from "lucide-react";
+import axios from "../../axios";
+import useRealtimeChat from "../../hooks/useRealtimeChat";
+import { setSelectedDoctor } from "../../store/actions/chatActions";
+import HomeHeader from "../HomePage/HomeHeader";
+import LoginModal from "../Auth/LoginModal";
+import ChatNotification from "./ChatNotification";
+import ChatWorkspace from "./shared/ChatWorkspace";
+import { getChatCopy } from "./chatI18n";
+
+export default function PatientChat() {
+  const dispatch = useDispatch();
+  const patient = useSelector((state) => state.patient.patientInfo);
+  const isLoggedInPatient = useSelector(
+    (state) => state.patient.isLoggedInPatient
+  );
+  const selectedDoctorFromRedux = useSelector(
+    (state) => state.chat.selectedDoctor
+  );
+  const language = useSelector((state) => state.app.language);
+  const t = getChatCopy(language);
+
+  const [publicDoctors, setPublicDoctors] = useState([]);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showNotification, setShowNotification] = useState(false);
+
+  // Tải danh sách bác sĩ công khai làm fallback cho khách chưa đăng nhập
+  useEffect(() => {
+    axios
+      .get("/api/get_all_doctor")
+      .then((res) => {
+        if (res && res.errCode === 0 && Array.isArray(res.data)) {
+          setPublicDoctors(
+            res.data.map((d) => ({
+              ...d,
+              roleId: "R2",
+            }))
+          );
+        }
+      })
+      .catch(() => setPublicDoctors([]));
+  }, []);
+
+  const chat = useRealtimeChat({
+    user: isLoggedInPatient ? patient : null,
+    mode: "patient",
+    initialPeer: selectedDoctorFromRedux,
+    fallbackContacts: publicDoctors,
+    onRequireAuth: () => setShowNotification(true),
+    messagesCopy: t,
+  });
+
+  // Đồng bộ lựa chọn bác sĩ vào Redux để giữ nguyên khi chuyển trang
+  const handleSelectPeer = (peer) => {
+    dispatch(setSelectedDoctor(peer));
+    chat.selectPeer(peer);
+  };
+
+  const selectedPeer = chat.selectedPeer;
+
+  return (
+    <div className="cw-patient-root">
+      <HomeHeader isShowBanner={false} />
+
+      <ChatWorkspace
+        chat={{ ...chat, selectPeer: handleSelectPeer }}
+        currentUser={isLoggedInPatient ? patient : null}
+        language={language}
+        t={t}
+        sidebarTitle={t.patientTitle}
+        searchPlaceholder={t.patientSearchPh}
+        contactsTabLabel={t.tabPatientDoctors}
+        emptyConversationsHint={t.noConversationsPatientHint}
+        defaultTab="contacts"
+        welcomeTitle={t.selectPromptPatientTitle}
+        welcomeSub={t.selectPromptPatientSub}
+        statContactsLabel={t.statPatientContacts}
+        quickReplies={t.patientQuickReplies}
+        showOfflineNotice={true}
+        isGuest={!isLoggedInPatient}
+        onLoginClick={() => setShowLoginModal(true)}
+        heightClass="is-patient-page"
+        fileInputId="pc-file-input"
+        headerAction={
+          selectedPeer ? (
+            <Link
+              to={`/detail-doctor/${selectedPeer.id}`}
+              className="cw-header-chip is-blue"
+            >
+              <CalendarPlus size={14} />
+              <span>{t.btnBookDoctor}</span>
+            </Link>
+          ) : null
+        }
+        partnerAction={
+          selectedPeer ? (
+            <Link
+              to={`/detail-doctor/${selectedPeer.id}`}
+              className="cw-action-btn is-primary"
+            >
+              <CalendarPlus size={15} />
+              <span>{t.btnBookDoctor}</span>
+            </Link>
+          ) : null
+        }
+      />
+
+      {showLoginModal && (
+        <LoginModal
+          onClose={() => setShowLoginModal(false)}
+          onLoginSuccess={() => setShowLoginModal(false)}
+        />
+      )}
+
+      {showNotification && (
+        <ChatNotification
+          onLoginClick={() => {
+            setShowNotification(false);
+            setShowLoginModal(true);
+          }}
+          onClose={() => setShowNotification(false)}
+        />
+      )}
+    </div>
+  );
+}

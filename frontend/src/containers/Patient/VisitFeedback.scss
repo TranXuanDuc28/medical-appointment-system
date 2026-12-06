@@ -1,0 +1,16 @@
+.vf-section {
+  margin-top: 20px;
+  h4 { font-size: 16px; margin-bottom: 4px; }
+  .vf-sub { font-size: 13px; color: #64748b; margin-bottom: 10px; }
+  .vf-card { border: 1px solid #bfdbfe; background: #f8fbff; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .vf-head { font-size: 14px; margin-bottom: 8px; color: #334155; }
+  .vf-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;
+    > span { width: 120px; font-size: 13px; color: #475569; i { color: #dc2626; font-style: normal; } } }
+  .vf-stars { display: flex; align-items: center; gap: 2px;
+    button { background: none; border: 0; font-size: 28px; line-height: 1; padding: 0 2px; color: #cbd5e1; cursor: pointer;
+      &.on { color: #f59e0b; } &:hover:not(:disabled) { color: #fbbf24; } &:focus-visible { outline: 2px solid #2563eb; border-radius: 4px; } &:disabled { cursor: default; } }
+    .vf-label { margin-left: 8px; font-size: 12px; color: #64748b; min-width: 70px; } }
+  textarea { margin-top: 6px; }
+  .vf-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; small { color: #94a3b8; } }
+  .vf-submit { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 9px 18px; font-weight: 600; cursor: pointer; &:disabled { opacity: 0.5; cursor: not-allowed; } }
+}
