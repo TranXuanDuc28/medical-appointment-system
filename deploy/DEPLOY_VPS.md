@@ -68,6 +68,15 @@ cd ~/medical-appointment-system && git pull --recurse-submodules
 docker compose -f docker-compose.yml -f deploy/docker-compose.vps.yml --env-file deploy/.env.vps up -d --build
 ```
 
+## CD (triển khai bằng GitHub Actions)
+Workflow `.github/workflows/deploy.yml` chỉ chạy khi **bấm tay** (Actions > Deploy (VPS) > Run workflow, chọn nhánh/tag) hoặc **đẩy tag `v*`**. Nó SSH vào VPS bằng khoá riêng của CI; khoá này bị ràng buộc (`command=`, `no-pty`, không forward) nên chỉ chạy được `~/ci/entry.sh` → `deploy/deploy.sh`.
+
+`deploy.sh`: khoá chống chạy song song → **sao lưu DB** → checkout + submodule → `up -d --build` → chờ healthy → gọi thử tên miền → dọn image. Lỗi sau khi đổi mã thì quay về commit trước (**migration DB đã chạy không tự hoàn tác**, bản sao lưu ở `~/backups`). Chạy thử không đổi gì: `DRY_RUN=1 deploy/deploy.sh main`.
+
+Phát hành một phiên bản: bump con trỏ submodule bằng PR → merge → bấm Run workflow (hoặc `git tag v1.0.0 && git push origin v1.0.0`).
+
+Secrets cần có ở repo: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`. Xoay khoá: tạo khoá mới, thay dòng trong `~/.ssh/authorized_keys` (mang tiền tố `command="/home/ubuntu/ci/entry.sh",...`), cập nhật secret.
+
 ## Ghi chú thực tế đã gặp
 - **MySQL + mysql2 ≥ 3.2x**: API báo "MySQL không sẵn sàng" dù DB healthy do lỗi `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. Đã xử lý bằng biến `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` (có trong `docker-compose.yml`; cần backend có commit tương ứng).
 - **Cloudflare ở chế độ Full**: Cloudflare kết nối về VPS bằng HTTPS (cổng 443), nên cần Caddy mở 443; trước khi có Caddy sẽ thấy lỗi 521.
