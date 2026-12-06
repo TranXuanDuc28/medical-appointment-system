@@ -27,7 +27,7 @@ cp deploy/.env.vps.example deploy/.env.vps && chmod 600 deploy/.env.vps && nano 
 ```bash
 docker network create edge
 mkdir -p ~/infra/edge && cp deploy/edge/{docker-compose.yml,Caddyfile,.env.example} ~/infra/edge/
-cd ~/infra/edge && cp .env.example .env && nano .env
+cd ~/infra/edge && cp .env.example .env && nano .env   # chỉ 2 tên miền (email Let's Encrypt là tuỳ chọn, xem Caddyfile)
 ```
 
 ## 3. Bật Life Care (không publish cổng)
@@ -67,6 +67,12 @@ docker compose -p clinic-queue exec mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT
 cd ~/medical-appointment-system && git pull --recurse-submodules
 docker compose -f docker-compose.yml -f deploy/docker-compose.vps.yml --env-file deploy/.env.vps up -d --build
 ```
+
+## Ghi chú thực tế đã gặp
+- **MySQL + mysql2 ≥ 3.2x**: API báo "MySQL không sẵn sàng" dù DB healthy do lỗi `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. Đã xử lý bằng biến `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` (có trong `docker-compose.yml`; cần backend có commit tương ứng).
+- **Cloudflare ở chế độ Full**: Cloudflare kết nối về VPS bằng HTTPS (cổng 443), nên cần Caddy mở 443; trước khi có Caddy sẽ thấy lỗi 521.
+- Lần xin chứng chỉ đầu qua Cloudflare có thể báo lỗi `tls-alpn-01`; Caddy tự thử lại bằng HTTP-01 và thành công.
+- Sao lưu file compose của đồ án kia trước khi sửa: `docker-compose.prod.yml.bak-before-edge`.
 
 ## Cloudflare (nếu có)
 Nếu tên miền đang bật proxy cam của Cloudflare với chế độ SSL **Flexible**, đừng để Caddy ép HTTPS (sẽ lặp redirect): hoặc đổi sang **Full (strict)**, hoặc đặt khối tương ứng trong Caddyfile thành `http://ten-mien`.
