@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Triển khai Life Care TRÊN VPS. Dùng:  deploy/deploy.sh [nhánh|tag|commit] [force]      (DRY_RUN=1: chỉ kiểm tra, không đổi gì)
 # Thứ tự: khoá chống chạy đồng thời -> sao lưu DB -> checkout -> build/up -> chờ healthy -> kiểm tra tên miền.
+# Nếu so với bản đang chạy KHÔNG có file nào đổi trong backend/ frontend/ ai-service/ docker-compose.yml deploy/docker-compose.vps.yml
+# (vd chỉ sửa tài liệu, workflow, script) thì chỉ cập nhật mã: KHÔNG sao lưu, KHÔNG build/khởi động lại, chỉ kiểm tra lại hệ thống.
+# Đổi deploy/.env.vps (không nằm trong git) thì phải chạy với 'force' để áp dụng.
 # Lỗi sau khi đã đổi mã: tự quay về commit trước (LƯU Ý: migration DB đã chạy KHÔNG tự hoàn tác; có bản sao lưu ở ~/backups).
 set -Eeuo pipefail
 
@@ -29,24 +32,18 @@ main() {
     log "không có thay đổi, bỏ qua (thêm 'force' để build lại)"; exit 0
   fi
   "${COMPOSE[@]}" config -q || die "cấu hình compose hiện tại không hợp lệ"
-  if [ "${DRY_RUN:-}" = "1" ]; then log "DRY_RUN: kiểm tra xong, không đổi gì"; exit 0; fi
+  # Có cần build/khởi động lại không? Mặc định CÓ; chỉ bỏ khi chắc chắn không có file ứng dụng/compose nào đổi.
+  local RESTART=1 CHANGED=""
+  if [ "$FORCE" != "force" ]; then
+    CHANGED=$(git diff --name-only "$PREV" "$TARGET" -- backend frontend ai-service docker-compose.yml deploy/docker-compose.vps.yml 2>/dev/null) && [ -z "$CHANGED" ] && RESTART=0
+  fi
+  if [ "${DRY_RUN:-}" = "1" ]; then
+    log "DRY_RUN: kiểm tra xong, không đổi gì (sẽ $([ "$RESTART" = 1 ] && echo 'build + khởi động lại' || echo 'chỉ cập nhật mã, không khởi động lại'))"
+    exit 0
+  fi
 
-  log "sao lưu trước khi triển khai"
-  "$HOME/backups/backup.sh" || die "sao lưu thất bại, huỷ triển khai (chưa đổi gì)"
-
-  rollback() {
-    local rc=$?; trap - ERR
-    log "THẤT BẠI (mã $rc) -> quay về ${PREV:0:8}"
-    git checkout -q --detach "$PREV" \
-      && "${COMPOSE[@]}" up -d --build >/dev/null 2>&1 && log "đã quay về bản trước" || log "QUAY VỀ CŨNG LỖI, cần xử lý tay"
-    exit "$rc"
-  }
-  trap rollback ERR
-
-  git checkout -q --detach "$TARGET"
-  log "build + khởi động"
-  "${COMPOSE[@]}" up -d --build
-
+  # Chờ các dịch vụ healthy rồi gọi thử qua tên miền (lỗi => thoát; nhánh build có trap ERR sẽ quay về bản trước)
+  verify() {
   log "chờ các dịch vụ healthy (tối đa 300s)"
   local svc id st i
   for svc in mysql redis ai api web; do
@@ -67,6 +64,34 @@ main() {
       && break
     [ "$i" -lt 6 ] && sleep 10 || { log "tên miền không phản hồi đúng"; false; }
   done
+  }
+
+  if [ "$RESTART" = 0 ]; then
+    log "không có thay đổi ở backend/frontend/ai-service/compose: chỉ cập nhật mã, KHÔNG sao lưu, KHÔNG khởi động lại"
+    git checkout -q --detach "$TARGET"
+    verify
+    log "XONG (chỉ cập nhật mã): ${TARGET:0:8} ($REF)"
+    exit 0
+  fi
+  log "có thay đổi ở: $(echo "$CHANGED" | cut -d/ -f1 | sort -u | tr "\n" ' ')"
+
+  log "sao lưu trước khi triển khai"
+  "$HOME/backups/backup.sh" || die "sao lưu thất bại, huỷ triển khai (chưa đổi gì)"
+
+  rollback() {
+    local rc=$?; trap - ERR
+    log "THẤT BẠI (mã $rc) -> quay về ${PREV:0:8}"
+    git checkout -q --detach "$PREV" \
+      && "${COMPOSE[@]}" up -d --build >/dev/null 2>&1 && log "đã quay về bản trước" || log "QUAY VỀ CŨNG LỖI, cần xử lý tay"
+    exit "$rc"
+  }
+  trap rollback ERR
+
+  git checkout -q --detach "$TARGET"
+  log "build + khởi động"
+  "${COMPOSE[@]}" up -d --build
+
+  verify
 
   trap - ERR
   docker image prune -f >/dev/null 2>&1 || true
