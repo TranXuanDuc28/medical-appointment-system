@@ -77,6 +77,8 @@ Nút điều khiển (không cần sửa mã):
 - **Cần người duyệt trước mỗi lần deploy**: Settings > Environments > `production` > Required reviewers.
 - **Chặn merge khi CI đỏ**: Settings > Branches > thêm rule cho `main` > Require status checks > chọn `backend`, `frontend`, `ai-service`. (CI chạy mọi job cho mọi PR nên check luôn có mặt.)
 
+**`deploy.sh` tự cập nhật:** script vào của CI (`deploy/ci-entry.sh`, cài tại `~/ci/entry.sh` trên VPS, nằm ngoài repo) luôn lấy `deploy/deploy.sh` từ **chính commit sắp deploy** rồi chạy bản đó, nên sửa `deploy.sh` có hiệu lực ngay ở lần deploy tạo ra nó, không cần pull tay. Bản lỗi cú pháp bị chặn trước khi đổi gì. Riêng **sửa `ci-entry.sh`** thì phải cài lại tay: `cd ~/medical-appointment-system && cp deploy/ci-entry.sh ~/ci/entry.sh && chmod 700 ~/ci/entry.sh`.
+
 `deploy.sh`: khoá chống chạy song song → **sao lưu DB** → checkout → `up -d --build` → chờ healthy → gọi thử tên miền → dọn image. Lỗi sau khi đổi mã thì quay về commit trước (**migration DB đã chạy không tự hoàn tác**, bản sao lưu ở `~/backups`). Chạy thử không đổi gì: `DRY_RUN=1 deploy/deploy.sh main`. Thay đổi chỉ ở `docs/` không làm build lại gì (không nằm trong ngữ cảnh build) nên deploy rất nhanh.
 
 Hai merge liên tiếp: lần đang chạy chạy xong, chỉ giữ lần chờ mới nhất (bản mới đã chứa bản cũ nên không mất gì).
