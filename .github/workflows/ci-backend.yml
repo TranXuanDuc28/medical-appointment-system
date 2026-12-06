@@ -1,15 +1,20 @@
-# CI backend: lint + test thuần (không cần MySQL) mỗi khi có PR/push vào main.
+# CI backend: lint + test thuần (không cần MySQL) mỗi khi có PR/push vào main (chỉ khi đổi trong backend/).
 # Test trên MySQL thật (RUN_DB_TESTS=1: hàng đợi, đồng thời, phân quyền...) chạy tay trước khi merge:  RUN_DB_TESTS=1 npm test
 name: CI (backend)
 
 on:
   push:
     branches: [main]
+    paths: ["backend/**", ".github/workflows/ci-backend.yml"]
   pull_request:
+    paths: ["backend/**", ".github/workflows/ci-backend.yml"]
 
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     timeout-minutes: 15
     env:
       # Giá trị giả: chỉ để ứng dụng qua được bước kiểm tra biến môi trường; test thuần không kết nối DB
@@ -28,6 +33,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: backend/package-lock.json
       - name: Cài thư viện
         run: npm ci
       - name: Lint

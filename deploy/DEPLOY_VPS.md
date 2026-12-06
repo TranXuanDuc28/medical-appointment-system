@@ -18,7 +18,7 @@ Life Care dùng **một tên miền**, web và API cùng origin: không CORS, co
 
 ## 1. Mã nguồn và cấu hình bí mật
 ```bash
-cd ~ && git clone --recurse-submodules <url-repo-cha> medical-appointment-system
+cd ~ && git clone https://github.com/TranXuanDuc28/medical-appointment-system.git medical-appointment-system
 cd medical-appointment-system
 cp deploy/.env.vps.example deploy/.env.vps && chmod 600 deploy/.env.vps && nano deploy/.env.vps
 ```
@@ -64,16 +64,16 @@ docker compose -p clinic-queue exec mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT
 
 ## 6. Cập nhật
 ```bash
-cd ~/medical-appointment-system && git pull --recurse-submodules
+cd ~/medical-appointment-system && git pull
 docker compose -f docker-compose.yml -f deploy/docker-compose.vps.yml --env-file deploy/.env.vps up -d --build
 ```
 
 ## CD (triển khai bằng GitHub Actions)
 Workflow `.github/workflows/deploy.yml` chỉ chạy khi **bấm tay** (Actions > Deploy (VPS) > Run workflow, chọn nhánh/tag) hoặc **đẩy tag `v*`**. Nó SSH vào VPS bằng khoá riêng của CI; khoá này bị ràng buộc (`command=`, `no-pty`, không forward) nên chỉ chạy được `~/ci/entry.sh` → `deploy/deploy.sh`.
 
-`deploy.sh`: khoá chống chạy song song → **sao lưu DB** → checkout + submodule → `up -d --build` → chờ healthy → gọi thử tên miền → dọn image. Lỗi sau khi đổi mã thì quay về commit trước (**migration DB đã chạy không tự hoàn tác**, bản sao lưu ở `~/backups`). Chạy thử không đổi gì: `DRY_RUN=1 deploy/deploy.sh main`.
+`deploy.sh`: khoá chống chạy song song → **sao lưu DB** → checkout → `up -d --build` → chờ healthy → gọi thử tên miền → dọn image. Lỗi sau khi đổi mã thì quay về commit trước (**migration DB đã chạy không tự hoàn tác**, bản sao lưu ở `~/backups`). Chạy thử không đổi gì: `DRY_RUN=1 deploy/deploy.sh main`.
 
-Phát hành một phiên bản: bump con trỏ submodule bằng PR → merge → bấm Run workflow (hoặc `git tag v1.0.0 && git push origin v1.0.0`).
+Phát hành một phiên bản: merge PR vào `main` (CI phải xanh) → bấm Run workflow (hoặc `git tag v1.0.0 && git push origin v1.0.0`).
 
 Secrets cần có ở repo: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`. Xoay khoá: tạo khoá mới, thay dòng trong `~/.ssh/authorized_keys` (mang tiền tố `command="/home/ubuntu/ci/entry.sh",...`), cập nhật secret.
 

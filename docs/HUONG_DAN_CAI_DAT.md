@@ -13,12 +13,10 @@
 
 ## 1. Lấy code
 ```
-git clone --recurse-submodules https://github.com/TranXuanDuc28/medical-appointment-system.git
+git clone https://github.com/TranXuanDuc28/medical-appointment-system.git
 cd medical-appointment-system
 ```
-`backend` và `frontend` là **submodule** (repo riêng). Nếu quên `--recurse-submodules`: `git submodule update --init`.
-Repo cha đã trỏ sẵn tới bản `main` mới nhất của hai repo con (V3), nên clone xong là đúng bản, không cần kéo thêm. Hai repo con: `medical-appointment-system-NodeJs` (backend) và `medical-appointment-system-ReactJs` (frontend).
-Sau này nếu **repo con có commit mới** mà repo cha chưa cập nhật con trỏ: `git submodule update --remote backend frontend` (hoặc vào từng thư mục `git checkout main && git pull`).
+Repo là **monorepo**: `backend`, `frontend`, `chatbot`, `ai-service`, `docs` nằm chung một repo, clone xong là đủ, không cần lệnh thêm. (Trước 07/12/2026 backend/frontend/chatbot là các repo riêng `medical-appointment-system-NodeJs`, `medical-appointment-system-ReactJs`, `ChatBoxAI`; lịch sử commit đã được giữ nguyên trong repo này.)
 
 ## 2. Chọn cách chạy
 
@@ -161,9 +159,9 @@ Các script đều dùng CSDL đang trỏ ở `backend/.env` và in tên CSDL kh
 - Test giao diện tự động: `cd frontend && npm run e2e` (cần stack đang chạy và Chromium).
 
 ## 6. Quy trình làm việc với git (đã thống nhất; cập nhật 02/12)
-1. Mỗi chức năng một nhánh: `git checkout -b feat/<tên>` **trong repo con** (`backend` hoặc `frontend`), từ `main` mới nhất (`git pull` trước).
-2. Làm xong → push nhánh → mở **Pull Request vào `main` của repo con**. Người còn lại xem rồi merge.
-3. Repo cha `medical-appointment-system` chứa `docker-compose.yml`, `ai-service`, `docs` và **con trỏ submodule**. Thay đổi ở các phần đó cũng làm nhánh + PR vào `main` của repo cha. Sau khi repo con có thay đổi quan trọng đã merge, cập nhật con trỏ bằng một PR ở repo cha (nhắc Đức).
+1. Mỗi chức năng một nhánh: `git checkout -b feat/<tên>` từ `main` mới nhất (`git pull` trước).
+2. Làm xong → push nhánh → mở **Pull Request vào `main`**; CI chạy theo thư mục đã đổi (`ci-backend`, `ci-frontend`, `ci` cho ai-service). Người còn lại xem rồi merge.
+3. Một tính năng chạm cả backend lẫn frontend chỉ cần **một PR**. Triển khai lên VPS: xem `deploy/DEPLOY_VPS.md` (workflow Deploy chạy tay hoặc theo tag).
 4. Không commit file `.env`, mật khẩu, khoá.
 
 ## 7. Tài liệu nên đọc (theo thứ tự)
