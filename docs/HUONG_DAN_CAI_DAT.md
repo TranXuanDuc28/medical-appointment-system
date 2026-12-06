@@ -161,7 +161,7 @@ Các script đều dùng CSDL đang trỏ ở `backend/.env` và in tên CSDL kh
 ## 6. Quy trình làm việc với git (đã thống nhất; cập nhật 02/12)
 1. Mỗi chức năng một nhánh: `git checkout -b feat/<tên>` từ `main` mới nhất (`git pull` trước).
 2. Làm xong → push nhánh → mở **Pull Request vào `main`**; CI chạy 3 job (`backend`, `frontend`, `ai-service`). Người còn lại xem rồi merge; **merge vào `main` là tự deploy lên VPS** nếu CI xanh (xem `deploy/DEPLOY_VPS.md`).
-3. Một tính năng chạm cả backend lẫn frontend chỉ cần **một PR**. Triển khai lên VPS: xem `deploy/DEPLOY_VPS.md` (workflow Deploy chạy tay hoặc theo tag).
+3. Một tính năng chạm cả backend lẫn frontend chỉ cần **một PR**. Triển khai lên VPS: xem `deploy/DEPLOY_VPS.md` (workflow CI/CD: merge vào `main` là tự deploy, hoặc bấm tay/theo tag).
 4. Không commit file `.env`, mật khẩu, khoá.
 
 ## 7. Tài liệu nên đọc (theo thứ tự)
