@@ -58,6 +58,7 @@ services:
       DB_HOST: mysql
       DB_PORT: "3306"
       DB_DIALECT: mysql
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true" # DB nằm trong mạng riêng của Compose; mysql2 mới cần cờ này cho caching_sha2_password
       DB_USERNAME: ${DB_USER:-clinic}
       DB_PASSWORD: ${DB_PASSWORD:-demo_clinic_pw}
       DB_DATABASE_NAME: ${DB_NAME:-clinic_queue}
