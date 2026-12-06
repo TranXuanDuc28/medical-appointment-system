@@ -34,7 +34,7 @@ class HomeFooter extends Component {
               </div>
               <p className="footer-desc">
                 {isVi
-                  ? "Life Care — Nền tảng chăm sóc sức khỏe toàn diện, kết nối bệnh nhân với đội ngũ bác sĩ chuyên khoa uy tín, dịch vụ khám tại viện và chăm sóc tận nhà chuẩn quốc tế."
+                  ? "Life Care — Nền tảng chăm sóc sức khỏe toàn diện, kết nối bệnh nhân với đội ngũ bác sĩ chuyên khoa uy tín và dịch vụ khám tại viện chuẩn quốc tế."
                   : "Life Care — Comprehensive healthcare platform connecting patients with trusted specialists and hospital care."}
               </p>
               <div className="footer-contact-list">
