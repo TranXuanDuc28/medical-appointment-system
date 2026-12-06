@@ -115,7 +115,7 @@ const Footer = ({ handleSendMsg }) => {
           />
           <div className="input-group-append">
             <button type="submit" className="btn btn-outline-primary ml-3 mr-3">
-            <i class="fas fa-paper-plane"></i>
+            <i className="fas fa-paper-plane"></i>
             </button>
           </div>
         </div>

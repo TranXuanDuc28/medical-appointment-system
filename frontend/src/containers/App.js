@@ -1,18 +1,25 @@
 import React, { Component, Fragment } from "react";
 import { connect, useDispatch } from "react-redux";
-import { Redirect, Route, Switch } from "react-router-dom";
+import { Redirect, Route, Switch, useLocation } from "react-router-dom";
 import { ConnectedRouter as Router } from "connected-react-router";
 import { history } from "../redux";
 import { ToastContainer, toast } from "react-toastify";
 import { requestForToken, onMessageListener } from "../firebase";
 import { saveFCMTokenService } from "../services/userServices";
+import axios from "../axios";
 
 import {
   userIsAuthenticated,
   userIsNotAuthenticated,
 } from "../hoc/authentication";
 
+import actionTypes from "../store/actions/actionTypes";
 import { path } from "../utils";
+import {
+  canAccessRoles,
+  getHomePathByRole,
+  ROUTE_ROLES,
+} from "../utils/roleAccess";
 
 import Home from "../routes/Home";
 import HomePage from "../containers/HomePage/HomePage";
@@ -33,6 +40,7 @@ import MedicalFacilityPage from "./Patient/Clinic/MedicalFacilityPage";
 import DoctorPage from "./Patient/Doctor/DoctorPage";
 import HandBookPage from "./Patient/Handbook/HandBookPage";
 import AtHomeCarePage from "./Patient/AtHome/AtHomeCarePage";
+import SupportPage from "./Patient/Support/SupportPage";
 import { useSelector } from "react-redux";
 import { getSocket } from "../socket";
 import { setOnlineDoctors } from "../store/actions/onlineDoctorsActions";
@@ -172,8 +180,56 @@ function useSocketPaymentNotification() {
   }, [patient]);
 }
 
+// Chỉ hiển thị trợ lý AI trên khu vực bệnh nhân/công khai; ẩn ở các màn hình nhân viên, TV sảnh và trang chat trực tiếp với bác sĩ
+const STAFF_OR_AUTH_PATH = /^\/(reception|tv|doctor|triage|coordinator|system|login|chat-patient)(\/|$)/i;
+function PatientOnlyAIAssistant() {
+  const { pathname } = useLocation();
+  if (STAFF_OR_AUTH_PATH.test(pathname || "")) return null;
+  return <AIAssistant />;
+}
+
+function TvGuarded(props) {
+  const userInfo = useSelector((s) => s.user.userInfo);
+  if (!canAccessRoles(userInfo, ROUTE_ROLES.TV_DISPLAY)) {
+    return <Redirect to={getHomePathByRole(userInfo && userInfo.roleId)} />;
+  }
+  return <TvDisplay {...props} />;
+}
+const GuardedTvDisplay = userIsAuthenticated(TvGuarded);
+
+// Kiểm tra phiên thực tế với server khi Redux vẫn lưu trạng thái đăng nhập (tránh lệch cookie / kẹt sau khi xoá cookie)
+function useVerifySession() {
+  const dispatch = useDispatch();
+  const isLoggedIn = useSelector((state) => state.user.isLoggedIn);
+  const userInfo = useSelector((state) => state.user.userInfo);
+  const isLoggedInPatient = useSelector((state) => state.patient.isLoggedInPatient);
+  const patientInfo = useSelector((state) => state.patient.patientInfo);
+
+  React.useEffect(() => {
+    if (!isLoggedIn && !isLoggedInPatient) return;
+    axios
+      .get("/api/rbac/me")
+      .then((res) => {
+        const authedId = res && res.user ? Number(res.user.id) : null;
+        if (!authedId) return;
+        if (isLoggedIn && userInfo?.id && Number(userInfo.id) !== authedId) {
+          dispatch({ type: actionTypes.PROCESS_LOGOUT });
+        }
+        if (
+          isLoggedInPatient &&
+          patientInfo?.id &&
+          Number(patientInfo.id) !== authedId
+        ) {
+          dispatch({ type: actionTypes.PATIENT_LOGOUT });
+        }
+      })
+      .catch(() => {});
+  }, [isLoggedIn, userInfo?.id, isLoggedInPatient, patientInfo?.id, dispatch]);
+}
+
 // Bọc App class bằng function component để dùng hook
 function AppWithSocket(props) {
+  useVerifySession();
   useRegisterPatientSocket();
   useListenOnlineDoctors();
   useGlobalChatSocket(); // chỉ mount 1 lần duy nhất
@@ -236,7 +292,7 @@ class App extends Component {
                   />
                   <Route
                     path="/tv/:roomId?"
-                    component={userIsAuthenticated(TvDisplay)}
+                    component={GuardedTvDisplay}
                   />
                   <Route path={path.HOMEPAGE} component={HomePage} />
                   <Route path={path.SPECIALTY_PAGE} component={SpecialtyPage} />
@@ -270,12 +326,13 @@ class App extends Component {
                   <Route path="/lich-hen" component={AppointmentHistory} />
                   <Route path="/ve-kham" component={MyQueue} />
                   <Route path={path.AT_HOME_PAGE} component={AtHomeCarePage} />
+                  <Route path={path.SUPPORT_PAGE} component={SupportPage} />
 
                   <Route path="/health-test" component={AppQuestion} />
                 </Switch>
               </CustomScrollbars>
             </div>
-            <AIAssistant />
+            <PatientOnlyAIAssistant />
 
             {/* <ToastContainer
                             className="toast-container" toastClassName="toast-item" bodyClassName="toast-item-body"

@@ -22,8 +22,10 @@ const get = (url, params) => call(() => axios.get(url, { params }));
 
 export const queueApi = {
   roomDisplay: (roomId) => get(`/api/queue/rooms/${roomId}/display`),
+  ttsBlob: (text) => axios.get("/api/queue/tts", { params: { text }, responseType: "blob" }),
   listRooms: () => get("/api/queue/rooms"),
   doctorBoard: (date) => get("/api/queue/doctor/board", date ? { date } : undefined),
+  medicines: () => get("/api/get-medicines"),
   callNext: () => post("/api/queue/doctor/call-next"),
   call: (id) => post(`/api/queue/tickets/${id}/call`),
   start: (id) => post(`/api/queue/tickets/${id}/start`),
@@ -38,11 +40,20 @@ export const queueApi = {
   myTickets: () => get("/api/queue/my-tickets"),
   /** `target`: số (bookingId) hoặc { bookingId } / { code } (mã vé 8 ký tự). */
   checkIn: (target) => post("/api/queue/check-in", typeof target === "object" ? target : { bookingId: target }),
+  todayBookings: (params) => get("/api/queue/today-bookings", params),
+  todayTickets: (params) => get("/api/queue/today-tickets", params),
+  cancelBooking: (bookingId) => post("/api/cancel-appointment", { bookingId }),
+  /** Dời lịch hẹn sang khung giờ khác của cùng bác sĩ. date = mili-giây 00:00 của ngày mới. */
+  rescheduleBooking: ({ bookingId, date, timeType }) => post("/api/reschedule-appointment", { bookingId, date, timeType }),
   walkIn: (payload) => post("/api/queue/walk-in", payload),
   suggestWalkIn: (params) => get("/api/queue/walk-in/suggest", params),
   searchPatients: (q) => get("/api/queue/patients/search", { q }),
   heatmap: (params) => get("/api/queue/heatmap", params),
   stats: (params) => get("/api/queue/stats", params),
+  etaAccuracy: (params) => get("/api/queue/eta-accuracy", params),
+  feedbackPending: () => get("/api/feedback/pending"),
+  submitFeedback: (body) => post("/api/feedback", body),
+  feedbackSummary: (params) => get("/api/feedback/summary", params),
   transfer: (id, body) => post(`/api/queue/tickets/${id}/transfer`, body),
 };
 

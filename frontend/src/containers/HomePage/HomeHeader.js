@@ -3,11 +3,12 @@ import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
 import "./HomeHeader.scss";
 import { FormattedMessage } from "react-intl";
-import { toast } from "react-toastify";
 import { LANGUAGE } from "../../utils";
 import { changeLanguage } from "../../store/actions/appActions";
 import LoginModal from "../../containers/Auth/LoginModal";
 import * as actions from "../../store/actions";
+import { postLogout } from "../../services/userServices";
+import { disconnectSocket } from "../../socket";
 import lifeCareLogo from "../../assets/images/lifecare-logo.svg";
 import heroBanner1 from "../../assets/images/banner/lifecare-hero-1.jpg";
 import heroBanner2 from "../../assets/images/banner/lifecare-hero-2.jpg";
@@ -131,7 +132,7 @@ class HomeHeader extends Component {
   };
 
   handleSupportClick = () => {
-    toast.info("Tổng đài hỗ trợ Life Care 24/7: 1900-2805 • Email: support@lifecare.vn");
+    this.handleQuickNavigate("/support");
   };
 
   handleAvatarClick = () => {
@@ -143,7 +144,13 @@ class HomeHeader extends Component {
     }
   };
 
-  handleLogout = () => {
+  handleLogout = async () => {
+    try {
+      await postLogout();
+    } catch (e) {
+      // vẫn tiếp tục dọn phiên phía client
+    }
+    disconnectSocket();
     if (this.props.patientLogout) this.props.patientLogout();
     this.setState({ showLogoutMenu: false });
     this.props.history.push("/home");
@@ -225,7 +232,16 @@ class HomeHeader extends Component {
       currentPath === "/specialty" ||
       currentPath === "/general-exam";
     const isHealthyLiving = currentPath.startsWith("/handbook");
-    const isAll = !isAtHome && !isAtHospital && !isHealthyLiving;
+    const isSupport = currentPath === "/support";
+    const isSchedule = currentPath === "/lich-hen";
+    const isChat = currentPath === "/chat-patient";
+    const isAll =
+      !isAtHome &&
+      !isAtHospital &&
+      !isHealthyLiving &&
+      !isSupport &&
+      !isSchedule &&
+      !isChat;
 
     return (
       <React.Fragment>
@@ -333,7 +349,9 @@ class HomeHeader extends Component {
               {/* Right: Actions, Language & Account */}
               <div className="right-content">
                 <div
-                  className="nav-action-item schedule"
+                  className={`nav-action-item schedule ${
+                    isSchedule ? "is-active" : ""
+                  }`}
                   onClick={this.handleLichHenClick}
                 >
                   <i className="fa fa-calendar" aria-hidden="true"></i>
@@ -343,7 +361,9 @@ class HomeHeader extends Component {
                 </div>
 
                 <div
-                  className="nav-action-item chat"
+                  className={`nav-action-item chat ${
+                    isChat ? "is-active" : ""
+                  }`}
                   onClick={() => this.handleQuickNavigate("/chat-patient")}
                 >
                   <i className="fa fa-comments" aria-hidden="true"></i>
@@ -353,7 +373,9 @@ class HomeHeader extends Component {
                 </div>
 
                 <div
-                  className="nav-action-item support"
+                  className={`nav-action-item support ${
+                    isSupport ? "is-active" : ""
+                  }`}
                   onClick={this.handleSupportClick}
                 >
                   <i className="fa fa-question-circle" aria-hidden="true"></i>

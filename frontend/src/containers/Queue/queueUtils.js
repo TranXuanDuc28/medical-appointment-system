@@ -32,6 +32,14 @@ export const REASON_LABEL = {
 };
 export const SOURCE_LABEL = { APPOINTMENT: "Đã đặt lịch", BOOKED: "Đã đặt lịch", ONLINE: "Đã đặt lịch", BOOKING: "Đã đặt lịch", WALK_IN: "Vãng lai" };
 export const ETA_BASIS_LABEL = { ml: "AI dự đoán", history: "Theo lịch sử bác sĩ", default: "Ước lượng mặc định" };
+export const STATUS_LABEL = {
+  WAITING: "Đang chờ",
+  CALLED: "Đang gọi",
+  IN_PROGRESS: "Đang khám",
+  COMPLETED: "Đã khám xong",
+  NO_SHOW: "Vắng mặt",
+  CANCELLED: "Đã huỷ",
+};
 
 export const pad2 = (n) => String(n).padStart(2, "0");
 

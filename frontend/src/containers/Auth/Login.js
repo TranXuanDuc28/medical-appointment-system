@@ -5,6 +5,7 @@ import { push } from "connected-react-router";
 import * as actions from "../../store/actions";
 import "./Login.scss";
 import { handleLoginApi } from "../../services/userServices";
+import { reconnectSocket } from "../../socket";
 class Login extends Component {
   constructor(props) {
     super(props);
@@ -38,7 +39,7 @@ class Login extends Component {
       }
       if (data && data.errCode === 0) {
         this.props.userLoginSuccess(data.users);
-        //console.log("Dang nhap thanh cong!")
+        reconnectSocket();
       }
     } catch (error) {
       if (error.response) {

@@ -94,6 +94,7 @@ async function staffLogin(page, email) {
 
     section("[B] Lễ tân: tab vãng lai (bảng gợi ý bác sĩ)");
     await rc.click("text=Bệnh nhân vãng lai");
+    await rc.click(".rc-open-walkin-btn");
     await rc.waitForSelector(".rc-grid select", { timeout: 5000 });
     await rc.waitForFunction(() => document.querySelectorAll(".rc-grid select")[0].options.length > 1, null, { timeout: 8000 }).catch(() => {});
     const optCount = await rc.locator(".rc-grid select").first().locator("option").count();
@@ -115,14 +116,13 @@ async function staffLogin(page, email) {
     ok(!(await rc.locator(".rc-grid input").first().isDisabled()) && (await rc.locator(".rc-grid input").first().inputValue()) === "", "bỏ chọn → ô họ tên trống và mở lại");
     await shot(rc, "reception-walkin");
 
-    section("[C] TV: đăng nhập thiết bị → nhập mã phòng → chờ gọi số");
+    section("[C] TV: đăng nhập thiết bị → chọn phòng → chờ gọi số");
     const tv = await mk("tv");
     await staffLogin(tv, "tv@demo.local");
     ok(tv.url().endsWith("/tv"), "Home chuyển thiết bị TV vào /tv", tv.url());
-    await tv.waitForSelector(".tv-picker-form input", { timeout: 8000 });
-    ok(await tv.locator(".tv-picker .tv-error").count() > 0 && await tv.locator(".tv-picker-form input").count() === 1, "TV (R8) không xem được danh sách phòng → có ô nhập mã phòng + giải thích");
-    await tv.fill(".tv-picker-form input", String(tk.room.id));
-    await tv.click(".tv-picker-form button");
+    await tv.waitForSelector(".tv-room-list a", { timeout: 8000 });
+    ok(await tv.locator(".tv-picker .tv-error").count() === 0 && await tv.locator(`.tv-room-list a[href="/tv/${tk.room.id}"]`).count() === 1, "TV (R8) thấy danh sách phòng, không báo lỗi 403");
+    await tv.click(`.tv-room-list a[href="/tv/${tk.room.id}"]`);
     await tv.waitForURL(`**/tv/${tk.room.id}`, { timeout: 5000 });
     await tv.waitForSelector(".tv-room", { timeout: 8000 });
     await tv.waitForFunction(() => /Trực tiếp/.test(document.querySelector(".tv-conn").innerText), null, { timeout: 8000 }).catch(() => {});

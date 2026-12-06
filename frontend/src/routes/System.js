@@ -1,10 +1,8 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import { Redirect, Route, Switch } from "react-router-dom";
-import UserManage from "../containers/System/UserManage";
+import { Redirect, Switch } from "react-router-dom";
 import UserRedux from "../containers/System/Admin/UserRedux";
 import ManageDoctor from "../containers/System/Admin/ManageDoctor";
-//import ManageSchedule from "../containers/System/Doctor/ManageSchedule";
 import ManageSpecialty from "../containers/System/Specialty/ManageSpecialty";
 import Header from "../containers/Header/Header";
 import ManageHospital from "../containers/System/Hospital/ManageHospital";
@@ -14,45 +12,84 @@ import ManageHandbook from "../containers/System/HandBook/ManageHandbook";
 import ManageQuestion from "../containers/System/Question/ManageQuestion";
 import RbacManage from "../containers/System/Admin/RbacManage";
 import SettingsManage from "../containers/System/Admin/SettingsManage";
+import {
+  getHomePathByRole,
+  RoleRoute,
+  ROUTE_ROLES,
+} from "../utils/roleAccess";
+
 class System extends Component {
   render() {
-    const { systemMenuPath, isLoggedIn } = this.props;
+    const { isLoggedIn, userInfo } = this.props;
+    const fallbackPath = getHomePathByRole(userInfo && userInfo.roleId);
+
     return (
       <React.Fragment>
         {isLoggedIn && <Header />}
         <div className="system-container">
           <div className="system-list">
             <Switch>
-              {/* <Route path="/system/user-manage" component={UserManage} /> */}
-              <Route path="/system/user-redux" component={UserRedux} />
-              <Route path="/system/manage-doctor" component={ManageDoctor} />
-              <Route
+              <RoleRoute
+                path="/system/user-redux"
+                component={UserRedux}
+                allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
+                userInfo={userInfo}
+              />
+              <RoleRoute
+                path="/system/manage-doctor"
+                component={ManageDoctor}
+                allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
+                userInfo={userInfo}
+              />
+              <RoleRoute
                 path="/system/manage-specialty"
                 component={ManageSpecialty}
+                allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
+                userInfo={userInfo}
               />
-              <Route path="/system/manage-hospital" component={ManageHospital} />
-              <Route path="/system/rbac" component={RbacManage} />
-              <Route path="/system/settings" component={SettingsManage} />
-              <Route
+              <RoleRoute
+                path="/system/manage-hospital"
+                component={ManageHospital}
+                allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
+                userInfo={userInfo}
+              />
+              <RoleRoute
+                path="/system/rbac"
+                component={RbacManage}
+                allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
+                userInfo={userInfo}
+              />
+              <RoleRoute
+                path="/system/settings"
+                component={SettingsManage}
+                allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
+                userInfo={userInfo}
+              />
+              <RoleRoute
                 path="/system/manage-handbook"
                 component={ManageHandbook}
+                allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
+                userInfo={userInfo}
               />
-              <Route
-                path="/system/manage-payment"
-                component={ManagePaymentPatient}
-              />
-              <Route path="/system/walk-in-billing" component={WalkInBilling} />
-
-              <Route
+              <RoleRoute
                 path="/system/manage-question"
                 component={ManageQuestion}
+                allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
+                userInfo={userInfo}
               />
-
-              <Route
-                component={() => {
-                  return <Redirect to={systemMenuPath} />;
-                }}
+              <RoleRoute
+                path="/system/manage-payment"
+                component={ManagePaymentPatient}
+                allowedRoles={ROUTE_ROLES.CASHIER_OR_ADMIN}
+                userInfo={userInfo}
               />
+              <RoleRoute
+                path="/system/walk-in-billing"
+                component={WalkInBilling}
+                allowedRoles={ROUTE_ROLES.CASHIER_OR_ADMIN}
+                userInfo={userInfo}
+              />
+              <Redirect to={fallbackPath} />
             </Switch>
           </div>
         </div>
@@ -61,15 +98,9 @@ class System extends Component {
   }
 }
 
-const mapStateToProps = (state) => {
-  return {
-    systemMenuPath: state.app.systemMenuPath,
-    isLoggedIn: state.user.isLoggedIn,
-  };
-};
+const mapStateToProps = (state) => ({
+  isLoggedIn: state.user.isLoggedIn,
+  userInfo: state.user.userInfo,
+});
 
-const mapDispatchToProps = (dispatch) => {
-  return {};
-};
-
-export default connect(mapStateToProps, mapDispatchToProps)(System);
+export default connect(mapStateToProps)(System);

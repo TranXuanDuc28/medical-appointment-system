@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import axios from "axios";
+import axios from "../axios";
 import { getSocket } from "../socket";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -8,8 +8,6 @@ import {
   deleteChatMessage,
   setChatLoading,
 } from "../store/actions/chatActions";
-
-const PATH = process.env.REACT_APP_BACKEND_URL;
 
 export default function useChatMessages({ user, receiver }) {
   const socketRef = useRef();
@@ -50,10 +48,9 @@ export default function useChatMessages({ user, receiver }) {
       dispatch(deleteChatMessage(data.msgId));
     };
     const setupListeners = () => {
-      console.log("Socket connected:", socket.id);
-      // Clear listener cũ trước khi gán mới
-      socket.off("RECEIVED_MSG").on("RECEIVED_MSG", handleReceivedMsg);
-      socket.off("DELETED_MSG").on("DELETED_MSG", handleDeletedMsg);
+      // Chỉ gỡ đúng handler của hook này (không xóa listener của useRealtimeChat)
+      socket.off("RECEIVED_MSG", handleReceivedMsg).on("RECEIVED_MSG", handleReceivedMsg);
+      socket.off("DELETED_MSG", handleDeletedMsg).on("DELETED_MSG", handleDeletedMsg);
     };
 
     const handleConnect = () => {
@@ -69,8 +66,8 @@ export default function useChatMessages({ user, receiver }) {
     return () => {
       if (socket) {
         socket.off("connect", handleConnect);
-        socket.off("RECEIVED_MSG");
-        socket.off("DELETED_MSG");
+        socket.off("RECEIVED_MSG", handleReceivedMsg);
+        socket.off("DELETED_MSG", handleDeletedMsg);
       }
     };
     // eslint-disable-next-line
@@ -113,15 +110,13 @@ export default function useChatMessages({ user, receiver }) {
     if (!user) return;
     dispatch(setChatLoading(true));
     axios
-      .get(
-        `${PATH}/api/get-msg/${receiverId}?userId=${user.id}&offset=${offsetVal}`
-      )
+      .get(`/api/get-msg/${receiverId}?offset=${offsetVal}`)
       .then((res) => {
+        const list = Array.isArray(res?.data) ? res.data : [];
         if (offsetVal > 0) {
-          // prepend messages
-          dispatch(setChatMessages([...res.data.data, ...messages]));
+          dispatch(setChatMessages([...list, ...messages]));
         } else {
-          dispatch(setChatMessages(res.data.data || []));
+          dispatch(setChatMessages(list));
         }
       })
       .catch(() => {})

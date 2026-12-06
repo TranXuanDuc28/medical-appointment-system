@@ -15,6 +15,7 @@ export const path = {
   DOCTOR_PAGE: "/doctors",
   HANDBOOK_PAGE: "/handbook",
   AT_HOME_PAGE: "/at-home",
+  SUPPORT_PAGE: "/support",
 };
 
 export const LANGUAGE = {

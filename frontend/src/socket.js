@@ -9,3 +9,25 @@ export function getSocket() {
   }
   return socket;
 }
+
+/**
+ * Kết nối lại socket để handshake mang cookie `jwt` mới nhất
+ * (sau khi đăng nhập mới hoặc vừa gọi /api/refresh-token).
+ */
+export function reconnectSocket() {
+  const s = getSocket();
+  s.__authedAs = null;
+  if (s.connected) {
+    s.disconnect();
+  }
+  s.connect();
+}
+
+/** Ngắt kết nối và xóa danh tính socket khi đăng xuất hoặc hết phiên. */
+export function disconnectSocket() {
+  if (!socket) return;
+  socket.__authedAs = null;
+  if (socket.connected) {
+    socket.disconnect();
+  }
+}

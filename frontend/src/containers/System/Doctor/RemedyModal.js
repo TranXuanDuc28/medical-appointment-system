@@ -1,38 +1,54 @@
-import React, { Component, useState, useEffect } from "react";
+import React, { Component } from "react";
 import { connect } from "react-redux";
+import { Link } from "react-router-dom";
 import { Modal } from "react-bootstrap";
 import _ from "lodash";
 import Select from "react-select";
 import CreatableSelect from "react-select/creatable";
 import { toast } from "react-toastify";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  ExternalLink,
+  FileText,
+  Info,
+  Loader2,
+  MessageSquare,
+  Pill,
+  Search,
+  Send,
+  Sparkles,
+  Stethoscope,
+  Target,
+  Trash2,
+  User,
+  X,
+  Zap,
+} from "lucide-react";
 import { getAllMedicines } from "../../../services/userServices";
+import {
+  computeExactAge,
+  getManagePatientCopy,
+  toDateInputValue,
+} from "./managePatientI18n";
 import "./RemedyModal.scss";
 
-// Helper function: Chuẩn hóa chuỗi tiếng Việt không dấu để tìm kiếm thông minh
 const removeVietnameseTones = (str) => {
   if (!str) return "";
-  str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, "a");
-  str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, "e");
-  str = str.replace(/ì|í|ị|ỉ|ĩ/g, "i");
-  str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, "o");
-  str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, "u");
-  str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g, "y");
-  str = str.replace(/đ/g, "d");
-  str = str.replace(/À|Á|Ạ|Ả|Ã|Â|Ầ|Ấ|Ậ|Ẩ|Ẫ|Ă|Ằ|Ắ|Ặ|Ẳ|Ẵ/g, "A");
-  str = str.replace(/È|É|Ẹ|Ẻ|Ẽ|Ê|Ề|Ế|Ệ|Ể|Ễ/g, "E");
-  str = str.replace(/Ì|Í|Ị|Ỉ|Ĩ/g, "I");
-  str = str.replace(/Ò|Ó|Ọ|Ỏ|Õ|Ô|Ồ|Ố|Ộ|Ổ|Ỗ|Ơ|Ờ|Ớ|Ợ|Ở|Ỡ/g, "O");
-  str = str.replace(/Ù|Ú|Ụ|Ủ|Ũ|Ư|Ừ|Ứ|Ự|Ử|Ữ/g, "U");
-  str = str.replace(/Ỳ|Ý|Ỵ|Ỷ|Ỹ/g, "Y");
-  str = str.replace(/Đ/g, "D");
-  return str.toLowerCase().trim();
+  return String(str)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .trim();
 };
 
-// Danh mục ICD-10 phổ biến
-// Danh mục ICD-10 phổ biến theo chuyên khoa (Bộ Y tế)
 const ICD10_CATEGORIES = [
   {
-    label: "🔥 Bệnh thường gặp & Triệu chứng chung",
+    label: "Bệnh thường gặp & Triệu chứng chung",
     options: [
       { value: "J06.9", label: "J06.9 - Nhiễm trùng đường hô hấp trên cấp tính" },
       { value: "R50.9", label: "R50.9 - Sốt không rõ nguyên nhân" },
@@ -48,7 +64,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "🫁 Hô hấp & Tai Mũi Họng",
+    label: "Hô hấp & Tai Mũi Họng",
     options: [
       { value: "J00", label: "J00 - Viêm mũi họng cấp tính (Cảm cúm thường)" },
       { value: "J01.9", label: "J01.9 - Viêm xoang cấp tính" },
@@ -66,7 +82,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "🍽️ Tiêu hóa & Gan Mật",
+    label: "Tiêu hóa & Gan Mật",
     options: [
       { value: "K21.9", label: "K21.9 - Trào ngược dạ dày thực quản (GERD)" },
       { value: "K25.9", label: "K25.9 - Loét dạ dày" },
@@ -82,7 +98,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "❤️ Tim mạch & Tuần hoàn",
+    label: "Tim mạch & Tuần hoàn",
     options: [
       { value: "I10", label: "I10 - Tăng huyết áp nguyên phát" },
       { value: "I15.9", label: "I15.9 - Tăng huyết áp thứ phát" },
@@ -96,7 +112,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "🦴 Cơ xương khớp & Cột sống",
+    label: "Cơ xương khớp & Cột sống",
     options: [
       { value: "M54.5", label: "M54.5 - Đau thắt lưng cấp/mạn (Đau lưng cơ năng)" },
       { value: "M51.2", label: "M51.2 - Thoát vị đĩa đệm cột sống thắt lưng" },
@@ -111,7 +127,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "🧠 Thần kinh & Tâm thần",
+    label: "Thần kinh & Tâm thần",
     options: [
       { value: "G43.9", label: "G43.9 - Đau đầu Migraine (Đau nửa đầu)" },
       { value: "G44.2", label: "G44.2 - Đau đầu do căng thẳng" },
@@ -123,7 +139,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "🩸 Nội tiết & Chuyển hóa",
+    label: "Nội tiết & Chuyển hóa",
     options: [
       { value: "E11.9", label: "E11.9 - Đái tháo đường type 2 (Tiểu đường không biến chứng)" },
       { value: "E10.9", label: "E10.9 - Đái tháo đường type 1" },
@@ -136,7 +152,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "💧 Thận & Tiết niệu",
+    label: "Thận & Tiết niệu",
     options: [
       { value: "N39.0", label: "N39.0 - Nhiễm trùng đường tiết niệu (UTI)" },
       { value: "N30.9", label: "N30.9 - Viêm bàng quang cấp" },
@@ -147,7 +163,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "🌸 Da liễu & Dị ứng",
+    label: "Da liễu & Dị ứng",
     options: [
       { value: "L20.9", label: "L20.9 - Viêm da cơ địa (Eczema)" },
       { value: "L50.9", label: "L50.9 - Mề đay dị ứng cấp/mạn" },
@@ -160,7 +176,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "👁️ Mắt / Nhãn khoa",
+    label: "Mắt / Nhãn khoa",
     options: [
       { value: "H10.9", label: "H10.9 - Viêm kết mạc cấp (Đau mắt đỏ)" },
       { value: "H00.0", label: "H00.0 - Chắp, lẹo mắt" },
@@ -170,7 +186,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "🦠 Bệnh Truyền nhiễm",
+    label: "Bệnh Truyền nhiễm",
     options: [
       { value: "A90", label: "A90 - Sốt xuất huyết Dengue" },
       { value: "B01.9", label: "B01.9 - Bệnh thủy đậu không biến chứng" },
@@ -180,7 +196,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "👩‍⚕️ Sản - Phụ khoa",
+    label: "Sản - Phụ khoa",
     options: [
       { value: "N76.0", label: "N76.0 - Viêm âm đạo cấp tính" },
       { value: "N72", label: "N72 - Viêm cổ tử cung" },
@@ -190,7 +206,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "🦷 Răng - Hàm - Mặt & Nha khoa",
+    label: "Răng - Hàm - Mặt & Nha khoa",
     options: [
       { value: "K08.8", label: "K08.8 - Đau răng, đau hàm cấp/mạn" },
       { value: "K02.9", label: "K02.9 - Sâu răng không xác định" },
@@ -206,7 +222,7 @@ const ICD10_CATEGORIES = [
     ],
   },
   {
-    label: "🧒 Nhi khoa",
+    label: "Nhi khoa",
     options: [
       { value: "R56.0", label: "R56.0 - Co giật do sốt cao ở trẻ em" },
       { value: "E44.0", label: "E44.0 - Suy dinh dưỡng protein - năng lượng" },
@@ -219,7 +235,6 @@ const ICD10_CATEGORIES = [
   },
 ];
 
-// Gợi ý liều dùng phổ biến
 const QUICK_DOSAGE_OPTIONS = [
   "1 viên x 2 lần/ngày (sáng, tối sau ăn)",
   "1 viên x 3 lần/ngày (sau ăn)",
@@ -229,21 +244,20 @@ const QUICK_DOSAGE_OPTIONS = [
   "1 gói x 2 lần/ngày (pha nước ấm)",
 ];
 
-// Component Creatable Select cho chẩn đoán ICD-10
-const DiagnosisSelect = ({ value, onChange, placeholder }) => {
+const DiagnosisSelect = ({ value, onChange, t }) => {
   const customStyles = {
     control: (provided, state) => ({
       ...provided,
       minHeight: "38px",
-      borderRadius: "7px",
+      borderRadius: "8px",
       borderColor: state.isFocused ? "#0284c7" : "#cbd5e1",
-      boxShadow: state.isFocused ? "0 0 0 3px rgba(2, 132, 199, 0.15)" : null,
+      boxShadow: state.isFocused ? "0 0 0 3px rgba(2, 132, 199, 0.14)" : null,
       fontSize: "13.5px",
     }),
     menu: (provided) => ({
       ...provided,
       zIndex: 9999,
-      borderRadius: "8px",
+      borderRadius: "10px",
       overflow: "hidden",
     }),
     option: (provided, state) => ({
@@ -253,16 +267,13 @@ const DiagnosisSelect = ({ value, onChange, placeholder }) => {
         ? "#0284c7"
         : state.isFocused
         ? "#f0f9ff"
-        : "white",
-      color: state.isSelected ? "white" : "#1e293b",
-      "&:hover": {
-        backgroundColor: state.isSelected ? "#0284c7" : "#e0f2fe",
-      },
+        : "#ffffff",
+      color: state.isSelected ? "#ffffff" : "#1e293b",
     }),
     groupHeading: (provided) => ({
       ...provided,
       fontSize: "11.5px",
-      fontWeight: "bold",
+      fontWeight: 700,
       color: "#475569",
       backgroundColor: "#f8fafc",
       padding: "6px 12px",
@@ -272,9 +283,7 @@ const DiagnosisSelect = ({ value, onChange, placeholder }) => {
   const formatGroupLabel = (data) => (
     <div className="d-flex justify-content-between align-items-center">
       <span>{data.label}</span>
-      <span className="badge bg-secondary text-white rounded-pill px-2">
-        {data.options.length}
-      </span>
+      <span className="rm-group-count">{data.options.length}</span>
     </div>
   );
 
@@ -287,9 +296,9 @@ const DiagnosisSelect = ({ value, onChange, placeholder }) => {
       isSearchable
       styles={customStyles}
       formatGroupLabel={formatGroupLabel}
-      placeholder={placeholder || "Tìm mã ICD-10 hoặc tự nhập chẩn đoán..."}
-      formatCreateLabel={(inputValue) => `➕ Tạo chẩn đoán mới: "${inputValue}"`}
-      noOptionsMessage={() => "Gõ để tạo chẩn đoán mới..."}
+      placeholder={t.phDiagnosis}
+      formatCreateLabel={(inputValue) => `${t.createDiagnosisPrefix}: "${inputValue}"`}
+      noOptionsMessage={() => t.noDiagnosisOption}
       filterOption={(option, searchText) => {
         if (!searchText) return true;
         const normSearch = removeVietnameseTones(searchText);
@@ -302,28 +311,45 @@ const DiagnosisSelect = ({ value, onChange, placeholder }) => {
   );
 };
 
-// Component Thông tin bệnh nhân (Grid 12 cột chuẩn, auto tính tuổi)
-const PatientInfoSection = ({ patientInfo, onChange, onChangeEmail }) => (
-  <div className="section-card">
-    <div className="section-title">
-      <i className="fa fa-user-circle text-primary me-2"></i>
-      <span>Thông tin hành chính bệnh nhân</span>
+const PatientInfoSection = ({
+  patientInfo,
+  onChange,
+  onChangeEmail,
+  showExtra,
+  onToggleExtra,
+  t,
+}) => (
+  <div className="rm-card">
+    <div className="rm-card-head">
+      <div className="rm-card-title">
+        <span className="rm-card-icon">
+          <User size={16} />
+        </span>
+        <span>{t.secPatient}</span>
+      </div>
+      <button
+        type="button"
+        className="rm-collapse-btn"
+        onClick={onToggleExtra}
+      >
+        {showExtra ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        <span>{showExtra ? t.collapseExtraInfo : t.expandExtraInfo}</span>
+      </button>
     </div>
 
-    {/* Hàng 1: 12 cột */}
     <div className="row g-2 mb-2">
       <div className="col-md-3">
-        <label className="form-label">Họ và tên *:</label>
+        <label className="form-label">{t.lblFullName} *</label>
         <input
           type="text"
           className="form-control"
           value={patientInfo.fullName}
           onChange={(e) => onChange("fullName", e.target.value)}
-          placeholder="Nhập họ và tên"
+          placeholder={t.phFullName}
         />
       </div>
       <div className="col-md-2">
-        <label className="form-label">Ngày sinh:</label>
+        <label className="form-label">{t.lblDob}</label>
         <input
           type="date"
           className="form-control"
@@ -332,219 +358,227 @@ const PatientInfoSection = ({ patientInfo, onChange, onChangeEmail }) => (
         />
       </div>
       <div className="col-md-2">
-        <label className="form-label">Tuổi:</label>
+        <label className="form-label">{t.lblAge}</label>
         <input
           type="number"
           className="form-control"
           value={patientInfo.age}
           onChange={(e) => onChange("age", e.target.value)}
           min="0"
-          max="120"
-          placeholder="Tuổi"
+          max="130"
+          placeholder={t.phAge}
         />
       </div>
       <div className="col-md-2">
-        <label className="form-label">Giới tính:</label>
+        <label className="form-label">{t.lblGender}</label>
         <select
           className="form-select form-control"
           value={patientInfo.gender}
           onChange={(e) => onChange("gender", e.target.value)}
         >
-          <option value="Nam">Nam</option>
-          <option value="Nữ">Nữ</option>
-          <option value="Khác">Khác</option>
+          <option value="Nam">{t.genderMale}</option>
+          <option value="Nữ">{t.genderFemale}</option>
+          <option value="Khác">{t.genderOther}</option>
         </select>
       </div>
       <div className="col-md-3">
-        <label className="form-label">Số điện thoại:</label>
+        <label className="form-label">{t.lblPhone}</label>
         <input
           type="text"
           className="form-control"
           value={patientInfo.phone}
           onChange={(e) => onChange("phone", e.target.value)}
-          placeholder="Số điện thoại"
+          placeholder={t.phPhone}
         />
       </div>
     </div>
 
-    {/* Hàng 2: 12 cột */}
-    <div className="row g-2 mb-2">
+    <div className="row g-2">
       <div className="col-md-4">
-        <label className="form-label">Email bệnh nhân (nhận đơn thuốc) *:</label>
+        <label className="form-label">{t.lblEmail} *</label>
         <input
           type="email"
           className="form-control"
           value={patientInfo.email}
           onChange={onChangeEmail}
-          placeholder="email@example.com"
+          placeholder={t.phEmail}
           required
         />
       </div>
       <div className="col-md-5">
-        <label className="form-label">Địa chỉ cư trú:</label>
+        <label className="form-label">{t.lblAddress}</label>
         <input
           type="text"
           className="form-control"
           value={patientInfo.address}
           onChange={(e) => onChange("address", e.target.value)}
-          placeholder="Số nhà, tên đường, phường/xã"
+          placeholder={t.phAddress}
         />
       </div>
       <div className="col-md-3">
-        <label className="form-label">Tỉnh / Thành phố:</label>
+        <label className="form-label">{t.lblCity}</label>
         <input
           type="text"
           className="form-control"
           value={patientInfo.city}
           onChange={(e) => onChange("city", e.target.value)}
-          placeholder="Tỉnh/Thành phố"
+          placeholder={t.phCity}
         />
       </div>
     </div>
 
-    {/* Hàng 3: 12 cột */}
-    <div className="row g-2">
-      <div className="col-md-2">
-        <label className="form-label">Cân nặng (kg):</label>
-        <input
-          type="number"
+    {showExtra && (
+      <div className="row g-2 mt-2 pt-2 border-top">
+        <div className="col-md-2">
+          <label className="form-label">{t.lblWeight}</label>
+          <input
+            type="number"
+            className="form-control"
+            value={patientInfo.weight}
+            onChange={(e) => onChange("weight", e.target.value)}
+            placeholder="60"
+            step="0.5"
+          />
+        </div>
+        <div className="col-md-2">
+          <label className="form-label">{t.lblHeight}</label>
+          <input
+            type="number"
+            className="form-control"
+            value={patientInfo.height}
+            onChange={(e) => onChange("height", e.target.value)}
+            placeholder="170"
+          />
+        </div>
+        <div className="col-md-3">
+          <label className="form-label">{t.lblOccupation}</label>
+          <input
+            type="text"
+            className="form-control"
+            value={patientInfo.occupation}
+            onChange={(e) => onChange("occupation", e.target.value)}
+            placeholder={t.phOccupation}
+          />
+        </div>
+        <div className="col-md-5">
+          <label className="form-label">{t.lblNote}</label>
+          <input
+            type="text"
+            className="form-control"
+            value={patientInfo.note}
+            onChange={(e) => onChange("note", e.target.value)}
+            placeholder={t.phNote}
+          />
+        </div>
+      </div>
+    )}
+  </div>
+);
+
+const ExaminationSection = ({ examInfo, onChange, allergyWarning, t }) => (
+  <div className="rm-card">
+    <div className="rm-card-head">
+      <div className="rm-card-title">
+        <span className="rm-card-icon is-teal">
+          <Stethoscope size={16} />
+        </span>
+        <span>{t.secExam}</span>
+      </div>
+    </div>
+
+    <div className="row g-3 mb-2">
+      <div className="col-md-6">
+        <label className="form-label">{t.lblClinicalExam}</label>
+        <textarea
           className="form-control"
-          value={patientInfo.weight}
-          onChange={(e) => onChange("weight", e.target.value)}
-          placeholder="VD: 60"
-          step="0.5"
+          rows="2"
+          value={examInfo.clinicalExam}
+          onChange={(e) => onChange("clinicalExam", e.target.value)}
+          placeholder={t.phClinicalExam}
         />
       </div>
-      <div className="col-md-2">
-        <label className="form-label">Chiều cao (cm):</label>
-        <input
-          type="number"
+      <div className="col-md-6">
+        <label className="form-label">{t.lblDetailExam}</label>
+        <textarea
           className="form-control"
-          value={patientInfo.height}
-          onChange={(e) => onChange("height", e.target.value)}
-          placeholder="VD: 170"
+          rows="2"
+          value={examInfo.detailExam}
+          onChange={(e) => onChange("detailExam", e.target.value)}
+          placeholder={t.phDetailExam}
         />
       </div>
-      <div className="col-md-3">
-        <label className="form-label">Nghề nghiệp:</label>
-        <input
-          type="text"
-          className="form-control"
-          value={patientInfo.occupation}
-          onChange={(e) => onChange("occupation", e.target.value)}
-          placeholder="Nghề nghiệp"
+    </div>
+
+    <div className="row g-3 mb-2">
+      <div className="col-md-7">
+        <label className="form-label rm-label-icon">
+          <Target size={14} className="text-primary" />
+          <span>{t.lblDiagnosis} *</span>
+        </label>
+        <DiagnosisSelect
+          value={
+            examInfo.diagnosis
+              ? { value: examInfo.diagnosis, label: examInfo.diagnosis }
+              : null
+          }
+          onChange={(opt) => onChange("diagnosis", opt ? opt.label || opt.value : "")}
+          t={t}
         />
       </div>
       <div className="col-md-5">
-        <label className="form-label">Ghi chú hành chính / BHYT:</label>
+        <label className="form-label rm-label-icon">
+          <AlertTriangle size={14} className="text-warning" />
+          <span>{t.lblAllergy}</span>
+        </label>
         <input
-          type="text"
           className="form-control"
-          value={patientInfo.note}
-          onChange={(e) => onChange("note", e.target.value)}
-          placeholder="Mã thẻ BHYT hoặc thông tin đặc biệt"
+          value={examInfo.allergy}
+          onChange={(e) => onChange("allergy", e.target.value)}
+          placeholder={t.phAllergy}
+        />
+      </div>
+    </div>
+
+    {allergyWarning && (
+      <div className="rm-allergy-banner">
+        <AlertTriangle size={18} />
+        <div>
+          <strong>{t.allergyWarnTitle}:</strong> {allergyWarning}
+        </div>
+      </div>
+    )}
+
+    <div className="row g-3 mt-1">
+      <div className="col-md-6">
+        <label className="form-label rm-label-icon">
+          <MessageSquare size={14} className="text-primary" />
+          <span>{t.lblAdvice}</span>
+        </label>
+        <textarea
+          className="form-control"
+          rows="2"
+          value={examInfo.advice}
+          onChange={(e) => onChange("advice", e.target.value)}
+          placeholder={t.phAdvice}
+        />
+      </div>
+      <div className="col-md-6">
+        <label className="form-label rm-label-icon">
+          <ClipboardList size={14} className="text-primary" />
+          <span>{t.lblConclusion}</span>
+        </label>
+        <textarea
+          className="form-control"
+          rows="2"
+          value={examInfo.conclusion}
+          onChange={(e) => onChange("conclusion", e.target.value)}
+          placeholder={t.phConclusion}
         />
       </div>
     </div>
   </div>
 );
 
-// Component Khám lâm sàng & Chẩn đoán
-const ExaminationSection = ({ examInfo, onChange, allergyWarning }) => {
-  return (
-    <div className="section-card">
-      <div className="section-title">
-        <i className="fa fa-stethoscope text-primary me-2"></i>
-        <span>Khám lâm sàng & Chẩn đoán bệnh</span>
-      </div>
-
-      <div className="row g-3 mb-2">
-        <div className="col-md-6">
-          <label className="form-label">Khám lâm sàng chung:</label>
-          <textarea
-            className="form-control"
-            rows="2"
-            value={examInfo.clinicalExam}
-            onChange={(e) => onChange("clinicalExam", e.target.value)}
-            placeholder="VD: Mạch 75 l/p, HA: 120/80 mmHg, tim đều, phổi trong, bụng mềm..."
-          />
-        </div>
-        <div className="col-md-6">
-          <label className="form-label">Khám chuyên khoa chi tiết:</label>
-          <textarea
-            className="form-control"
-            rows="2"
-            value={examInfo.detailExam}
-            onChange={(e) => onChange("detailExam", e.target.value)}
-            placeholder="VD: Niêm mạc họng hồng, không giả mạc, amidan không sưng mủ..."
-          />
-        </div>
-      </div>
-
-      <div className="row g-3 mb-2">
-        <div className="col-md-7">
-          <label className="form-label">
-            🎯 Chẩn đoán xác định (ICD-10) *:
-          </label>
-          <DiagnosisSelect
-            value={
-              examInfo.diagnosis
-                ? { value: examInfo.diagnosis, label: examInfo.diagnosis }
-                : null
-            }
-            onChange={(opt) => {
-              onChange("diagnosis", opt ? opt.label || opt.value : "");
-            }}
-            placeholder="Tìm mã ICD-10 hoặc tự nhập chẩn đoán bệnh..."
-          />
-        </div>
-        <div className="col-md-5">
-          <label className="form-label">⚠️ Tiền sử dị ứng thuốc:</label>
-          <input
-            className="form-control"
-            value={examInfo.allergy}
-            onChange={(e) => onChange("allergy", e.target.value)}
-            placeholder="VD: Không có hoặc Penicillin, Aspirin..."
-          />
-        </div>
-      </div>
-
-      {allergyWarning && (
-        <div className="allergy-alert-banner">
-          <i className="fa fa-exclamation-triangle fs-5 me-2"></i>
-          <div>
-            <strong>CẢNH BÁO AN TOÀN THUỐC:</strong> {allergyWarning}
-          </div>
-        </div>
-      )}
-
-      <div className="row g-3 mt-1">
-        <div className="col-md-6">
-          <label className="form-label">💬 Lời dặn của bác sĩ:</label>
-          <textarea
-            className="form-control"
-            rows="2"
-            value={examInfo.advice}
-            onChange={(e) => onChange("advice", e.target.value)}
-            placeholder="VD: Nghỉ ngơi, uống nhiều nước, ăn lỏng dễ tiêu, tái khám sau 3-5 ngày..."
-          />
-        </div>
-        <div className="col-md-6">
-          <label className="form-label">📝 Kết luận & Hướng điều trị:</label>
-          <textarea
-            className="form-control"
-            rows="2"
-            value={examInfo.conclusion}
-            onChange={(e) => onChange("conclusion", e.target.value)}
-            placeholder="VD: Điều trị ngoại trú theo đơn thuốc, theo dõi nhiệt độ..."
-          />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Component Bảng đơn thuốc kèm gợi ý liều dùng nhanh
 const PrescriptionTable = ({
   prescription,
   onPrescriptionChange,
@@ -554,72 +588,69 @@ const PrescriptionTable = ({
   examinationPrice = 300000,
   medicinePrice = 0,
   totalPrice = 300000,
+  t,
 }) => (
-  <div className="prescription-table-container section-card">
-    <div className="d-flex justify-content-between align-items-center mb-2">
-      <div className="section-title mb-0 border-0 p-0">
-        <i className="fa fa-medkit text-primary me-2"></i>
-        <span>Danh mục thuốc chỉ định điều trị</span>
+  <div className="rm-card rm-prescription-card">
+    <div className="rm-card-head">
+      <div className="rm-card-title">
+        <span className="rm-card-icon">
+          <Pill size={16} />
+        </span>
+        <span>{t.secPrescription}</span>
       </div>
-      <small className="text-muted">
-        (Có thể gửi kết luận không kê thuốc nếu bệnh nhân chỉ khám tư vấn)
-      </small>
+      <small className="text-muted">{t.prescriptionOptionalHint}</small>
     </div>
 
-    {/* Quick Dosage Chips */}
     {prescription && prescription.length > 0 && (
-      <div className="dosage-chips-container mb-3">
-        <span className="dosage-chips-lbl">
-          <i className="fa fa-bolt text-warning me-1"></i>
-          Gợi ý liều dùng nhanh:
+      <div className="rm-dosage-chips mb-3">
+        <span className="rm-dosage-lbl">
+          <Zap size={13} />
+          <span>{t.quickDosageLabel}</span>
         </span>
         {QUICK_DOSAGE_OPTIONS.map((item, idx) => (
-          <span
+          <button
+            type="button"
             key={idx}
-            className="dosage-chip"
+            className="rm-dosage-chip"
             onClick={() => onQuickDosageApply(item)}
-            title="Bấm để áp dụng nhanh liều dùng này"
+            title={t.quickDosageTitle}
           >
             + {item}
-          </span>
+          </button>
         ))}
       </div>
     )}
 
     <div className="table-responsive">
-      <table className="table table-bordered table-hover align-middle mb-0">
+      <table className="table table-bordered table-hover align-middle mb-0 rm-med-table">
         <thead>
           <tr>
-            <th style={{ width: "45px", textAlign: "center" }}>STT</th>
-            <th style={{ minWidth: "220px" }}>Tên thuốc & Quy cách</th>
-            <th style={{ width: "80px", textAlign: "center" }}>ĐVT</th>
-            <th style={{ width: "90px", textAlign: "center" }}>Số lượng</th>
-            <th style={{ minWidth: "200px" }}>Liều dùng & Cách dùng *</th>
-            <th style={{ width: "130px" }}>Ghi chú</th>
-            <th style={{ width: "110px", textAlign: "right" }}>Đơn giá</th>
-            <th style={{ width: "120px", textAlign: "right" }}>Thành tiền</th>
-            <th style={{ width: "50px", textAlign: "center" }}>Xóa</th>
+            <th style={{ width: "44px", textAlign: "center" }}>{t.medColIndex}</th>
+            <th style={{ minWidth: "210px" }}>{t.medColName}</th>
+            <th style={{ width: "76px", textAlign: "center" }}>{t.medColUnit}</th>
+            <th style={{ width: "86px", textAlign: "center" }}>{t.medColQty}</th>
+            <th style={{ minWidth: "200px" }}>{t.medColDosage}</th>
+            <th style={{ width: "130px" }}>{t.medColNote}</th>
+            <th style={{ width: "105px", textAlign: "right" }}>{t.medColPrice}</th>
+            <th style={{ width: "115px", textAlign: "right" }}>{t.medColTotal}</th>
+            <th style={{ width: "52px", textAlign: "center" }}>{t.medColRemove}</th>
           </tr>
         </thead>
         <tbody>
           {prescription && prescription.length > 0 ? (
             prescription.map((med, idx) => (
-              <tr key={med.value || idx}>
-                <td style={{ textAlign: "center", fontWeight: "600", color: "#64748b" }}>
-                  {idx + 1}
-                </td>
+              <tr key={med.value || `${med.name}-${idx}`}>
+                <td className="text-center fw-semibold text-muted">{idx + 1}</td>
                 <td>
-                  <div className="med-name">{med.name}</div>
-                  {med.description ? (
-                    <div className="med-desc">{med.description}</div>
-                  ) : (
-                    <div className="med-desc">Đơn vị: {med.unit || "viên"}</div>
-                  )}
+                  <div className="rm-med-name">{med.name}</div>
+                  <div className="rm-med-desc">
+                    {med.description
+                      ? med.description
+                      : `${t.unitPrefix}: ${med.unit || t.defaultUnit}`}
+                  </div>
                 </td>
-                <td style={{ textAlign: "center" }}>
-                  <span className="badge bg-light text-dark border">
-                    {med.unit || "viên"}
-                  </span>
+                <td className="text-center">
+                  <span className="rm-unit-pill">{med.unit || t.defaultUnit}</span>
                 </td>
                 <td>
                   <input
@@ -641,7 +672,7 @@ const PrescriptionTable = ({
                     onChange={(e) =>
                       onPrescriptionChange(idx, "dosage", e.target.value)
                     }
-                    placeholder="VD: 1 viên x 2 lần/ngày (sau ăn)"
+                    placeholder={t.phDosage}
                   />
                 </td>
                 <td>
@@ -652,23 +683,23 @@ const PrescriptionTable = ({
                     onChange={(e) =>
                       onPrescriptionChange(idx, "note", e.target.value)
                     }
-                    placeholder="VD: Sau ăn"
+                    placeholder={t.phMedNote}
                   />
                 </td>
-                <td style={{ textAlign: "right" }}>
+                <td className="text-end">
                   {Number(med.price || 0).toLocaleString("vi-VN")} đ
                 </td>
-                <td style={{ textAlign: "right", fontWeight: "700", color: "#0284c7" }}>
+                <td className="text-end fw-bold text-primary">
                   {Number(med.total || 0).toLocaleString("vi-VN")} đ
                 </td>
-                <td style={{ textAlign: "center" }}>
+                <td className="text-center">
                   <button
                     type="button"
-                    className="btn-delete-med"
+                    className="rm-btn-del"
                     onClick={() => onRemoveMedicine(idx)}
-                    title="Xóa thuốc khỏi toa"
+                    title={t.medColRemove}
                   >
-                    <i className="fa fa-trash"></i>
+                    <Trash2 size={14} />
                   </button>
                 </td>
               </tr>
@@ -676,36 +707,36 @@ const PrescriptionTable = ({
           ) : (
             <tr>
               <td colSpan={9} className="text-center text-muted py-4">
-                <i className="fa fa-medkit fa-2x text-muted mb-2 d-block"></i>
-                <div style={{ fontStyle: "italic", fontSize: "13px" }}>
-                  Chưa kê đơn thuốc. Bạn có thể tìm thuốc ở ô bên dưới hoặc gửi hóa đơn chỉ tính phí khám.
+                <Pill size={28} className="mb-2 opacity-50" />
+                <div className="fst-italic" style={{ fontSize: "13px" }}>
+                  {t.emptyPrescription}
                 </div>
               </td>
             </tr>
           )}
         </tbody>
         <tfoot>
-          <tr style={{ backgroundColor: "#f8fafc" }}>
-            <td colSpan={7} style={{ textAlign: "right", fontWeight: "600", color: "#334155" }}>
-              1. Phí khám bệnh chuyên khoa:
+          <tr className="rm-fee-row">
+            <td colSpan={7} className="text-end fw-semibold">
+              1. {t.feeExam}:
             </td>
-            <td colSpan={2} style={{ textAlign: "right", fontWeight: "700", color: "#0284c7" }}>
+            <td colSpan={2} className="text-end fw-bold text-primary">
               {Number(examinationPrice).toLocaleString("vi-VN")} đ
             </td>
           </tr>
-          <tr style={{ backgroundColor: "#f8fafc" }}>
-            <td colSpan={7} style={{ textAlign: "right", fontWeight: "600", color: "#334155" }}>
-              2. Tiền thuốc điều trị theo đơn:
+          <tr className="rm-fee-row">
+            <td colSpan={7} className="text-end fw-semibold">
+              2. {t.feeMedicine}:
             </td>
-            <td colSpan={2} style={{ textAlign: "right", fontWeight: "700", color: "#0284c7" }}>
+            <td colSpan={2} className="text-end fw-bold text-primary">
               {Number(medicinePrice).toLocaleString("vi-VN")} đ
             </td>
           </tr>
-          <tr style={{ backgroundColor: "#f0fdf4", borderTop: "2px solid #86efac" }}>
-            <td colSpan={7} style={{ textAlign: "right", fontWeight: "800", color: "#dc2626", fontSize: "14.5px" }}>
-              TỔNG VIỆN PHÍ (Phí khám + Tiền thuốc):
+          <tr className="rm-total-row">
+            <td colSpan={7} className="text-end fw-bold">
+              {t.feeTotal}:
             </td>
-            <td colSpan={2} style={{ textAlign: "right", fontWeight: "800", color: "#dc2626", fontSize: "16px" }}>
+            <td colSpan={2} className="text-end fw-bold rm-total-val">
               {Number(totalPrice).toLocaleString("vi-VN")} đ
             </td>
           </tr>
@@ -748,6 +779,7 @@ class RemedyModal extends Component {
       medicinePrice: 0,
       totalPrice: 300000,
       isLoading: false,
+      showExtraInfo: false,
     };
   }
 
@@ -765,21 +797,25 @@ class RemedyModal extends Component {
     }
   }
 
-  // Khởi tạo sạch dữ liệu từ ca khám thực tế
   initModalData = () => {
     const { dataModal } = this.props;
     if (!dataModal || _.isEmpty(dataModal)) return;
 
     const patientName =
       dataModal.patientName ||
-      `${dataModal.patientData?.firstName || ""} ${dataModal.patientData?.lastName || ""}`.trim() ||
+      dataModal.patientProfile?.fullName ||
+      `${dataModal.patientData?.firstName || ""} ${
+        dataModal.patientData?.lastName || ""
+      }`.trim() ||
       "";
     const patientPhone =
       dataModal.patientPhone ||
+      dataModal.patientProfile?.phoneNumber ||
       dataModal.patientData?.phoneNumber ||
       "";
     const patientAddress =
       dataModal.patientAddress ||
+      dataModal.patientProfile?.address ||
       dataModal.patientData?.address ||
       "";
     const patientGender =
@@ -787,16 +823,49 @@ class RemedyModal extends Component {
       dataModal.patientData?.genderData?.valueVi ||
       "Nam";
     const patientEmail =
-      dataModal.email ||
-      dataModal.patientData?.email ||
+      dataModal.email || dataModal.patientData?.email || "";
+
+    const rawDob =
+      dataModal.patientDob ||
+      dataModal.patientProfile?.dateOfBirth ||
+      dataModal.patientData?.dateOfBirth ||
       "";
+    const birthDate = toDateInputValue(rawDob);
+    const computedAge = computeExactAge(birthDate);
+
     const examPrice = Number(dataModal.examinationPrice || 300000);
+    const enc = dataModal.encounter || null;
+
+    const prefilledPrescription =
+      enc && Array.isArray(enc.items) && enc.items.length > 0
+        ? enc.items.map((it, idx) => {
+            const qty = Math.max(1, Number(it.quantity) || 1);
+            const price = Number(it.unitPrice) || 0;
+            return {
+              value: it.medicineId || `existing-${idx}`,
+              label: it.name,
+              name: it.name,
+              description: "",
+              price,
+              unit: "viên",
+              quantity: qty,
+              dosage: it.dosage || "",
+              note: it.note || "",
+              total: qty * price,
+            };
+          })
+        : [];
+
+    const medPrice = prefilledPrescription.reduce(
+      (sum, m) => sum + (Number(m.total) || 0),
+      0
+    );
 
     this.setState({
       patientInfo: {
         fullName: patientName,
-        birthDate: "",
-        age: "",
+        birthDate,
+        age: computedAge !== null ? String(computedAge) : "",
         gender: patientGender,
         address: patientAddress,
         city: "",
@@ -805,25 +874,28 @@ class RemedyModal extends Component {
         weight: "",
         height: "",
         occupation: "",
-        note: "",
+        note: dataModal.patientProfile?.insuranceNumber || "",
       },
       examInfo: {
-        clinicalExam: "Tim đều, phổi trong, bụng mềm, không sốt",
-        detailExam: "Khám chuyên khoa bình thường",
-        diagnosis: "",
-        advice: "Nghỉ ngơi, uống nhiều nước, tái khám khi có dấu hiệu bất thường",
-        allergy: "Không",
-        conclusion: "Điều trị ngoại trú theo đơn thuốc",
+        clinicalExam:
+          enc?.clinicalExam || "Tim đều, phổi trong, bụng mềm, không sốt",
+        detailExam: enc?.detailExam || "Khám chuyên khoa bình thường",
+        diagnosis: enc?.diagnosis || "",
+        advice:
+          enc?.advice ||
+          "Nghỉ ngơi, uống nhiều nước, tái khám khi có dấu hiệu bất thường",
+        allergy: enc?.allergy || dataModal.patientProfile?.allergies || "Không",
+        conclusion: enc?.conclusion || "Điều trị ngoại trú theo đơn thuốc",
       },
-      prescription: [],
+      prescription: prefilledPrescription,
       selectedMedicine: null,
       examinationPrice: examPrice,
-      medicinePrice: 0,
-      totalPrice: examPrice,
+      medicinePrice: medPrice,
+      totalPrice: examPrice + medPrice,
+      showExtraInfo: false,
     });
   };
 
-  // Tải danh sách thuốc từ cơ sở dữ liệu
   loadAllMedicines = async () => {
     try {
       this.setState({ isLoading: true });
@@ -842,7 +914,11 @@ class RemedyModal extends Component {
 
         const medicineOptions = uniqueMedicines.map((item) => ({
           value: item.id,
-          label: `${item.name} (${item.unit || "viên"}) - ${Number(item.price || 0).toLocaleString("vi-VN")} đ${item.description ? ` - ${item.description}` : ""}`,
+          label: `${item.name} (${item.unit || "viên"}) - ${Number(
+            item.price || 0
+          ).toLocaleString("vi-VN")} đ${
+            item.description ? ` - ${item.description}` : ""
+          }`,
           name: item.name,
           description: item.description || "",
           price: item.price || 0,
@@ -857,19 +933,15 @@ class RemedyModal extends Component {
     }
   };
 
-  // Xử lý thay đổi thông tin bệnh nhân & tự tính tuổi
   handlePatientInfoChange = (field, value) => {
     const newPatientInfo = {
       ...this.state.patientInfo,
       [field]: value,
     };
 
-    if (field === "birthDate" && value) {
-      const birthYear = new Date(value).getFullYear();
-      const currentYear = new Date().getFullYear();
-      if (birthYear && birthYear <= currentYear) {
-        newPatientInfo.age = String(currentYear - birthYear);
-      }
+    if (field === "birthDate") {
+      const exactAge = computeExactAge(value);
+      newPatientInfo.age = exactAge !== null ? String(exactAge) : "";
     }
 
     this.setState({ patientInfo: newPatientInfo });
@@ -893,16 +965,19 @@ class RemedyModal extends Component {
     });
   };
 
-  // Chọn thêm thuốc vào toa
   handleMedicineSelect = (selectedOption) => {
     if (!selectedOption) return;
+    const t = getManagePatientCopy(this.props.language);
 
     const medicineExists = this.state.prescription.some(
-      (item) => item.value === selectedOption.value
+      (item) =>
+        item.value === selectedOption.value ||
+        (item.name || "").trim().toLowerCase() ===
+          (selectedOption.name || "").trim().toLowerCase()
     );
 
     if (medicineExists) {
-      toast.warn(`Thuốc "${selectedOption.name}" đã có trong toa thuốc!`);
+      toast.warn(t.toastMedExists(selectedOption.name));
       return;
     }
 
@@ -923,7 +998,6 @@ class RemedyModal extends Component {
     );
   };
 
-  // Thay đổi thông tin trong bảng thuốc
   handlePrescriptionChange = (index, field, value) => {
     const updatedPrescription = [...this.state.prescription];
     if (!updatedPrescription[index]) return;
@@ -935,7 +1009,8 @@ class RemedyModal extends Component {
       } else {
         const q = Math.max(1, parseInt(value, 10) || 1);
         updatedPrescription[index].quantity = q;
-        updatedPrescription[index].total = q * Number(updatedPrescription[index].price || 0);
+        updatedPrescription[index].total =
+          q * Number(updatedPrescription[index].price || 0);
       }
     } else {
       updatedPrescription[index][field] = value;
@@ -947,15 +1022,15 @@ class RemedyModal extends Component {
     );
   };
 
-  // Rời ô số lượng thuốc: chuẩn hóa giá trị tối thiểu 1
   handleQuantityBlur = (index) => {
     const updatedPrescription = [...this.state.prescription];
     if (!updatedPrescription[index]) return;
 
     const currentQty = parseInt(updatedPrescription[index].quantity, 10);
-    const validQty = isNaN(currentQty) || currentQty < 1 ? 1 : currentQty;
+    const validQty = Number.isNaN(currentQty) || currentQty < 1 ? 1 : currentQty;
     updatedPrescription[index].quantity = validQty;
-    updatedPrescription[index].total = validQty * Number(updatedPrescription[index].price || 0);
+    updatedPrescription[index].total =
+      validQty * Number(updatedPrescription[index].price || 0);
 
     this.setState(
       { prescription: updatedPrescription },
@@ -963,7 +1038,6 @@ class RemedyModal extends Component {
     );
   };
 
-  // Xóa thuốc khỏi toa
   handleRemoveMedicine = (index) => {
     const updatedPrescription = [...this.state.prescription];
     updatedPrescription.splice(index, 1);
@@ -974,15 +1048,17 @@ class RemedyModal extends Component {
     );
   };
 
-  // Áp dụng liều dùng nhanh
   handleQuickDosageApply = (dosageText) => {
+    const t = getManagePatientCopy(this.props.language);
     const { prescription } = this.state;
     if (!prescription || prescription.length === 0) {
-      toast.info("Vui lòng chọn thuốc vào toa trước khi chọn liều dùng gợi ý!");
+      toast.info(t.toastPickMedFirst);
       return;
     }
 
-    let targetIndex = prescription.findIndex((m) => !m.dosage || m.dosage.trim() === "");
+    let targetIndex = prescription.findIndex(
+      (m) => !m.dosage || m.dosage.trim() === ""
+    );
     if (targetIndex === -1) {
       targetIndex = prescription.length - 1;
     }
@@ -990,10 +1066,9 @@ class RemedyModal extends Component {
     const updated = [...prescription];
     updated[targetIndex].dosage = dosageText;
     this.setState({ prescription: updated });
-    toast.success(`Đã áp dụng liều dùng cho thuốc: ${updated[targetIndex].name}`);
+    toast.success(t.toastAppliedDosage(updated[targetIndex].name));
   };
 
-  // Tính lại tổng tiền
   calculateTotalPrice = () => {
     const medicinePrice = this.state.prescription.reduce(
       (sum, med) => sum + (Number(med.total) || 0),
@@ -1010,17 +1085,18 @@ class RemedyModal extends Component {
     });
   };
 
-  // Kiểm tra cảnh báo dị ứng thuốc
-  checkAllergyWarning = () => {
+  checkAllergyWarning = (t) => {
     const { examInfo, prescription } = this.state;
     const allergyText = (examInfo.allergy || "").toLowerCase().trim();
-    if (!allergyText || allergyText === "không" || allergyText === "khong") return null;
+    if (!allergyText || allergyText === "không" || allergyText === "khong" || allergyText === "none") {
+      return null;
+    }
 
     const matchedMedicines = [];
     prescription.forEach((med) => {
       const medName = (med.name || "").toLowerCase();
       const words = allergyText.split(/[,;\s]+/).filter((w) => w.length > 3);
-      for (let word of words) {
+      for (const word of words) {
         if (medName.includes(word)) {
           matchedMedicines.push(med.name);
           break;
@@ -1029,13 +1105,13 @@ class RemedyModal extends Component {
     });
 
     if (matchedMedicines.length > 0) {
-      return `Phát hiện thuốc "${matchedMedicines.join(", ")}" có thể liên quan đến tiền sử dị ứng (${examInfo.allergy}) của bệnh nhân!`;
+      return t.allergyWarnMsg(matchedMedicines.join(", "), examInfo.allergy);
     }
     return null;
   };
 
-  // Gửi toa thuốc & hóa đơn khám bệnh
   handleSendRemedy = () => {
+    const t = getManagePatientCopy(this.props.language);
     const {
       patientInfo,
       examInfo,
@@ -1045,41 +1121,36 @@ class RemedyModal extends Component {
       totalPrice,
     } = this.state;
 
-    // 1. Kiểm tra họ tên
     if (!patientInfo.fullName || patientInfo.fullName.trim() === "") {
-      toast.error("Vui lòng nhập họ và tên bệnh nhân!");
+      toast.error(t.valNameRequired);
       return;
     }
 
-    // 2. Kiểm tra email
     if (!patientInfo.email || patientInfo.email.trim() === "") {
-      toast.error("Vui lòng nhập email bệnh nhân để gửi toa thuốc!");
+      toast.error(t.valEmailRequired);
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(patientInfo.email.trim())) {
-      toast.error("Định dạng email bệnh nhân không hợp lệ (ví dụ: ten@example.com)!");
+      toast.error(t.valEmailInvalid);
       return;
     }
 
-    // 3. Kiểm tra chẩn đoán
     if (!examInfo.diagnosis || examInfo.diagnosis.trim() === "") {
-      toast.error("Vui lòng chọn hoặc nhập chẩn đoán bệnh (ICD-10)!");
+      toast.error(t.valDiagnosisRequired);
       return;
     }
 
-    // 4. Kiểm tra liều dùng nếu có kê thuốc
     if (prescription.length > 0) {
       const missingDosageMed = prescription.find(
         (m) => !m.dosage || String(m.dosage).trim() === ""
       );
       if (missingDosageMed) {
-        toast.warn(`Thuốc "${missingDosageMed.name}" chưa có liều dùng/cách dùng. Vui lòng nhập hướng dẫn uống thuốc trước khi gửi!`);
+        toast.warn(t.valDosageRequired(missingDosageMed.name));
         return;
       }
     }
 
-    // Gửi dữ liệu ra component cha
     this.props.sendRemedy({
       patientInfo: {
         ...patientInfo,
@@ -1097,12 +1168,20 @@ class RemedyModal extends Component {
       })),
       medicinePrice: Number(medicinePrice) || 0,
       examinationPrice: Number(examinationPrice) || 300000,
-      totalPrice: Number(totalPrice) || (Number(examinationPrice) + Number(medicinePrice)),
+      totalPrice:
+        Number(totalPrice) || Number(examinationPrice) + Number(medicinePrice),
     });
   };
 
   render() {
-    const { isOpenModal, closeRemedyModal, isProcessing } = this.props;
+    const {
+      isOpenModal,
+      closeRemedyModal,
+      isProcessing,
+      dataModal,
+      onOpenSummary,
+      language,
+    } = this.props;
     const {
       patientInfo,
       examInfo,
@@ -1113,75 +1192,131 @@ class RemedyModal extends Component {
       medicinePrice,
       totalPrice,
       isLoading,
+      showExtraInfo,
     } = this.state;
 
-    const allergyWarning = this.checkAllergyWarning();
+    const t = getManagePatientCopy(language);
+    const allergyWarning = this.checkAllergyWarning(t);
+
+    const visitStatus = dataModal?.visit?.status || null;
+    const isEditing = visitStatus === "COMPLETED" || dataModal?.status === "FULFILLED";
+    const isNotReady = visitStatus !== "IN_PROGRESS" && !isEditing;
 
     return (
       <Modal
         show={isOpenModal}
         onHide={closeRemedyModal}
-        className="modal-booking-container"
+        dialogClassName="rm-modal-dialog"
+        className="rm-modal"
         size="xl"
         centered
       >
-        <div className="modal-booking-content">
+        <div className="rm-content">
           {/* Header */}
-          <div className="modal-booking-header">
-            <span className="left">
-              <i className="fa fa-file-text-o me-2"></i>
-              <span>Kê khai thông tin khám bệnh & Toa thuốc điện tử</span>
-            </span>
-            <button
-              type="button"
-              className="btn-close-modal"
-              onClick={closeRemedyModal}
-              title="Đóng cửa sổ"
-            >
-              <i className="fa fa-times"></i>
-            </button>
+          <div className="rm-header">
+            <div className="rm-header-left">
+              <div className="rm-header-icon">
+                <FileText size={20} />
+              </div>
+              <div>
+                <h5 className="rm-title">
+                  {isEditing ? t.remedyEditTitle : t.remedyTitle}
+                </h5>
+                <p className="rm-subtitle">{t.remedySubtitle}</p>
+              </div>
+            </div>
+            <div className="rm-header-right">
+              {onOpenSummary && (
+                <button
+                  type="button"
+                  className="rm-ai-btn"
+                  onClick={onOpenSummary}
+                >
+                  <Sparkles size={15} />
+                  <span>{t.remedyAiSummaryBtn}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="rm-close-btn"
+                onClick={closeRemedyModal}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
           </div>
 
           {/* Body */}
-          <div className="modal-booking-body">
-            {isLoading ? (
-              <div className="text-center py-5">
-                <div className="spinner-border text-primary" role="status">
-                  <span className="visually-hidden">Đang tải...</span>
+          <div className="rm-body">
+            {isNotReady && (
+              <div className="rm-banner is-warn">
+                <AlertTriangle size={18} />
+                <div className="rm-banner-text">
+                  <strong>{t.remedyNotReadyTitle}:</strong>{" "}
+                  {visitStatus ? t.remedyNotReadyWaiting : t.remedyNotReadyNotCheckedIn}
                 </div>
-                <div className="mt-2 text-muted">Đang chuẩn bị danh mục y tế...</div>
+                <Link
+                  to="/doctor/queue"
+                  className="rm-banner-link"
+                  onClick={closeRemedyModal}
+                >
+                  <span>{t.remedyOpenQueue}</span>
+                  <ExternalLink size={14} />
+                </Link>
+              </div>
+            )}
+
+            {isEditing && (
+              <div className="rm-banner is-info">
+                <Info size={18} />
+                <div className="rm-banner-text">{t.remedyEditingBanner}</div>
+              </div>
+            )}
+
+            {isLoading ? (
+              <div className="rm-loading">
+                <Loader2 size={28} className="rm-spin text-primary" />
+                <span>{t.remedyLoading}</span>
               </div>
             ) : (
               <>
-                {/* 1. Thông tin bệnh nhân */}
                 <PatientInfoSection
                   patientInfo={patientInfo}
                   onChange={this.handlePatientInfoChange}
                   onChangeEmail={this.handleEmailChange}
+                  showExtra={showExtraInfo}
+                  onToggleExtra={() =>
+                    this.setState((prev) => ({ showExtraInfo: !prev.showExtraInfo }))
+                  }
+                  t={t}
                 />
 
-                {/* 2. Thông tin khám bệnh & Chẩn đoán */}
                 <ExaminationSection
                   examInfo={examInfo}
                   onChange={this.handleExamInfoChange}
                   allergyWarning={allergyWarning}
+                  t={t}
                 />
 
-                {/* 3. Tìm kiếm thuốc thông minh */}
-                <div className="section-card">
-                  <div className="section-title">
-                    <i className="fa fa-search text-primary me-2"></i>
-                    <span>Tìm kiếm & Thêm thuốc vào toa</span>
+                <div className="rm-card">
+                  <div className="rm-card-head">
+                    <div className="rm-card-title">
+                      <span className="rm-card-icon">
+                        <Search size={16} />
+                      </span>
+                      <span>{t.secSearchMed}</span>
+                    </div>
                   </div>
                   <Select
                     value={selectedMedicine}
                     onChange={this.handleMedicineSelect}
                     options={medicines}
-                    placeholder="Nhập tên thuốc hoặc công dụng (hỗ trợ tiếng Việt không dấu, ví dụ: ha sot, khang sinh)..."
+                    placeholder={t.phSearchMed}
                     isClearable
                     isSearchable
-                    noOptionsMessage={() => "Không tìm thấy thuốc phù hợp trong danh mục"}
-                    loadingMessage={() => "Đang tìm kiếm..."}
+                    noOptionsMessage={() => t.noMedOption}
+                    loadingMessage={() => t.loadingMed}
                     filterOption={(option, searchText) => {
                       if (!searchText) return true;
                       const normSearch = removeVietnameseTones(searchText);
@@ -1192,7 +1327,6 @@ class RemedyModal extends Component {
                   />
                 </div>
 
-                {/* 4. Bảng toa thuốc & tổng viện phí */}
                 <PrescriptionTable
                   prescription={prescription}
                   onPrescriptionChange={this.handlePrescriptionChange}
@@ -1202,37 +1336,40 @@ class RemedyModal extends Component {
                   examinationPrice={examinationPrice}
                   medicinePrice={medicinePrice}
                   totalPrice={totalPrice}
+                  t={t}
                 />
               </>
             )}
           </div>
 
           {/* Footer */}
-          <div className="modal-booking-footer">
+          <div className="rm-footer">
             <button
-              className="btn-booking-confirm"
-              onClick={this.handleSendRemedy}
-              disabled={isLoading || isProcessing}
-            >
-              {isProcessing ? (
-                <>
-                  <i className="fa fa-spinner fa-spin me-2"></i>
-                  <span>Đang xử lý & gửi đơn...</span>
-                </>
-              ) : (
-                <>
-                  <i className="fa fa-paper-plane me-2"></i>
-                  <span>Gửi đơn thuốc & Hóa đơn viện phí</span>
-                </>
-              )}
-            </button>
-            <button
-              className="btn-booking-cancel"
+              type="button"
+              className="rm-btn-cancel"
               onClick={closeRemedyModal}
               disabled={isProcessing}
             >
-              <i className="fa fa-times me-2"></i>
-              <span>Hủy bỏ</span>
+              <X size={15} />
+              <span>{t.btnCancel}</span>
+            </button>
+            <button
+              type="button"
+              className="rm-btn-submit"
+              onClick={this.handleSendRemedy}
+              disabled={isLoading || isProcessing || isNotReady}
+            >
+              {isProcessing ? (
+                <>
+                  <Loader2 size={16} className="rm-spin" />
+                  <span>{t.btnSendingRemedy}</span>
+                </>
+              ) : (
+                <>
+                  <Send size={15} />
+                  <span>{isEditing ? t.btnUpdateRemedy : t.btnSendRemedy}</span>
+                </>
+              )}
             </button>
           </div>
         </div>
