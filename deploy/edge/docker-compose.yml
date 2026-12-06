@@ -12,7 +12,6 @@ services:
       - "443:443"
       - "443:443/udp" # HTTP/3
     environment:
-      ACME_EMAIL: ${ACME_EMAIL:?điền ACME_EMAIL trong .env}
       LIFECARE_DOMAIN: ${LIFECARE_DOMAIN:?điền LIFECARE_DOMAIN trong .env}
       EMS_DOMAIN: ${EMS_DOMAIN:?điền EMS_DOMAIN trong .env}
     volumes:

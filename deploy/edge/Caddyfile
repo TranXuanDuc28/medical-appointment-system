@@ -1,7 +1,4 @@
-{
-	email {$ACME_EMAIL}
-}
-
+# (Tuỳ chọn) nhận cảnh báo hết hạn chứng chỉ: thêm vào khối toàn cục ở đây dòng  email ban@example.com
 # Mỗi ứng dụng một tên miền. HTTPS tự cấp/gia hạn; HTTP tự chuyển sang HTTPS.
 (security) {
 	header {
