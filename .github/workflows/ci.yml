@@ -1,21 +1,86 @@
-# CI repo cha: kiểm thử AI Service (Python) mỗi khi có PR/push vào main.
-# Backend và frontend có workflow riêng: ci-backend.yml, ci-frontend.yml (cùng thư mục này).
-name: CI (ai-service)
+# CI duy nhất cho cả monorepo: chạy MỌI job cho mỗi PR và mỗi lần push vào main (không lọc theo thư mục,
+# để có thể đặt "CI" làm check bắt buộc trong branch protection mà không bị kẹt khi PR không đụng thư mục nào đó).
+# Khi push vào main thành công, workflow "Deploy (VPS)" tự chạy (xem deploy.yml).
+name: CI
 
 on:
   push:
     branches: [main]
-    paths: ["ai-service/**", ".github/workflows/ci.yml"]
   pull_request:
-    paths: ["ai-service/**", ".github/workflows/ci.yml"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # PR: huỷ lần chạy cũ; main: chạy đủ để deploy đúng commit
 
 jobs:
-  ai-service:
+  backend:
+    name: backend
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    timeout-minutes: 15
+    env:
+      # Giá trị giả: chỉ để ứng dụng qua được bước kiểm tra biến môi trường; test thuần không kết nối DB
+      # (test cần MySQL thật chạy tay trước khi merge:  RUN_DB_TESTS=1 npm test)
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USERNAME: ci
+      DB_PASSWORD: ci
+      DB_DIALECT: mysql
+      DB_DATABASE_NAME: ci
+      JWT_SECRET: ci-secret-ci-secret-ci-secret-0001
+      JWT_REFRESH_SECRET: ci-refresh-ci-refresh-ci-refresh-02
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Cài thư viện
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Biên dịch (Babel)
+        run: npm run build-src
+      - name: Kiểm thử thuần (bỏ qua test cần MySQL)
+        run: npm test
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Cài thư viện
+        run: npm ci --legacy-peer-deps
+      - name: Kiểm thử
+        run: npm test -- --watchAll=false
+        env:
+          CI: "true"
+      - name: Build production
+        run: npm run build
+        env:
+          CI: "false" # CRA coi cảnh báo ESLint là lỗi khi CI=true; code cũ còn nhiều cảnh báo
+          REACT_APP_BACKEND_URL: http://localhost:6969
+
+  ai-service:
+    name: ai-service
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ai-service
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

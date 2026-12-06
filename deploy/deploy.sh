@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Triển khai Life Care TRÊN VPS. Dùng:  deploy/deploy.sh [nhánh|tag] [force]      (DRY_RUN=1: chỉ kiểm tra, không đổi gì)
+# Triển khai Life Care TRÊN VPS. Dùng:  deploy/deploy.sh [nhánh|tag|commit] [force]      (DRY_RUN=1: chỉ kiểm tra, không đổi gì)
 # Thứ tự: khoá chống chạy đồng thời -> sao lưu DB -> checkout -> build/up -> chờ healthy -> kiểm tra tên miền.
 # Lỗi sau khi đã đổi mã: tự quay về commit trước (LƯU Ý: migration DB đã chạy KHÔNG tự hoàn tác; có bản sao lưu ở ~/backups).
 set -Eeuo pipefail
@@ -21,7 +21,8 @@ main() {
   local PREV TARGET
   PREV=$(git rev-parse HEAD)
   git fetch -q --tags origin
-  TARGET=$(git rev-parse --verify -q "origin/$REF^{commit}" || git rev-parse --verify -q "refs/tags/$REF^{commit}") || die "không tìm thấy '$REF' (nhánh hoặc tag)"
+  # nhánh -> tag -> mã commit (workflow tự động truyền đúng SHA đã qua CI)
+  TARGET=$(git rev-parse --verify -q "origin/$REF^{commit}" || git rev-parse --verify -q "refs/tags/$REF^{commit}" || git rev-parse --verify -q "$REF^{commit}") || die "không tìm thấy '$REF' (nhánh, tag hoặc commit)"
   log "hiện tại ${PREV:0:8} -> mục tiêu ${TARGET:0:8} ($REF)"
 
   if [ "$TARGET" = "$PREV" ] && [ "$FORCE" != "force" ]; then
