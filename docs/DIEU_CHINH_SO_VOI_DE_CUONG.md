@@ -1,6 +1,6 @@
 # ĐIỀU CHỈNH SO VỚI ĐỀ CƯƠNG (NGUỒN DUY NHẤT CHO CÁC CHỖ KHÁC ĐỀ CƯƠNG)
 
-> Cập nhật: 27/11/2026. Đề cương đã ký (`Decuongchitiet.md` và 2 file PDF) **giữ nguyên làm bản gốc**; file này ghi rõ chỗ nào hệ thống thực tế **khác** đề cương, vì sao, và con số thật. Khi viết báo cáo hoặc trả lời hội đồng, **dùng số liệu ở đây**, không dùng số trong đề cương.
+> Cập nhật: 06/12/2026 (mục 3 theo hiện trạng). Đề cương đã ký (`Decuongchitiet.md` và 2 file PDF) **giữ nguyên làm bản gốc**; file này ghi rõ chỗ nào hệ thống thực tế **khác** đề cương, vì sao, và con số thật. Khi viết báo cáo hoặc trả lời hội đồng, **dùng số liệu ở đây**, không dùng số trong đề cương.
 > Mỗi chỗ lệch đều đi cùng một lý do kỹ thuật và vẫn đúng hướng đề tài (đặt lịch + hàng đợi + ML dự đoán thời gian). Số liệu ML lấy từ `medical-appointment-system/ai-service/reports/`.
 
 ## 1. Thống nhất các mâu thuẫn giữa các tài liệu
@@ -39,27 +39,32 @@ Hệ quả cần nói thật khi bảo vệ:
 - Cơ chế **dự phòng nhiều tầng**: AI lỗi/chậm → ngắt mạch → ETA dùng trung bình lịch sử của bác sĩ → mặc định 15 phút. Mỗi ETA ghi rõ `basis` = `ml` / `history` / `default`.
 - Ngoài ra có **đối sánh dự đoán và thực tế** (`GET /api/ai/metrics`): MAE của AI so với baseline trên các ca thật đã khám xong.
 
-## 3. Trạng thái thực hiện (27/11/2026)
+## 3. Trạng thái thực hiện (06/12/2026)
 
-> Toàn bộ code nằm trên các Pull Request đang mở (chưa merge vào `main`). Tình trạng cập nhật theo PR, xem GitHub.
+> Cập nhật theo mã nguồn hiện tại (mô hình V3). Số test/E2E ở `README.md` mục "Trạng thái". Phần **chưa làm / chưa kiểm** được ghi thẳng ở cột cuối, đừng nói là đã làm khi bảo vệ.
 
 | Hạng mục trong đề cương | Trạng thái | Ghi chú |
 |---|---|---|
 | Xác thực, RBAC, bảo mật, nhật ký audit, refresh token | **Xong** | Phân quyền theo permission, cấu hình trong DB; default-deny |
-| CSDL schema v2 | **Xong** | `DB_ThietKe_Moi.md` |
-| Đặt lịch, chống đặt trùng slot | **Xong** | Transaction + khoá dòng; có test đặt đồng thời |
-| Lõi hàng đợi (check-in, gọi số, khẩn cấp, dời lượt, vắng mặt, realtime) | **Xong (backend)** | `backend/QUEUE_ENGINE.md`; số thứ tự không trùng khi check-in song song |
-| ETA bằng ML + dự phòng + đối sánh AI | **Xong** | `backend/AI_INTEGRATION.md` |
-| Phân loại triệu chứng gợi ý chuyên khoa | **Xong (backend/AI)** | Chưa có ô nhập trên giao diện |
-| Nhắc hẹn 24h/2h, cảnh báo sắp đến lượt, API thông báo | **Xong (backend)** | `backend/REMINDERS.md`; chưa có email/SMS, mới INAPP + push + socket |
-| Cân bằng tải cho bệnh nhân vãng lai | **Xong một phần** | Tự chọn bác sĩ chờ ngắn nhất; **chưa có** chuyển vé giữa các phòng khi quá tải |
-| Bản đồ nhiệt phòng khám (Heatmap), thống kê Admin | **Chưa làm** | Cần API tổng hợp + giao diện |
-| Giao diện: e-Ticket QR, Live Queue Tracker, Cổng bác sĩ, TV sảnh, quản lý phòng, quản trị RBAC | **Chưa làm** (phần Lành) | Frontend mới có bản sửa tương thích backend v2 |
-| TV sảnh phát loa gọi số tiếng Việt (Text-to-Speech) | **Chưa làm** | Backend đã phát sự kiện `TICKET_CALLED` kèm câu đọc tiếng Việt; còn trình phát phía frontend |
-| Docker compose, triển khai | **Chưa làm** | |
-| Đo độ trễ WebSocket, kiểm thử 100–200 ca | **Chưa làm** | Hiện có test tự động (backend ~65 test, AI 107 test) và script smoke |
+| CSDL | **Xong (V3)** | `backend/docs/CSDL_V3.md` (sinh tự động từ schema thật), thiết kế ở `backend/docs/THIET_KE_V3.md` |
+| Đặt lịch, chống đặt trùng slot | **Xong** | Transaction + khoá dòng; test đặt đồng thời |
+| Huỷ / dời lịch hẹn | **Xong** | Dời cùng bác sĩ, tối đa 2 lần, còn ≥ 2 giờ; có nhật ký, thông báo, email; lịch đã check-in không huỷ được (huỷ vé). **Chưa có** đổi sang bác sĩ khác |
+| Lõi hàng đợi (check-in, gọi số, khẩn cấp, dời lượt, vắng mặt, realtime) | **Xong** | Có giao diện lễ tân, bác sĩ, điều dưỡng, TV, bệnh nhân (vé QR, theo dõi trực tiếp) |
+| ETA bằng ML + dự phòng + đối sánh AI | **Xong** | `backend/AI_INTEGRATION.md`; **màn hình "Độ chính xác ETA"** so ETA đã báo với thời gian chờ thực tế. Số liệu thật còn ít: chưa đủ ca để kết luận |
+| Phân loại triệu chứng gợi ý chuyên khoa | **Xong (backend/AI)** | **Chưa có ô nhập triệu chứng trên giao diện** (API `POST /api/ai/triage` đã sẵn) |
+| Nhắc hẹn 24h/2h, cảnh báo sắp đến lượt, thông báo | **Xong** | Thông báo trong ứng dụng + push + socket; email cho xác nhận lịch, dời lịch, đơn thuốc, thanh toán. **Chưa có SMS** |
+| Cân bằng tải cho bệnh nhân vãng lai | **Xong** | Tự chọn bác sĩ chờ ngắn nhất; điều phối viên chuyển vé giữa phòng |
+| Bản đồ nhiệt phòng khám, thống kê quản trị | **Xong** | Trang Điều phối: bản đồ nhiệt, thống kê, độ chính xác ETA, đánh giá |
+| Đánh giá sau khám | **Xong** | Mời đánh giá khi khám xong; 1–5 sao (chung/chờ/bác sĩ) + góp ý; tổng hợp theo bác sĩ và thời gian chờ. Chưa có đánh giá thật nhiều |
+| TV sảnh phát loa gọi số tiếng Việt | **Xong (trên trình duyệt)** | Có giọng đọc phía server (cache) + dự phòng giọng trình duyệt + chuông. **Chưa thử trên TV/loa thật** |
+| Docker compose, triển khai | **Xong** | `docker compose up --build`; chưa thử trên máy sạch; chatbot chưa nằm trong Compose |
+| Đo tải 100–200 ca, đo trễ WebSocket | **Xong** | `backend/LOAD_TEST.md`; điểm yếu: bão check-in đồng thời p95 vài giây |
+| Kiểm thử, CI | **Xong** | Test backend/frontend/AI, E2E API + giao diện; GitHub Actions chạy lint + test thuần |
+| Chưa kiểm trên thiết bị thật | **Chưa làm** | Giọng đọc tiếng Việt, máy quét QR, TV, điện thoại khổ nhỏ |
+| Huấn luyện lại ML bằng dữ liệu thật | **Chưa làm** | Cần ≥ 200 ca thật: `python -m ai_service export-real` rồi `train-duration --source real` |
+| Đổi các khoá API đã lộ trước đây | **Chưa làm (việc của chủ tài khoản)** | `.env` đã gỡ khỏi git nhưng khoá cũ còn trong lịch sử git |
 
 ## 4. Việc tài liệu còn lại
-- Viết lại `README.md` gốc theo hiện trạng (hiện còn mô tả kiểu BookingCare).
-- Cập nhật hoặc đánh dấu cũ `medical-appointment-system/docs/*.md` (viết trước khi đổi sang schema v2).
-- Xoá cột/mô tả lỗi thời trong báo cáo khoá luận khi viết chương 4–5 theo số liệu ở mục 2.
+- Chép số liệu/kịch bản demo vào báo cáo khoá luận (chương 4–5) theo số liệu ở mục 2; không dùng số trong đề cương.
+- Trước ngày bảo vệ: rà lại nhãn ĐÃ LÀM / CHƯA LÀM trong file câu hỏi bảo vệ và slide cho khớp bảng ở mục 3.
+- Sơ đồ cũ trong `docs/` (schema v1, UML trước V3) đã được đánh dấu lỗi thời; dùng `backend/docs/UML_V3.md` và `CSDL_V3.md`.
