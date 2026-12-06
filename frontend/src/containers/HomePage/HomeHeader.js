@@ -11,7 +11,6 @@ import { postLogout } from "../../services/userServices";
 import { disconnectSocket } from "../../socket";
 import lifeCareLogo from "../../assets/images/lifecare-logo.svg";
 import heroBanner1 from "../../assets/images/banner/lifecare-hero-1.jpg";
-import heroBanner2 from "../../assets/images/banner/lifecare-hero-2.jpg";
 import heroBanner3 from "../../assets/images/banner/lifecare-hero-3.jpg";
 
 class HomeHeader extends Component {
@@ -56,7 +55,7 @@ class HomeHeader extends Component {
       this.startMetricsCountUp();
       this.bannerTimer = setInterval(() => {
         this.setState((prev) => ({
-          activeBannerIndex: (prev.activeBannerIndex + 1) % 3,
+          activeBannerIndex: (prev.activeBannerIndex + 1) % 2,
         }));
       }, 4500);
     }
@@ -163,9 +162,7 @@ class HomeHeader extends Component {
       this.props.history.push("/general-exam");
       return;
     }
-    if (q.includes("tại nhà") || q.includes("xét nghiệm") || q.includes("lấy máu")) {
-      this.props.history.push("/at-home");
-    } else if (q.includes("bác sĩ") || q.includes("bs") || q.includes("doctor")) {
+    if (q.includes("bác sĩ") || q.includes("bs") || q.includes("doctor")) {
       this.props.history.push("/doctors");
     } else if (q.includes("tổng quát") || q.includes("gói khám")) {
       this.props.history.push("/general-exam");
@@ -205,15 +202,6 @@ class HomeHeader extends Component {
         route: "/doctors",
       },
       {
-        img: heroBanner2,
-        alt: "Life Care — Chăm sóc sức khỏe tại nhà",
-        tag: isVi ? "Life Care • Tại Nhà 24/7" : "Life Care • At-Home 24/7",
-        title: isVi
-          ? "Bác sĩ & điều dưỡng chăm sóc tận nơi cho gia đình bạn"
-          : "Doctors & nurses caring for your family at home",
-        route: "/at-home",
-      },
-      {
         img: heroBanner3,
         alt: "Life Care — Trung tâm chẩn đoán công nghệ cao",
         tag: isVi ? "Life Care • Công Nghệ Cao" : "Life Care • High-Tech Care",
@@ -226,7 +214,6 @@ class HomeHeader extends Component {
 
     const currentPath =
       (this.props.location && this.props.location.pathname) || "";
-    const isAtHome = currentPath === "/at-home";
     const isAtHospital =
       currentPath === "/medical-facility" ||
       currentPath === "/specialty" ||
@@ -236,7 +223,6 @@ class HomeHeader extends Component {
     const isSchedule = currentPath === "/lich-hen";
     const isChat = currentPath === "/chat-patient";
     const isAll =
-      !isAtHome &&
       !isAtHospital &&
       !isHealthyLiving &&
       !isSupport &&
@@ -294,14 +280,6 @@ class HomeHeader extends Component {
                     onClick={() => this.handleQuickNavigate("/home")}
                   >
                     <FormattedMessage id="homeheader.all" />
-                  </div>
-                  <div
-                    className={`subs-title1 ${
-                      isAtHome ? "subs-title1-active" : ""
-                    }`}
-                    onClick={() => this.handleQuickNavigate("/at-home")}
-                  >
-                    <FormattedMessage id="homeheader.at-home" />
                   </div>
                   <div
                     className={`subs-title1 ${
@@ -501,8 +479,8 @@ class HomeHeader extends Component {
 
                   <p className="hero-description">
                     {isVi
-                      ? "Đặt lịch khám nhanh chóng với đội ngũ Giáo sư, Bác sĩ chuyên khoa đầu ngành. Kết nối dịch vụ khám tại viện chuẩn quốc tế, chăm sóc tận nhà và trợ lý y tế AI 24/7."
-                      : "Book appointments effortlessly with top specialists. Seamless hospital visits, professional at-home care, and 24/7 AI health assistance."}
+                      ? "Đặt lịch khám nhanh chóng với đội ngũ Giáo sư, Bác sĩ chuyên khoa đầu ngành. Kết nối dịch vụ khám tại viện chuẩn quốc tế và trợ lý y tế AI 24/7."
+                      : "Book appointments effortlessly with top specialists. Seamless hospital visits and 24/7 AI health assistance."}
                   </p>
 
                   {/* Hero Search Form */}
@@ -547,12 +525,6 @@ class HomeHeader extends Component {
                     </button>
                     <button
                       type="button"
-                      onClick={() => this.handleQuickNavigate("/at-home")}
-                    >
-                      {isVi ? "Xét nghiệm tại nhà" : "Home testing"}
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => this.handleQuickNavigate("/doctors")}
                     >
                       {isVi ? "Bác sĩ nổi bật" : "Top doctors"}
@@ -574,11 +546,11 @@ class HomeHeader extends Component {
                     <button
                       type="button"
                       className="btn-hero-outline"
-                      onClick={() => this.handleQuickNavigate("/at-home")}
+                      onClick={() => this.handleQuickNavigate("/medical-facility")}
                     >
-                      <i className="fa fa-home"></i>
+                      <i className="fa fa-hospital-o"></i>
                       <span>
-                        {isVi ? "Khám & Xét nghiệm tại nhà" : "At-Home Care"}
+                        {isVi ? "Khám chữa bệnh tại viện" : "Hospital Care"}
                       </span>
                     </button>
                   </div>

@@ -25,8 +25,35 @@ class HandBookDetail extends Component {
     this.observer = null;
   }
 
-  async componentDidMount() {
+  componentDidMount() {
+    this.loadData();
+  }
+
+  componentDidUpdate(prevProps) {
+    // Bấm "Bài viết liên quan" chỉ đổi URL (cùng một component) => phải tải lại bài mới
+    if (
+      prevProps.match.params.id !== this.props.match.params.id ||
+      prevProps.language !== this.props.language
+    ) {
+      this.loadData();
+    }
+  }
+
+  loadData = async () => {
     const id = this.props.match.params.id;
+    if (this.observer) {
+      this.observer.disconnect();
+      this.observer = null;
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    this.setState({
+      loading: true,
+      error: null,
+      data: null,
+      relatedArticles: [],
+      headings: [],
+      activeHeadingId: "",
+    });
     if (!id) {
       this.setState({
         loading: false,
@@ -41,6 +68,7 @@ class HandBookDetail extends Component {
         id: id,
         lang: this.props.language,
       });
+      if (this.props.match.params.id !== id) return; // đã chuyển sang bài khác
       if (res.data) {
         // Process content and get headings
         const processed = this.processContentWithAnchors(
@@ -91,7 +119,7 @@ class HandBookDetail extends Component {
         error: "Có lỗi xảy ra khi tải bài viết",
       });
     }
-  }
+  };
 
   componentWillUnmount() {
     if (this.observer) {
@@ -372,22 +400,19 @@ class HandBookDetail extends Component {
           </div>
         </div>
 
-        {/* Banner */}
-        <div
-          className="handbook-banner"
-          style={{
-            background: `url(${data.image}) center center/cover no-repeat`,
-            minHeight: 300,
-            position: "relative",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
+        {/* Banner: nền ảnh làm mờ + ảnh bìa hiển thị trọn vẹn (không bị cắt thành dải mỏng) */}
+        <div className="handbook-banner">
+          <div
+            className="banner-bg"
+            style={{ backgroundImage: `url(${data.image})` }}
+          ></div>
           <div className="banner-overlay"></div>
-          <div className="container">
-            <div className="row">
-              <div className="col-lg-8 col-md-10 mx-auto text-center">
+          <div className="container banner-inner">
+            <div className="row align-items-center">
+              <div className="col-lg-7 col-12 banner-text">
+                {data.category && (
+                  <span className="banner-category">{data.category}</span>
+                )}
                 <h1 className="banner-title">{data.handbookData.title}</h1>
                 <div className="banner-meta">
                   <span className="meta-item">
@@ -399,6 +424,14 @@ class HandBookDetail extends Component {
                     {data.views || "0"} lượt xem
                   </span>
                 </div>
+              </div>
+              <div className="col-lg-5 col-12">
+                <div
+                  className="banner-cover"
+                  style={{ backgroundImage: `url(${data.image})` }}
+                  role="img"
+                  aria-label={data.handbookData.title}
+                ></div>
               </div>
             </div>
           </div>
@@ -593,7 +626,9 @@ class HandBookDetail extends Component {
                         />
                       </div>
                       <div className="article-content">
-                        <div className="article-category">Cẩm nang</div>
+                        <div className="article-category">
+                          {item.category || "Cẩm nang"}
+                        </div>
                         <h5 className="article-title">
                           {item.handbookData.title}
                         </h5>

@@ -74,6 +74,10 @@ services:
       # Tuỳ chọn (để trống thì tính năng tương ứng tự tắt): gửi email, thanh toán PayOS, push thông báo
       EMAIL_APP: ${EMAIL_APP:-}
       EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD:-}
+      # Đăng nhập Google/Facebook (để trống thì tính năng tự tắt). Server tự xác thực token với nhà cung cấp.
+      GOOGLE_CLIENT_ID: ${REACT_APP_GOOGLE_CLIENT_ID:-}
+      FACEBOOK_APP_ID: ${REACT_APP_FACEBOOK_APP_ID:-}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
       PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
       PAYOS_API_KEY: ${PAYOS_API_KEY:-}
       PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}

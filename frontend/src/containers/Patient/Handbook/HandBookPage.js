@@ -56,8 +56,8 @@ const WELLNESS_PILLARS = [
       "Hạn chế màn hình điện thoại 45 phút trước khi đi ngủ",
       "Giãn cơ cổ vai gáy 5 phút sau mỗi 1 giờ ngồi làm việc",
     ],
-    cta: "Vật lý trị liệu tại nhà",
-    route: "/at-home",
+    cta: "Đặt lịch tư vấn",
+    route: "/doctors",
   },
   {
     theme: "indigo",

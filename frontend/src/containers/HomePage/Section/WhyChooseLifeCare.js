@@ -128,11 +128,11 @@ class WhyChooseLifeCare extends Component {
         theme: "rose",
         icon: <FlexibleCareIcon />,
         title: isVi
-          ? "Chăm sóc linh hoạt Tại viện & Tại nhà"
-          : "Hospital & At-Home Care",
+          ? "Chăm sóc tận tâm Tại viện"
+          : "Dedicated Hospital Care",
         desc: isVi
-          ? "Đáp ứng trọn vẹn mọi nhu cầu từ khám chuyên khoa tại viện áp dụng thông tuyến BHYT đến bác sĩ, điều dưỡng thăm khám và lấy mẫu xét nghiệm tận nhà nhanh chóng, chu đáo."
-          : "Complete care options ranging from insured hospital specialist visits to convenient 24/7 at-home doctor consultations, nursing, and lab testing.",
+          ? "Đáp ứng trọn vẹn mọi nhu cầu từ khám chuyên khoa tại viện áp dụng thông tuyến BHYT đến thăm khám, xét nghiệm và chăm sóc sau điều trị nhanh chóng, chu đáo."
+          : "Complete care options ranging from insured hospital specialist visits to fast on-site lab testing and attentive follow-up care.",
       },
     ];
 

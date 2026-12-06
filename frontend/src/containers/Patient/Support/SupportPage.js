@@ -202,7 +202,7 @@ const SUPPORT_CATEGORIES = [
       },
       {
         title: "Tiền mặt & Thẻ ngân hàng",
-        desc: "Thanh toán trực tiếp bằng tiền mặt, thẻ ATM nội địa, Visa/MasterCard tại Quầy thu ngân Tầng 1 hoặc thanh toán tại nhà khi dùng dịch vụ Tại nhà.",
+        desc: "Thanh toán trực tiếp bằng tiền mặt, thẻ ATM nội địa, Visa/MasterCard tại Quầy thu ngân Tầng 1.",
       },
       {
         title: "Khấu trừ BHYT & Bảo lãnh viện phí",
@@ -220,7 +220,7 @@ const SUPPORT_CATEGORIES = [
       },
       {
         title: "Cash & Bank cards",
-        desc: "Pay directly by cash, local ATM card, or Visa/MasterCard at Floor 1 Cashier or during at-home visits.",
+        desc: "Pay directly by cash, local ATM card, or Visa/MasterCard at the Floor 1 Cashier.",
       },
       {
         title: "Health Insurance & Direct Billing",
@@ -389,9 +389,9 @@ const SUPPORT_FAQS = [
     category: "PAYMENT",
     featured: false,
     qVi: "Life Care hỗ trợ những hình thức thanh toán nào?",
-    aVi: "Life Care hỗ trợ thanh toán linh hoạt bằng Chuyển khoản VietQR tự động xác nhận ngay, Tiền mặt tại quầy thu ngân/tại nhà, thẻ ngân hàng và khấu trừ trực tiếp Bảo hiểm Y tế (BHYT) thông tuyến toàn quốc.",
+    aVi: "Life Care hỗ trợ thanh toán linh hoạt bằng Chuyển khoản VietQR tự động xác nhận ngay, Tiền mặt tại quầy thu ngân, thẻ ngân hàng và khấu trừ trực tiếp Bảo hiểm Y tế (BHYT) thông tuyến toàn quốc.",
     qEn: "Which payment methods does Life Care accept?",
-    aEn: "We accept instant VietQR bank transfers, cash at cashier/home, bank cards, and nationwide health insurance deductions.",
+    aEn: "We accept instant VietQR bank transfers, cash at the cashier, bank cards, and nationwide health insurance deductions.",
   },
   {
     id: 5,

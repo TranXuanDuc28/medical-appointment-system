@@ -39,7 +39,6 @@ import GeneralExamPage from "./Patient/GeneralExam/GeneralExamPage";
 import MedicalFacilityPage from "./Patient/Clinic/MedicalFacilityPage";
 import DoctorPage from "./Patient/Doctor/DoctorPage";
 import HandBookPage from "./Patient/Handbook/HandBookPage";
-import AtHomeCarePage from "./Patient/AtHome/AtHomeCarePage";
 import SupportPage from "./Patient/Support/SupportPage";
 import { useSelector } from "react-redux";
 import { getSocket } from "../socket";
@@ -325,7 +324,6 @@ class App extends Component {
                   <Route path="/handbook/:id" component={HandBookDetail} />
                   <Route path="/lich-hen" component={AppointmentHistory} />
                   <Route path="/ve-kham" component={MyQueue} />
-                  <Route path={path.AT_HOME_PAGE} component={AtHomeCarePage} />
                   <Route path={path.SUPPORT_PAGE} component={SupportPage} />
 
                   <Route path="/health-test" component={AppQuestion} />
