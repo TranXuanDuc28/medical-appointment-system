@@ -1,0 +1,40 @@
+.wb-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 16px;
+
+  .btn { line-height: 1.5; height: auto; }
+  .wb-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    h2 { margin: 0; flex: 1; font-size: 22px; }
+  }
+  .wb-date { max-width: 180px; }
+  .wb-hint { color: #64748b; font-size: 13px; margin: 8px 0; }
+  .wb-error { background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+  .wb-total { margin: 8px 0; }
+  .wb-empty { color: #94a3b8; }
+  .wb-field { display: block; margin-bottom: 10px; }
+  .wb-amount { font-size: 20px; font-variant-numeric: tabular-nums; }
+
+  .wb-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    th { text-align: left; font-size: 12px; color: #64748b; padding: 6px; border-bottom: 1px solid #e2e8f0; }
+    td { padding: 8px 6px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr.paid { background: #f0fdf4; }
+    .wb-no { font-weight: 800; font-size: 18px; color: #1d4ed8; white-space: nowrap; }
+    .wb-sub { font-size: 12px; color: #64748b; }
+    .wb-paid { color: #15803d; font-weight: 600; }
+    .wb-unpaid { color: #b45309; font-weight: 600; }
+  }
+
+  @media (max-width: 700px) {
+    .wb-table thead { display: none; }
+    .wb-table td { display: block; border: 0; padding: 2px 6px; }
+    .wb-table tr { display: block; border-bottom: 1px solid #e2e8f0; padding: 8px 0; }
+  }
+}

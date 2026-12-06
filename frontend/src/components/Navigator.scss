@@ -1,0 +1,215 @@
+@import "../styles/common.scss";
+
+.navigator-menu {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+
+    @include respond-to(sm) {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    &.list-unstyled,
+    .list-unstyled {
+        list-style-type: none;
+    }
+
+    .menu-group {
+        position: relative;
+        border-radius: 8px;
+        transition: background-color 0.14s ease;
+
+        &:hover {
+            cursor: pointer;
+            background-color: #f0f9ff;
+        }
+
+        @include respond-to(sm) {
+            border-radius: 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .menu-group-name {
+            line-height: 36px;
+            padding: 0 14px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #334155;
+            white-space: nowrap;
+
+            &:hover {
+                color: #0369a1;
+            }
+
+            @include respond-to(sm) {
+                line-height: 44px;
+            }
+        }
+
+        .menu-list {
+            display: none;
+            background-color: #ffffff;
+            border: 1px solid #dbe7f0;
+            border-radius: 10px;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+            color: #1e293b;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            z-index: 1001;
+            padding: 6px;
+            min-width: 230px;
+
+            @include respond-to(sm) {
+                position: static;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+                border-top: 1px solid #e2e8f0;
+                padding: 0;
+            }
+
+            .menu {
+                position: relative;
+                width: 100%;
+                padding: 0 12px;
+                height: 36px;
+                line-height: 36px;
+                border-radius: 7px;
+                text-transform: none;
+                font-size: 13.5px;
+                transition: background-color 0.12s ease;
+
+                @include respond-to(sm) {
+                    height: 40px;
+                    line-height: 40px;
+                    border-radius: 0;
+                    border-bottom: 1px solid #f1f5f9;
+                }
+
+                .menu-link {
+                    display: block;
+                    text-decoration: none;
+                    color: #334155;
+                    font-weight: 500;
+                }
+
+                .sub-menu-list {
+                    display: none;
+                    background-color: #ffffff;
+                    border: 1px solid #dbe7f0;
+                    border-radius: 10px;
+                    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+                    position: absolute;
+                    z-index: 1001;
+                    top: -6px;
+                    left: calc(100% + 4px);
+                    padding: 6px;
+                    min-width: 210px;
+
+                    @include respond-to(sm) {
+                        position: static;
+                        border: 0;
+                        border-radius: 0;
+                        box-shadow: none;
+                        background-color: #f8fafc;
+                        padding: 0;
+                    }
+
+                    .sub-menu {
+                        padding: 0 12px;
+                        height: 34px;
+                        line-height: 34px;
+                        border-radius: 6px;
+                        white-space: nowrap;
+
+                        @include respond-to(sm) {
+                            padding-left: 28px;
+                            border-radius: 0;
+                        }
+
+                        &:hover {
+                            background-color: #f0f9ff;
+                        }
+
+                        .sub-menu-link {
+                            text-decoration: none;
+                            color: #334155;
+                            display: block;
+                        }
+
+                        &.active a {
+                            font-weight: 700;
+                            color: #0284c7;
+                        }
+                    }
+                }
+
+                &.active {
+                    background-color: #e0f2fe;
+
+                    .menu-link,
+                    span {
+                        font-weight: 700;
+                        color: #0369a1;
+                    }
+                }
+
+                &:hover {
+                    background-color: #f0f9ff;
+
+                    .menu-link {
+                        color: #0369a1;
+                    }
+
+                    .sub-menu-list {
+                        display: block;
+                    }
+                }
+
+                .icon-right {
+                    display: block;
+                    position: absolute;
+                    z-index: 1001;
+                    top: 0;
+                    right: 10px;
+                    color: #94a3b8;
+
+                    @include respond-to(sm) {
+                        position: static;
+                        float: right;
+                        margin-top: 10px;
+                    }
+                }
+            }
+        }
+
+        &:hover {
+            .menu-list {
+                display: block;
+            }
+        }
+    }
+}
+
+.mobile-menu-toggle {
+    display: none;
+}
+
+@include respond-to(sm) {
+    .navigator-menu {
+        .menu-group {
+            .menu-list {
+                display: none;
+
+                &.show {
+                    display: block;
+                }
+            }
+        }
+    }
+}

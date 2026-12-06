@@ -1,0 +1,127 @@
+.rb-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+
+  h2 { font-size: 22px; margin-bottom: 12px; }
+  .btn { line-height: 1.5; height: auto; }
+  code { font-size: 12px; color: #475569; }
+
+  .rb-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid #e2e8f0;
+    margin-bottom: 16px;
+    button {
+      background: none;
+      border: 0;
+      padding: 8px 16px;
+      font-weight: 600;
+      color: #64748b;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      &.on { color: #1d4ed8; border-bottom-color: #1d4ed8; }
+    }
+  }
+
+  .rb-error { background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; grid-column: 1 / -1; }
+  .rb-empty { color: #94a3b8; }
+  .rb-hint { color: #64748b; font-size: 12px; margin-top: 8px; }
+  .rb-note { background: #eff6ff; color: #1e40af; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+
+  .rb-roles {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .rb-list {
+    ul { list-style: none; margin: 0 0 10px; padding: 0; }
+    li button {
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 6px;
+      display: flex;
+      flex-direction: column;
+      &.on { border-color: #1d4ed8; background: #eff6ff; }
+      .rb-code { font-size: 11px; color: #64748b; }
+      .rb-n { font-size: 12px; color: #475569; }
+    }
+  }
+
+  .rb-detail {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .rb-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    h3 { font-size: 18px; margin: 0 0 4px; small { color: #64748b; } }
+    p { color: #475569; margin: 0 0 8px; }
+  }
+  .rb-group {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 4px 12px 8px;
+    margin-bottom: 10px;
+    legend { font-size: 14px; font-weight: 700; width: auto; padding: 0 6px; margin: 0; small { color: #64748b; font-weight: 400; margin-left: 4px; } }
+    .rb-link { background: none; border: 0; color: #2563eb; font-size: 12px; margin-left: 10px; font-weight: 400; }
+  }
+  .rb-perm {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+    cursor: pointer;
+    input { margin: 0; }
+    span { flex: 1; }
+    &.locked { color: #94a3b8; cursor: not-allowed; }
+    &.changed { background: #fef9c3; border-radius: 4px; }
+  }
+  .rb-save {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    padding: 10px 0;
+    border-top: 1px solid #e2e8f0;
+    span { flex: 1; }
+    .add { color: #15803d; }
+    .del { color: #b91c1c; }
+  }
+  .rb-field { display: block; margin-bottom: 10px; }
+
+  .rb-filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    select { max-width: 240px; }
+  }
+  .rb-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    th { text-align: left; font-size: 12px; color: #64748b; padding: 6px; border-bottom: 1px solid #e2e8f0; }
+    td { padding: 6px; border-bottom: 1px solid #f1f5f9; vertical-align: top; font-size: 13px; }
+    tr.bad { background: #fef2f2; }
+    .rb-meta { color: #475569; word-break: break-word; max-width: 360px; }
+  }
+  .rb-sub { font-size: 11px; color: #64748b; }
+  .rb-chip { font-size: 11px; background: #e2e8f0; border-radius: 10px; padding: 1px 7px; }
+  .rb-pager { display: flex; align-items: center; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+
+  @media (max-width: 800px) {
+    .rb-roles { grid-template-columns: 1fr; }
+  }
+}
