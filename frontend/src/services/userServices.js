@@ -6,6 +6,14 @@ const handleLoginApi = (email, password) => {
   return axios.post("/api/login", { email, password });
 };
 
+// Gửi access token của Google/Facebook lên server để server tự xác thực
+const handleLoginGoogleApi = (accessToken) => {
+  return axios.post("/api/login-google", { accessToken });
+};
+const handleLoginFacebookApi = (accessToken) => {
+  return axios.post("/api/login-facebook", { accessToken });
+};
+
 const handlePatientChatLogin = (email, password) => {
   return axios.post("/api/login-patient-chat", { email, password });
 };
@@ -117,6 +125,8 @@ const saveFCMTokenService = (data) => {
 export {
   registerUser,
   handleLoginApi,
+  handleLoginGoogleApi,
+  handleLoginFacebookApi,
   handleGetAllUsers,
   createNewUsersServices,
   deleteUsersServices,

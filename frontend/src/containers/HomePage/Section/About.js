@@ -20,12 +20,12 @@ const PATIENT_REVIEWS = [
     initials: "TH",
     avatarBg: "linear-gradient(135deg, #0284c7, #38bdf8)",
     name: "Lê Thị Thu Hương",
-    serviceVi: "Khám Nhi & Xét nghiệm tại nhà",
-    serviceEn: "Pediatric & At-Home Lab Test",
+    serviceVi: "Khám Nhi & Xét nghiệm",
+    serviceEn: "Pediatric & Lab Test",
     commentVi:
-      "Bé nhà mình sốt nên đặt bác sĩ khám tại nhà của Life Care. Điều dưỡng lấy mẫu nhẹ nhàng, bé không khóc và có kết quả online ngay trong buổi chiều.",
+      "Bé nhà mình sốt nên đặt lịch khám Nhi tại Life Care. Điều dưỡng lấy mẫu nhẹ nhàng, bé không khóc và có kết quả online ngay trong buổi chiều.",
     commentEn:
-      "Booked Life Care's at-home pediatric visit when my child had a fever. Gentle nurse, stress-free care, and fast online test results.",
+      "Booked a Life Care pediatric visit when my child had a fever. Gentle nurse, stress-free care, and fast online test results.",
   },
   {
     initials: "ĐK",
@@ -67,9 +67,9 @@ const VIDEO_CHAPTERS = [
     labelVi: "0:12 Dịch vụ",
     labelEn: "0:12 Services",
     scriptVi:
-      "Dễ dàng lựa chọn khám tại viện chuẩn quốc tế có bảo hiểm y tế, hoặc dịch vụ bác sĩ và xét nghiệm tận nhà 24 trên 7.",
+      "Dễ dàng lựa chọn khám tại viện chuẩn quốc tế có bảo hiểm y tế, cùng trợ lý y tế AI hỗ trợ 24 trên 7.",
     scriptEn:
-      "Choose between international-standard hospital visits with insurance support, or 24/7 at-home doctors and testing.",
+      "Choose between international-standard hospital visits with insurance support, plus a 24/7 AI health assistant.",
   },
   {
     id: 3,

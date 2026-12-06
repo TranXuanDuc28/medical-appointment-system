@@ -35,7 +35,7 @@ class HomeFooter extends Component {
               <p className="footer-desc">
                 {isVi
                   ? "Life Care — Nền tảng chăm sóc sức khỏe toàn diện, kết nối bệnh nhân với đội ngũ bác sĩ chuyên khoa uy tín, dịch vụ khám tại viện và chăm sóc tận nhà chuẩn quốc tế."
-                  : "Life Care — Comprehensive healthcare platform connecting patients with trusted specialists, hospital care, and professional at-home medical services."}
+                  : "Life Care — Comprehensive healthcare platform connecting patients with trusted specialists and hospital care."}
               </p>
               <div className="footer-contact-list">
                 <div className="contact-item">
@@ -61,9 +61,6 @@ class HomeFooter extends Component {
               <ul className="footer-links">
                 <li onClick={() => this.handleNavigate("/specialty")}>
                   {isVi ? "Khám chuyên khoa" : "Specialty examination"}
-                </li>
-                <li onClick={() => this.handleNavigate("/at-home")}>
-                  {isVi ? "Dịch vụ y tế tại nhà" : "At-home healthcare"}
                 </li>
                 <li onClick={() => this.handleNavigate("/medical-facility")}>
                   {isVi ? "Khám chữa bệnh tại viện" : "Hospital care"}
