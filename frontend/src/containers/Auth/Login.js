@@ -4,12 +4,7 @@ import { push } from "connected-react-router";
 
 import * as actions from "../../store/actions";
 import "./Login.scss";
-import {
-  handleLoginApi,
-  handleLoginGoogleApi,
-  handleLoginFacebookApi,
-} from "../../services/userServices";
-import SocialLoginButtons from "./SocialLoginButtons";
+import { handleLoginApi } from "../../services/userServices";
 import { reconnectSocket } from "../../socket";
 import logo from "../../assets/images/lifecare-logo.svg";
 import heroImg from "../../assets/images/banner/lifecare-hero-1.jpg";
@@ -56,29 +51,6 @@ class Login extends Component {
           });
         }
       }
-    }
-  };
-  // Đăng nhập Google/Facebook: server xác thực token rồi cấp phiên như đăng nhập thường
-  handleSocialLogin = async (apiCall, token) => {
-    this.setState({ errMessage: "" });
-    try {
-      const data = await apiCall(token);
-      if (data && data.errCode === 0) {
-        this.props.userLoginSuccess(data.users);
-        reconnectSocket();
-      } else {
-        this.setState({
-          errMessage: (data && data.errMessage) || "Đăng nhập thất bại",
-        });
-      }
-    } catch (error) {
-      this.setState({
-        errMessage:
-          (error.response &&
-            error.response.data &&
-            error.response.data.errMessage) ||
-          "Không thể đăng nhập, vui lòng thử lại",
-      });
     }
   };
   isShowHidePassword = () => {
@@ -162,16 +134,6 @@ class Login extends Component {
             <div className="forget-password">
               <span>Bạn quên mật khẩu?</span>
             </div>
-            <div className="login-divider">
-              <span>Hoặc đăng nhập với</span>
-            </div>
-            <SocialLoginButtons
-              onGoogle={(t) => this.handleSocialLogin(handleLoginGoogleApi, t)}
-              onFacebook={(t) =>
-                this.handleSocialLogin(handleLoginFacebookApi, t)
-              }
-              onError={(msg) => this.setState({ errMessage: msg })}
-            />
           </div>
         </div>
       </div>

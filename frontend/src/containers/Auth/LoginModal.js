@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { connect } from "react-redux";
 import * as actions from "../../store/actions";
-import { handlePatientChatLogin } from "../../services/userServices";
+import {
+  handlePatientChatLogin,
+  handleLoginGoogleApi,
+  handleLoginFacebookApi,
+} from "../../services/userServices";
 import { reconnectSocket } from "../../socket";
-import { GoogleLogin, googleLogout } from "@react-oauth/google";
-import FacebookLogin from "@greatsumini/react-facebook-login";
-import { jwtDecode } from "jwt-decode"; // đúng với version mới
+import SocialLoginButtons from "./SocialLoginButtons";
 import "./LoginModal.scss";
 import RegisterModal from "./RegisterModal"; // Thêm dòng này
 
@@ -60,57 +62,27 @@ const LoginModal = ({ onClose, onLoginSuccess, patientLoginSuccess }) => {
     }
   };
 
-  // Xử lý đăng nhập Google thành công
-  const handleGoogleSuccess = (credentialResponse) => {
-    if (credentialResponse.credential) {
-      try {
-        const decoded = jwtDecode(credentialResponse.credential);
-        const fullName = (decoded.name || decoded.given_name || "").trim();
-        const nameParts = fullName.split(" ");
-        const firstName =
-          nameParts.length > 1
-            ? nameParts.slice(0, -1).join(" ")
-            : decoded.given_name || fullName;
-        const lastName =
-          decoded.family_name ||
-          (nameParts.length > 1 ? nameParts[nameParts.length - 1] : "");
-
-        patientLoginSuccess({
-          id: decoded.sub ? decoded.sub.substring(0, 5) : Date.now().toString(),
-          firstName: firstName,
-          lastName: lastName,
-          email: decoded.email,
-          avatar: decoded.picture,
-          isGoogle: true,
-        });
+  // Đăng nhập Google/Facebook: gửi access token lên server, server tự xác thực với nhà cung cấp rồi cấp cookie phiên
+  // (không còn tin dữ liệu do trình duyệt tự giải mã). Kết quả lưu vào kho bệnh nhân như đăng nhập bằng mật khẩu.
+  const handleSocialLogin = async (apiCall, accessToken) => {
+    setErrMessage("");
+    setIsLoading(true);
+    try {
+      const data = await apiCall(accessToken);
+      if (data && data.errCode === 0) {
+        patientLoginSuccess(data.users);
+        reconnectSocket();
         onLoginSuccess();
-      } catch (err) {
-        console.error("Decode Google Token Error:", err);
-        setErrMessage("Đăng nhập Google thất bại!");
+      } else {
+        setErrMessage((data && data.errMessage) || "Đăng nhập thất bại");
       }
-    }
-  };
-
-  const handleFacebookResponse = (response) => {
-    if (response && !response.error) {
-      const fullName = (response.name || "").trim();
-      const nameParts = fullName.split(" ");
-      const firstName =
-        nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : fullName;
-      const lastName =
-        nameParts.length > 1 ? nameParts[nameParts.length - 1] : "";
-
-      patientLoginSuccess({
-        id: response.id || Date.now().toString(),
-        firstName: firstName,
-        lastName: lastName,
-        email: response.email || "",
-        avatar: response.picture && response.picture.data ? response.picture.data.url : "",
-        isFacebook: true,
-      });
-      onLoginSuccess();
-    } else {
-      setErrMessage("Đăng nhập Facebook thất bại");
+    } catch (error) {
+      setErrMessage(
+        (error.response && error.response.data && error.response.data.errMessage) ||
+          "Không thể đăng nhập, vui lòng thử lại"
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -181,48 +153,12 @@ const LoginModal = ({ onClose, onLoginSuccess, patientLoginSuccess }) => {
                 <span>Hoặc đăng nhập bằng</span>
               </div>
 
-              <div className="social-login-wrapper">
-                <div className="google-btn-container">
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={() => setErrMessage("Đăng nhập Google thất bại")}
-                    size="large"
-                    shape="pill"
-                    width="340"
-                    text="signin_with"
-                    logo_alignment="left"
-                  />
-                </div>
-
-                <div className="facebook-btn-container">
-                  <FacebookLogin
-                    appId={
-                      process.env.REACT_APP_FACEBOOK_APP_ID
-                    }
-                    autoLoad={false}
-                    fields="name,email,picture"
-                    onProfileSuccess={handleFacebookResponse}
-                    onFail={(error) => {
-                      console.log("Facebook Login Failed:", error);
-                      setErrMessage("Đăng nhập Facebook thất bại");
-                    }}
-                    render={({ onClick }) => (
-                      <button
-                        type="button"
-                        className="facebook-custom-btn"
-                        onClick={onClick}
-                      >
-                        <span className="facebook-icon-wrapper">
-                          <i className="fab fa-facebook-f"></i>
-                        </span>
-                        <span className="facebook-text">
-                          Đăng nhập bằng Facebook
-                        </span>
-                      </button>
-                    )}
-                  />
-                </div>
-              </div>
+              <SocialLoginButtons
+                disabled={isLoading}
+                onGoogle={(t) => handleSocialLogin(handleLoginGoogleApi, t)}
+                onFacebook={(t) => handleSocialLogin(handleLoginFacebookApi, t)}
+                onError={setErrMessage}
+              />
 
               <div className="modal-footer">
                 <p>
