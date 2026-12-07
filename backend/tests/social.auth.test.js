@@ -304,6 +304,44 @@ test("Facebook: /me không có id => errCode 11", async () => {
   assert.equal((await social.socialLogin("facebook", "tok")).errCode, 11);
 });
 
+// ---------------- Ảnh đại diện ----------------
+
+test("Google: trả ảnh đại diện cho trình duyệt nhưng KHÔNG lưu vào DB", async () => {
+  mockFetch(googleOk({ picture: "https://lh3.googleusercontent.com/a/avatar" }));
+  const st = mockDb(null);
+  const r = await social.socialLogin("google", "tok");
+  assert.equal(r.errCode, 0);
+  assert.equal(r.users.avatar, "https://lh3.googleusercontent.com/a/avatar");
+  assert.equal(st.created[0].avatar, undefined, "không được ghi avatar xuống bản ghi user");
+  assert.ok(!("image" in st.created[0]), "không ghi đè cột image");
+});
+
+test("Google: không có ảnh => không có trường avatar trong kết quả", async () => {
+  mockFetch(googleOk({ picture: undefined }));
+  mockDb(patient());
+  const r = await social.socialLogin("google", "tok");
+  assert.equal(r.errCode, 0);
+  assert.equal("avatar" in r.users, false);
+});
+
+test("Facebook: xin ảnh lớn qua Graph API và trả URL ảnh; không lưu vào DB", async () => {
+  mockFetch(fbOk({ picture: { data: { url: "https://platform-lookaside.fbsbx.com/avatar.jpg" } } }));
+  const st = mockDb(null);
+  const r = await social.socialLogin("facebook", "tok");
+  assert.equal(r.errCode, 0);
+  assert.equal(r.users.avatar, "https://platform-lookaside.fbsbx.com/avatar.jpg");
+  assert.equal(st.created[0].avatar, undefined);
+  assert.ok(decodeURIComponent(calls.find((c) => c.url.startsWith(FB_ME)).url).includes("picture.type(large)"));
+});
+
+test("Facebook: không có ảnh => không có trường avatar", async () => {
+  mockFetch(fbOk({ picture: undefined }));
+  mockDb(patient({ email: "binh@example.com" }));
+  const r = await social.socialLogin("facebook", "tok");
+  assert.equal(r.errCode, 0);
+  assert.equal("avatar" in r.users, false);
+});
+
 // ---------------- Lỗi hạ tầng ----------------
 
 test("lỗi mạng/ngoại lệ không lộ chi tiết nội bộ cho client (errCode -1)", async () => {

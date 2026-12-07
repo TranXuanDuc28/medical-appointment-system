@@ -43,7 +43,7 @@ const verifyGoogle = async (accessToken) => {
   if (!p.email || p.email_verified !== true) {
     throw new SocialAuthError(12, "Email Google chưa được xác minh");
   }
-  return { email: p.email.toLowerCase(), ...splitName(p.name, p.given_name, p.family_name) };
+  return { email: p.email.toLowerCase(), avatar: p.picture || "", ...splitName(p.name, p.given_name, p.family_name) };
 };
 
 const verifyFacebook = async (accessToken) => {
@@ -59,12 +59,13 @@ const verifyFacebook = async (accessToken) => {
     throw new SocialAuthError(11, "Token Facebook không hợp lệ");
   }
   const p = await getJson(
-    `${GRAPH}/me?fields=id,name,first_name,last_name,email&access_token=${encodeURIComponent(accessToken)}`
+    `${GRAPH}/me?fields=id,name,first_name,last_name,email,picture.type(large)&access_token=${encodeURIComponent(accessToken)}`
   );
   if (!p.id) throw new SocialAuthError(11, "Không lấy được thông tin Facebook");
   // Facebook có thể không trả email (tài khoản đăng ký bằng SĐT): dùng địa chỉ định danh nội bộ
   const email = (p.email || `fb_${p.id}@facebook.invalid`).toLowerCase();
-  return { email, ...splitName(p.name, p.first_name, p.last_name) };
+  const avatar = (p.picture && p.picture.data && p.picture.data.url) || "";
+  return { email, avatar, ...splitName(p.name, p.first_name, p.last_name) };
 };
 
 const USER_ATTRS = ["id", "email", "roleId", "firstName", "lastName", "image", "isActive", "tokenVersion"];
@@ -98,6 +99,8 @@ const socialLogin = async (provider, accessToken) => {
     const full = await db.User.findOne({ attributes: USER_ATTRS, where: { id: user.id }, include: USER_INCLUDE, raw: false, nest: true });
     const plain = full.get({ plain: true });
     if (plain.image) plain.image = Buffer.from(plain.image, "base64").toString("binary");
+    // Ảnh đại diện của nhà cung cấp chỉ để hiển thị ở trình duyệt, KHÔNG lưu vào DB
+    if (profile.avatar) plain.avatar = profile.avatar;
     db.User.update({ lastLoginAt: new Date() }, { where: { id: plain.id } }).catch(() => {});
     return { errCode: 0, errMessage: "Ok!", users: plain };
   } catch (e) {
