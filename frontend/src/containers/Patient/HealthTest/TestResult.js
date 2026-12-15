@@ -1,83 +1,146 @@
-import React, { useState, useEffect } from "react";
-import { Activity, Heart, Brain } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { useSelector } from "react-redux";
+import { useHistory } from "react-router-dom";
+import {
+  Activity,
+  AlertTriangle,
+  CalendarCheck,
+  CheckCircle2,
+  ClipboardList,
+  HeartPulse,
+  Home,
+  Loader2,
+  Printer,
+  RotateCcw,
+  ShieldAlert,
+  Stethoscope,
+} from "lucide-react";
 import { submitAssessment } from "../../../services/questionService";
+import { LANGUAGE } from "../../../utils";
+
+const SEVERITY_STYLES = {
+  low: {
+    bg: "#dcfce7",
+    color: "#15803d",
+    bar: "#16a34a",
+    icon: CheckCircle2,
+  },
+  mild: {
+    bg: "#e0f2fe",
+    color: "#0369a1",
+    bar: "#0284c7",
+    icon: Activity,
+  },
+  moderate: {
+    bg: "#fef3c7",
+    color: "#b45309",
+    bar: "#d97706",
+    icon: AlertTriangle,
+  },
+  high: {
+    bg: "#fee2e2",
+    color: "#b91c1c",
+    bar: "#dc2626",
+    icon: ShieldAlert,
+  },
+};
 
 const TestResult = ({
   testId,
+  testKey,
+  testTitle,
+  recommendedSpecialty,
   answers,
-  onRestart,
-  onBackToHome,
   result,
   setResult,
-  testKey,
+  onRestart,
+  onBackToHome,
 }) => {
-  const [loading, setLoading] = useState(true);
-  console.log("TestResult props:", result);
+  const history = useHistory();
+  const language = useSelector((state) => state.app.language);
+  const patientInfo = useSelector((state) => state.patient.patientInfo);
+  const isVi = language !== LANGUAGE.EN;
+  const lang = isVi ? "vi" : "en";
+
+  const [loading, setLoading] = useState(!result);
+  const [errorMsg, setErrorMsg] = useState("");
+  const submittedRef = useRef(false);
+
   useEffect(() => {
-    if (answers.length === 0) {
+    if (!answers || answers.length === 0) {
       onBackToHome();
       return;
     }
-    if (!result) {
-      submitAnswers();
-    } else {
+    if (result || submittedRef.current) {
       setLoading(false);
+      return;
     }
-  }, []);
+    submittedRef.current = true;
 
-  const submitAnswers = async () => {
-    try {
-      const userId = "user_" + Date.now();
-      const response = await submitAssessment({
-        userId,
-        category_question_id: testId,
-        testKey,
-        answers,
-      });
-      setResult(response);
-      setLoading(false);
-    } catch (error) {
-      console.error("Error submitting assessment:", error);
-      setLoading(false);
-    }
-  };
-
-  const getHealthColor = (percentage) => {
-    if (percentage >= 85) return "text-success bg-success-subtle";
-    if (percentage >= 70) return "text-primary bg-primary-subtle";
-    if (percentage >= 50) return "text-warning bg-warning-subtle";
-    if (percentage >= 30) return "text-danger bg-danger-subtle";
-    return "text-danger bg-danger-subtle";
-  };
-
-  const getHealthIcon = (percentage) => {
-    if (percentage >= 70) return <Heart size={32} className="text-success" />;
-    if (percentage >= 50)
-      return <Activity size={32} className="text-primary" />;
-    return <Brain size={32} className="text-warning" />;
-  };
+    const run = async () => {
+      try {
+        setLoading(true);
+        const userId =
+          patientInfo && patientInfo.id
+            ? String(patientInfo.id)
+            : "user_" + Date.now();
+        const res = await submitAssessment({
+          userId,
+          category_question_id: testId,
+          testKey,
+          answers,
+          lang,
+        });
+        if (res && res.errCode === 0) {
+          setResult(res);
+        } else {
+          setErrorMsg(
+            (res && res.errMessage) ||
+              (isVi ? "Không thể xử lý kết quả." : "Unable to calculate results.")
+          );
+        }
+      } catch (err) {
+        console.error("Error submitting assessment:", err);
+        setErrorMsg(
+          isVi
+            ? "Đã xảy ra lỗi khi gửi bài đánh giá."
+            : "An error occurred while submitting your assessment."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+    run();
+  }, [answers, isVi, lang, onBackToHome, patientInfo, result, setResult, testId, testKey]);
 
   if (loading) {
     return (
-      <div className="d-flex align-items-center justify-content-center vh-100">
-        <div className="text-center">
-          <div
-            className="spinner-border text-primary mb-3"
-            style={{ width: "3rem", height: "3rem" }}
-          ></div>
-          <p className="fs-5 text-secondary">Đang xử lý kết quả...</p>
-        </div>
+      <div className="ht-container-narrow text-center py-5 text-muted">
+        <Loader2 size={32} className="ht-spin mb-2" />
+        <p>
+          {isVi
+            ? "Đang phân tích kết quả & tổng hợp khuyến nghị..."
+            : "Analyzing your results & preparing recommendations..."}
+        </p>
       </div>
     );
   }
 
-  if (!result) {
+  if (!result || !result.score) {
     return (
-      <div className="d-flex align-items-center justify-content-center vh-100">
-        <div className="text-center">
-          <h2 className="text-danger fw-bold mb-3">Không thể tải kết quả</h2>
-          <button onClick={onBackToHome} className="btn btn-primary">
-            Quay về trang chủ
+      <div className="ht-container-narrow">
+        <div className="ht-state-card">
+          <div className="state-icon">
+            <ClipboardList size={26} />
+          </div>
+          <h3>{isVi ? "Không thể tải kết quả" : "Unable to Load Results"}</h3>
+          <p>{errorMsg}</p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={onBackToHome}
+          >
+            {isVi ? "Quay lại danh sách bài test" : "Back to Tests"}
           </button>
         </div>
       </div>
@@ -85,85 +148,138 @@ const TestResult = ({
   }
 
   const { score, advice } = result;
+  const severity = score.severity || "mild";
+  const sevStyle = SEVERITY_STYLES[severity] || SEVERITY_STYLES.mild;
+  const SevIcon = sevStyle.icon || HeartPulse;
+  const specialty = result.recommendedSpecialty || recommendedSpecialty;
+
+  const cleanAdvice = String(advice || "")
+    .replace(/\*\*/g, "")
+    .replace(/##/g, "")
+    .replace(/\\n/g, "\n");
+  const paragraphs = cleanAdvice
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
   return (
-    <div className="container py-5">
-      <div className="card shadow-lg rounded-4 overflow-hidden">
-        {/* Header */}
-        <div className="bg-gradient p-4 text-white text-center bg-primary">
-          <h1 className="h3 fw-bold">Kết Quả</h1>
+    <div className="ht-container-narrow">
+      <div className="ht-result-card">
+        <div className="result-banner">
+          <h2>{isVi ? "Kết Quả Đánh Giá Sức Khỏe" : "Health Assessment Results"}</h2>
+          <p>{testTitle}</p>
         </div>
 
-        {/* Body */}
-        <div className="card-body p-4">
-          {/* Score */}
-          <div className="d-flex justify-content-center align-items-center mb-4">
-            {getHealthIcon(score.percentage)}
-            <div className="ms-3 text-center">
+        <div className="result-body">
+          {/* Score Summary */}
+          <div className="score-summary-box">
+            <div className="score-left">
               <div
-                className={`display-4 fw-bold ${
-                  getHealthColor(score.percentage).split(" ")[0]
-                } mb-2`}
+                className="score-icon-wrap"
+                style={{ backgroundColor: sevStyle.bg, color: sevStyle.color }}
               >
-                {score.percentage}%
+                <SevIcon size={28} />
               </div>
-              <div
-                className={`badge rounded-pill px-3 py-2 ${getHealthColor(
-                  score.percentage
-                )}`}
-              >
-                {score.totalScore}/{score.maxScore} điểm
+              <div>
+                <div className="score-big" style={{ color: sevStyle.color }}>
+                  {score.totalScore} / {score.maxScore}{" "}
+                  <span style={{ fontSize: "16px", fontWeight: 600 }}>
+                    {isVi ? "điểm" : "pts"} ({score.percentage}%)
+                  </span>
+                </div>
+                <div className="score-sub">
+                  {isVi
+                    ? "Chỉ số sàng lọc dựa trên câu trả lời của bạn"
+                    : "Screening score based on your responses"}
+                </div>
               </div>
             </div>
+
+            <span
+              className="severity-pill"
+              style={{ backgroundColor: sevStyle.bg, color: sevStyle.color }}
+            >
+              {score.healthLevel}
+            </span>
           </div>
 
-          {/* Progress Bar */}
-          <div className="progress mb-4" style={{ height: "12px" }}>
+          {/* Score bar */}
+          <div className="ht-progress-track mb-4" style={{ height: "10px" }}>
             <div
-              className={`progress-bar ${getHealthColor(score.percentage)}`}
-              role="progressbar"
-              style={{ width: `${score.percentage}%` }}
-              aria-valuenow={score.percentage}
-              aria-valuemin="0"
-              aria-valuemax="100"
+              className="ht-progress-fill"
+              style={{
+                width: `${Math.max(4, score.percentage)}%`,
+                background: sevStyle.bar,
+              }}
             ></div>
           </div>
 
-          {/* Advice */}
-          <div className="bg-light rounded-3 p-3 mb-4">
-            <h5 className="fw-semibold text-dark mb-3 d-flex align-items-center">
-              <Brain size={20} className="me-2 text-primary" />
-              Lời Khuyên Sức Khỏe
-            </h5>
-            {advice
-              .replace(/\*\*/g, "")
-              .replace(/\#\#/g, "")
-              .split("\\n\\n")
-              .map(
-                (line, index) =>
-                  line.trim() && (
-                    <p key={index} className="text-secondary mb-2">
-                      {line.split("\\n").map((subline, subIndex) => (
-                        <React.Fragment key={subIndex}>
-                          {subline}
-                          <br />
-                        </React.Fragment>
-                      ))}
-                    </p>
-                  )
-              )}
+          {/* Structured Advice */}
+          <div className="advice-panel">
+            <h4>
+              <Stethoscope size={19} />
+              <span>
+                {isVi
+                  ? "Khuyến Nghị Chăm Sóc Sức Khỏe"
+                  : "Personalized Health Recommendations"}
+              </span>
+            </h4>
+            {paragraphs.map((block, idx) => (
+              <p key={idx}>
+                {block.split("\n").map((line, lIdx) => (
+                  <React.Fragment key={lIdx}>
+                    {line}
+                    {lIdx < block.split("\n").length - 1 && <br />}
+                  </React.Fragment>
+                ))}
+              </p>
+            ))}
           </div>
 
-          {/* Buttons */}
-          <div className="d-flex justify-content-center gap-3">
-            <button onClick={onRestart} className="btn btn-primary">
-              Làm Lại Bài Test
+          {/* Action Buttons */}
+          <div className="result-actions">
+            {specialty && specialty.id && (
+              <button
+                type="button"
+                className="btn btn-primary d-inline-flex align-items-center gap-2 px-4 py-2 fw-bold"
+                onClick={() =>
+                  history.push(`/detail-specialty/${specialty.id}`)
+                }
+              >
+                <CalendarCheck size={17} />
+                <span>
+                  {isVi
+                    ? `Đặt khám khoa ${specialty.name}`
+                    : `Book ${specialty.name}`}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="btn btn-outline-primary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold"
+              onClick={onRestart}
+            >
+              <RotateCcw size={16} />
+              <span>{isVi ? "Làm lại bài test" : "Retake Test"}</span>
             </button>
-            <button onClick={onBackToHome} className="btn btn-secondary">
-              Trang Chủ
+
+            <button
+              type="button"
+              className="btn btn-outline-secondary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold"
+              onClick={onBackToHome}
+            >
+              <Home size={16} />
+              <span>{isVi ? "Chọn bài test khác" : "Other Tests"}</span>
             </button>
-            <button onClick={() => window.print()} className="btn btn-success">
-              In Kết Quả
+
+            <button
+              type="button"
+              className="btn btn-outline-success d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold"
+              onClick={() => window.print()}
+            >
+              <Printer size={16} />
+              <span>{isVi ? "In kết quả" : "Print"}</span>
             </button>
           </div>
         </div>

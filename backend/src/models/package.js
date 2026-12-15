@@ -6,8 +6,10 @@ module.exports = (sequelize, DataTypes) => {
       name: DataTypes.STRING,
       description: DataTypes.TEXT,
       price: DataTypes.DECIMAL(12, 2),
+      originalPrice: DataTypes.DECIMAL(12, 2),
       image: DataTypes.STRING,
       category: DataTypes.STRING(100),
+      badgeColor: DataTypes.STRING(32),
       gender: DataTypes.ENUM("male", "female", "both"),
       ageRange: DataTypes.STRING(32),
       duration: DataTypes.INTEGER, // phút
@@ -25,6 +27,7 @@ module.exports = (sequelize, DataTypes) => {
   Package.associate = (models) => {
     Package.belongsTo(models.Facility, { foreignKey: "facilityId", as: "facilityData" });
     Package.belongsTo(models.Specialty, { foreignKey: "specialtyId", as: "specialtyData" });
+    Package.hasMany(models.PackageTranslation, { foreignKey: "packageId", as: "translations" });
   };
   return Package;
 };

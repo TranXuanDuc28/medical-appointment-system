@@ -61,6 +61,9 @@ const getAllDetailSpecialtyById = (data) => {
 const getHospital = (data) => {
   return axios.get(`/api/hospital?lang=${data.lang}`);
 };
+const getHospitalPortal = (lang = "vi") => {
+  return axios.get(`/api/hospital/portal?lang=${lang}`);
+};
 const saveHospital = (data) => {
   return axios.put("/api/hospital", data);
 };
@@ -137,6 +140,7 @@ export {
   getAllSpecialty,
   getAllDetailSpecialtyById,
   getHospital,
+  getHospitalPortal,
   saveHospital,
   createNewHandBook,
   getAllHandBook,

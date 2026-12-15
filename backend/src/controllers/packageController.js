@@ -4,6 +4,29 @@ import { Op } from 'sequelize';
 import { specialtyInclude, specialtyShape, sendError, jsonText, withNumericRating } from '../utils/apiHelpers';
 import { msToDate } from '../utils/dateKey';
 
+const packageTranslationInclude = () => ({
+    model: db.PackageTranslation,
+    as: 'translations',
+    required: false,
+});
+
+const applyPackageTranslation = (pkgJson, lang = 'vi') => {
+    const list = Array.isArray(pkgJson.translations) ? pkgJson.translations : [];
+    const tr = list.find((x) => x.lang === lang) || list.find((x) => x.lang === 'vi') || list[0];
+    if (tr) {
+        if (tr.name) pkgJson.name = tr.name;
+        if (tr.badge) pkgJson.badge = tr.badge;
+        if (tr.description) pkgJson.description = tr.description;
+        if (tr.itemsSummary) pkgJson.itemsSummary = tr.itemsSummary;
+        if (tr.includedServices) pkgJson.includedServices = tr.includedServices;
+        if (tr.excludedServices) pkgJson.excludedServices = tr.excludedServices;
+        if (tr.requirements) pkgJson.requirements = tr.requirements;
+        if (tr.notes) pkgJson.notes = tr.notes;
+    }
+    delete pkgJson.translations;
+    return pkgJson;
+};
+
 let getAllPackages = async (req, res) => {
     try {
         let lang = req.query.lang || 'vi';
@@ -15,7 +38,8 @@ let getAllPackages = async (req, res) => {
                     as: 'facilityData',
                     attributes: ['name', 'description', 'logo']
                 },
-                specialtyInclude(lang)
+                specialtyInclude(lang),
+                packageTranslationInclude()
             ],
             order: [['isFeatured', 'DESC'], ['createdAt', 'DESC'], ['id', 'ASC']],
             raw: false
@@ -25,7 +49,7 @@ let getAllPackages = async (req, res) => {
             let pkgJson = pkg.get({ plain: true });
             pkgJson.specialtyData = specialtyShape(pkgJson.specialtyData);
             withNumericRating(pkgJson.facilityData);
-            return pkgJson;
+            return applyPackageTranslation(pkgJson, lang);
         });
 
         return res.status(200).json({
@@ -45,6 +69,7 @@ let getAllPackages = async (req, res) => {
 
 let getFeaturedPackages = async (req, res) => {
     try {
+        let lang = req.query.lang || 'vi';
         let packages = await db.Package.findAll({
             where: {
                 isActive: true,
@@ -55,17 +80,20 @@ let getFeaturedPackages = async (req, res) => {
                     model: db.Facility,
                     as: 'facilityData',
                     attributes: ['name', 'description', 'logo']
-                }
+                },
+                packageTranslationInclude()
             ],
             order: [['createdAt', 'DESC'], ['id', 'ASC']],
             limit: 8,
             raw: false
         });
 
+        let formattedPackages = packages.map((pkg) => applyPackageTranslation(pkg.get({ plain: true }), lang));
+
         return res.status(200).json({
             errCode: 0,
             message: 'OK',
-            data: packages
+            data: formattedPackages
         });
     } catch (error) {
         logger.info(error);
@@ -97,7 +125,8 @@ let getPackageById = async (req, res) => {
                     as: 'facilityData',
                     attributes: ['name', 'description', 'logo', 'address', 'phone', 'email', 'website']
                 },
-                specialtyInclude(lang)
+                specialtyInclude(lang),
+                packageTranslationInclude()
             ],
             raw: false
         });
@@ -111,7 +140,8 @@ let getPackageById = async (req, res) => {
 
         let pkgJson = packageData.get({ plain: true });
         pkgJson.specialtyData = specialtyShape(pkgJson.specialtyData);
-            withNumericRating(pkgJson.facilityData);
+        withNumericRating(pkgJson.facilityData);
+        applyPackageTranslation(pkgJson, lang);
 
         return res.status(200).json({
             errCode: 0,
@@ -205,6 +235,7 @@ let searchPackages = async (req, res) => {
         }
         orderClause.push(['id', 'ASC']); // ổn định thứ tự khi trùng giá trị
 
+        let lang = req.query.lang || 'vi';
         let packages = await db.Package.findAndCountAll({
             where: whereClause,
             include: [
@@ -213,7 +244,8 @@ let searchPackages = async (req, res) => {
                     as: 'facilityData',
                     attributes: ['id', 'name', 'description', 'logo', 'address', 'type', 'level', 'rating']
                 },
-                specialtyInclude(req.query.lang || 'vi')
+                specialtyInclude(lang),
+                packageTranslationInclude()
             ],
             order: orderClause,
             limit: parseInt(limit),
@@ -239,7 +271,7 @@ let searchPackages = async (req, res) => {
             let pkgJson = pkg.get({ plain: true });
             pkgJson.specialtyData = specialtyShape(pkgJson.specialtyData);
             withNumericRating(pkgJson.facilityData);
-            return pkgJson;
+            return applyPackageTranslation(pkgJson, lang);
         });
 
         return res.status(200).json({

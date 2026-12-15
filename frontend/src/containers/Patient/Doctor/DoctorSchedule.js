@@ -1,15 +1,21 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import * as actions from "../../../store/actions";
-import { CRUD_ACTION, LANGUAGE } from "../../../utils";
-import Select from "react-select";
-import { ToastContainer, toast } from "react-toastify";
-import _ from "lodash";
+import { toast } from "react-toastify";
 import moment from "moment";
-import localization from "moment/locale/vi";
-import "../../../utils/constant";
-import { getScheduleDoctorByDate } from "../../../services/doctorServices";
+import "moment/locale/vi";
 import { FormattedMessage } from "react-intl";
+import {
+  AlertTriangle,
+  Calendar,
+  CalendarCheck,
+  CalendarX2,
+  Clock,
+  Hand,
+  History,
+  Lock,
+} from "lucide-react";
+import { LANGUAGE } from "../../../utils";
+import { getScheduleDoctorByDate } from "../../../services/doctorServices";
 import BookingModal from "./Modal/BookingModal";
 import { getSocket } from "../../../socket";
 
@@ -24,43 +30,30 @@ class DoctorSchedule extends Component {
       allAvailableTime: [],
       isOpenModalBooking: false,
       dataTime: {},
-      showBookingForm: false,
       email: "",
     };
     this.timer = null;
   }
 
-  async componentDidMount() {
-    let { language, patientInfo } = this.props;
-    let allDay = this.getArrays(language);
+  componentDidMount() {
+    const { language, patientInfo, doctorIdFromParent } = this.props;
+    const allDay = this.getArrays(language);
+    // Sau 16:30 hôm nay hầu hết khung giờ trong ngày đã qua -> mặc định mở sẵn ngày mai cho tiện đặt
+    const defaultDay =
+      moment().hour() >= 17 && allDay[1] ? allDay[1].value : allDay[0].value;
 
-    // Connect user to Socket.IO
     if (!socket.connected) socket.connect();
     if (patientInfo) {
       socket.emit("ADD_USER", patientInfo);
     }
 
-    // Fetch initial slots for the first day and join the room
-    if (this.props.doctorIdFromParent) {
-      socket.emit("GET_SLOTS", {
-        doctorId: this.props.doctorIdFromParent,
-        date: String(allDay[0].value),
-      });
-      socket.emit("JOIN_ROOM", {
-        doctorId: this.props.doctorIdFromParent,
-        date: String(allDay[0].value),
-      });
-    }
+    this.onSlotsReceived = (data) => {
+      if (data && Array.isArray(data.data)) {
+        this.setState({ allAvailableTime: data.data });
+      }
+    };
 
-    // Listen for available slots
-    socket.on("SLOTS_RECEIVED", (data) => {
-      this.setState({
-        allAvailableTime: data.data || [],
-      });
-    });
-
-    // Listen for slot updates (e.g., when a slot is booked)
-    socket.on("SLOT_UPDATED", ({ doctorId, date, timeType, status }) => {
+    this.onSlotUpdated = ({ doctorId, date, timeType, status }) => {
       if (
         +doctorId === +this.props.doctorIdFromParent &&
         +date === +this.state.selectedDay
@@ -73,16 +66,18 @@ class DoctorSchedule extends Component {
           ),
         }));
       }
-    });
+    };
 
-    // Handle errors
-    socket.on("ERROR", ({ message }) => {
-      toast.error(message);
-    });
+    this.onSocketError = ({ message }) => {
+      if (message) toast.error(message);
+    };
 
-    // Handle reconnection to sync state
-    socket.on("connect", () => {
-      if (this.props.doctorIdFromParent && this.state.selectedDay) {
+    this.onSocketConnect = () => {
+      if (
+        this.props.doctorIdFromParent &&
+        String(this.props.doctorIdFromParent) !== "-1" &&
+        this.state.selectedDay
+      ) {
         socket.emit("GET_SLOTS", {
           doctorId: +this.props.doctorIdFromParent,
           date: String(this.state.selectedDay),
@@ -92,49 +87,95 @@ class DoctorSchedule extends Component {
           date: String(this.state.selectedDay),
         });
       }
+    };
+
+    socket.on("SLOTS_RECEIVED", this.onSlotsReceived);
+    socket.on("SLOT_UPDATED", this.onSlotUpdated);
+    socket.on("ERROR", this.onSocketError);
+    socket.on("connect", this.onSocketConnect);
+
+    this.setState({ allDays: allDay, selectedDay: defaultDay }, () => {
+      if (doctorIdFromParent && String(doctorIdFromParent) !== "-1") {
+        this.loadSlots(doctorIdFromParent, defaultDay);
+      }
     });
 
-    this.setState({
-      allDays: allDay,
-      selectedDay: allDay[0].value,
-    });
-
-    // Real-time minute timer to automatically update expired status as time ticks
     this.timer = setInterval(() => {
       this.forceUpdate();
     }, 60000);
   }
 
-  componentWillUnmount() {
-    if (this.timer) {
-      clearInterval(this.timer);
+  componentDidUpdate(prevProps) {
+    if (prevProps.language !== this.props.language) {
+      const allDay = this.getArrays(this.props.language);
+      this.setState({ allDays: allDay });
     }
-    socket.off("SLOTS_RECEIVED");
-    socket.off("SLOT_UPDATED");
-    socket.off("ERROR");
-    socket.off("connect");
+    if (
+      prevProps.doctorIdFromParent !== this.props.doctorIdFromParent &&
+      this.props.doctorIdFromParent &&
+      String(this.props.doctorIdFromParent) !== "-1"
+    ) {
+      const allDay = this.getArrays(this.props.language);
+      const defaultDay =
+        moment().hour() >= 17 && allDay[1] ? allDay[1].value : allDay[0].value;
+      this.setState({ allDays: allDay, selectedDay: defaultDay }, () => {
+        this.loadSlots(this.props.doctorIdFromParent, defaultDay);
+      });
+    }
   }
 
-  getArrays = (language) => {
-    let allDay = [];
-    for (let i = 0; i < 7; i++) {
-      let object = {};
+  componentWillUnmount() {
+    if (this.timer) clearInterval(this.timer);
+    if (this.onSlotsReceived) socket.off("SLOTS_RECEIVED", this.onSlotsReceived);
+    if (this.onSlotUpdated) socket.off("SLOT_UPDATED", this.onSlotUpdated);
+    if (this.onSocketError) socket.off("ERROR", this.onSocketError);
+    if (this.onSocketConnect) socket.off("connect", this.onSocketConnect);
+  }
 
+  loadSlots = async (doctorId, date) => {
+    if (!doctorId || String(doctorId) === "-1" || !date) return;
+
+    // 1. Tải nhanh qua REST API để luôn có lịch ngay cả khi socket đang kết nối
+    try {
+      const res = await getScheduleDoctorByDate(doctorId, date);
+      if (
+        res &&
+        res.errCode === 0 &&
+        Array.isArray(res.data) &&
+        String(this.props.doctorIdFromParent) === String(doctorId)
+      ) {
+        this.setState({ allAvailableTime: res.data });
+      }
+    } catch (e) {
+      // Fallback sang socket bên dưới
+    }
+
+    // 2. Đăng ký phòng Socket realtime để nhận cập nhật chỗ trống tức thì
+    socket.emit("GET_SLOTS", {
+      doctorId: +doctorId,
+      date: String(date),
+    });
+    socket.emit("JOIN_ROOM", {
+      doctorId: +doctorId,
+      date: String(date),
+    });
+  };
+
+  getArrays = (language) => {
+    const allDay = [];
+    for (let i = 0; i < 7; i += 1) {
+      const object = {};
       if (language === LANGUAGE.VI) {
         if (i === 0) {
-          let ddMM = moment(new Date()).format("DD/MM");
-          let today = `Hôm nay - ${ddMM}`;
-          object.label = today;
+          object.label = `Hôm nay - ${moment(new Date()).format("DD/MM")}`;
         } else {
           object.label = this.capitalizeFirst(
-            moment(new Date()).add(i, "days").format("dddd - DD/MM")
+            moment(new Date()).locale("vi").add(i, "days").format("dddd - DD/MM")
           );
         }
       } else {
         if (i === 0) {
-          let ddMM = moment(new Date()).format("DD/MM");
-          let today = `Today - ${ddMM}`;
-          object.label = today;
+          object.label = `Today - ${moment(new Date()).format("DD/MM")}`;
         } else {
           object.label = moment(new Date())
             .add(i, "days")
@@ -142,7 +183,6 @@ class DoctorSchedule extends Component {
             .format("ddd - DD/MM");
         }
       }
-
       object.value = moment(new Date())
         .add(i, "days")
         .startOf("days")
@@ -152,21 +192,12 @@ class DoctorSchedule extends Component {
     return allDay;
   };
 
-  handleChangeSelect = async (event) => {
-    if (this.props.doctorIdFromParent && this.props.doctorIdFromParent != -1) {
-      let doctorId = this.props.doctorIdFromParent;
-      let date = event.target.value;
-
-      socket.emit("GET_SLOTS", {
-        doctorId,
-        date,
-      });
-      socket.emit("JOIN_ROOM", {
-        doctorId,
-        date,
-      });
-
+  handleChangeSelect = (event) => {
+    const doctorId = this.props.doctorIdFromParent;
+    if (doctorId && String(doctorId) !== "-1") {
+      const date = Number(event.target.value);
       this.setState({ selectedDay: date });
+      this.loadSlots(doctorId, date);
     }
   };
 
@@ -174,9 +205,6 @@ class DoctorSchedule extends Component {
     return str.charAt(0).toUpperCase() + str.slice(1);
   }
 
-  /**
-   * Check if a time slot has already passed in real-time
-   */
   isSlotExpired = (item) => {
     const { selectedDay } = this.state;
     if (!selectedDay) return false;
@@ -184,19 +212,8 @@ class DoctorSchedule extends Component {
     const selectedMoment = moment(Number(selectedDay));
     const now = moment();
 
-    // Past date entirely (e.g. yesterday)
-    if (selectedMoment.isBefore(now, "day")) {
-      return true;
-    }
-
-    // Future date (tomorrow, day after...) -> not expired
-    if (!selectedMoment.isSame(now, "day")) {
-      return false;
-    }
-
-    // If TODAY: check against slot start hour/minute
-    let startHour = null;
-    let startMin = 0;
+    if (selectedMoment.isBefore(now, "day")) return true;
+    if (!selectedMoment.isSame(now, "day")) return false;
 
     const TIME_MAP = {
       T1: 8,
@@ -209,6 +226,8 @@ class DoctorSchedule extends Component {
       T8: 16,
     };
 
+    let startHour = null;
+    let startMin = 0;
     if (item.timeType && TIME_MAP[item.timeType] !== undefined) {
       startHour = TIME_MAP[item.timeType];
     } else if (item.timeTypeData && item.timeTypeData.valueVi) {
@@ -222,25 +241,19 @@ class DoctorSchedule extends Component {
     if (startHour !== null) {
       const currentHour = now.hour();
       const currentMin = now.minute();
-
-      if (currentHour > startHour) {
-        return true;
-      }
-      if (currentHour === startHour && currentMin >= startMin) {
-        return true;
-      }
+      if (currentHour > startHour) return true;
+      if (currentHour === startHour && currentMin >= startMin) return true;
     }
-
     return false;
   };
 
   handleClickScheduleTime = (time) => {
     const { patientInfo, language } = this.props;
+    const isVi = language !== LANGUAGE.EN;
 
-    // Check if slot expired before opening modal
     if (this.isSlotExpired(time)) {
       toast.warn(
-        language === LANGUAGE.VI
+        isVi
           ? "Khung giờ khám này đã qua. Vui lòng chọn khung giờ khác hoặc ngày tiếp theo!"
           : "This appointment slot has passed. Please select another slot or date!"
       );
@@ -249,9 +262,9 @@ class DoctorSchedule extends Component {
 
     if (!patientInfo) {
       toast.warn(
-        language === LANGUAGE.VI
+        isVi
           ? "Bạn cần đăng nhập để tiếp tục đặt lịch!"
-          : "Please login to proceed with booking!"
+          : "Please sign in to proceed with booking!"
       );
       return;
     }
@@ -264,41 +277,14 @@ class DoctorSchedule extends Component {
   };
 
   closeBookingModal = () => {
-    this.setState({
-      isOpenModalBooking: false,
-    });
+    this.setState({ isOpenModalBooking: false });
   };
 
-  async componentDidUpdate(prevProps, prevState, snapshot) {
-    if (prevProps.language !== this.props.language) {
-      let allDay = this.getArrays(this.props.language);
-      this.setState({
-        allDays: allDay,
-      });
-    }
-    if (
-      prevProps.doctorIdFromParent !== this.props.doctorIdFromParent &&
-      this.props.doctorIdFromParent !== -1
-    ) {
-      let allDay = this.getArrays(this.props.language);
-
-      socket.emit("GET_SLOTS", {
-        doctorId: +this.props.doctorIdFromParent,
-        date: String(allDay[0].value),
-      });
-      socket.emit("JOIN_ROOM", {
-        doctorId: +this.props.doctorIdFromParent,
-        date: String(allDay[0].value),
-      });
-
-      this.setState({ allDays: allDay, selectedDay: allDay[0].value });
-    }
-  }
-
   render() {
-    let { allDays, allAvailableTime, dataTime, isOpenModalBooking } =
+    const { allDays, allAvailableTime, dataTime, isOpenModalBooking } =
       this.state;
-    let { language } = this.props;
+    const { language } = this.props;
+    const isVi = language !== LANGUAGE.EN;
 
     let hasAvailableSlots = false;
 
@@ -306,42 +292,37 @@ class DoctorSchedule extends Component {
       <>
         <div className="schedule-container">
           <div className="schedule-header">
-            <div className="all-schedule">
-              <i className="far fa-calendar-check select-icon"></i>
+            <div className="all-schedule d-inline-flex align-items-center gap-2">
+              <CalendarCheck size={16} className="select-icon" />
               <select
                 value={this.state.selectedDay}
-                onChange={(event) => this.handleChangeSelect(event)}
+                onChange={this.handleChangeSelect}
               >
-                {allDays &&
-                  allDays.length > 0 &&
-                  allDays.map((item, index) => {
-                    return (
-                      <option value={item.value} key={index}>
-                        {item.label}
-                      </option>
-                    );
-                  })}
+                {allDays.map((item, index) => (
+                  <option value={item.value} key={index}>
+                    {item.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
 
           <div className="all-available-time">
-            <div className="text-calendar">
-              <i className="fas fa-calendar-alt"></i>
+            <div className="text-calendar d-flex align-items-center gap-2">
+              <Calendar size={16} />
               <span className="calendar-title">
                 <FormattedMessage id="patient.detail-doctor.schedule" />
               </span>
             </div>
 
-            <div className="schedule-guide">
-              <i className="far fa-hand-point-up"></i>
+            <div className="schedule-guide d-flex align-items-center gap-2">
+              <Hand size={14} />
               <span>
                 <FormattedMessage id="patient.detail-doctor.choose" />
                 <FormattedMessage id="patient.detail-doctor.book-free" />
               </span>
             </div>
 
-            {/* Comprehensive Legend: Còn trống, Đã đặt, Đã qua giờ */}
             <div className="schedule-legend">
               <span className="legend-item available">
                 <span className="legend-dot available-dot"></span>
@@ -360,64 +341,63 @@ class DoctorSchedule extends Component {
             <div className="time-content">
               {allAvailableTime && allAvailableTime.length > 0 ? (
                 allAvailableTime.map((item, index) => {
-                  let timeDisplay =
-                    language === LANGUAGE.VI
+                  const timeDisplay = item.timeTypeData
+                    ? isVi
                       ? item.timeTypeData.valueVi
-                      : item.timeTypeData.valueEn;
+                      : item.timeTypeData.valueEn
+                    : item.timeType;
 
-                  let isBooked = item.status === "booked";
-                  let isExpired = this.isSlotExpired(item);
+                  const isBooked = item.status === "booked";
+                  const isExpired = this.isSlotExpired(item);
 
                   if (!isBooked && !isExpired) {
                     hasAvailableSlots = true;
                   }
 
                   let buttonClass = "btn-active";
-                  let iconClass = "far fa-clock slot-icon";
-                  let titleTooltip =
-                    language === LANGUAGE.VI
-                      ? "Bấm để đặt lịch khám"
-                      : "Click to book this slot";
+                  let SlotIcon = Clock;
+                  let titleTooltip = isVi
+                    ? "Bấm để đặt lịch khám"
+                    : "Click to book this slot";
 
                   if (isExpired) {
                     buttonClass = "btn-expired";
-                    iconClass = "fas fa-history slot-icon";
-                    titleTooltip =
-                      language === LANGUAGE.VI
-                        ? "Khung giờ này đã qua trong ngày"
-                        : "This appointment slot has passed today";
+                    SlotIcon = History;
+                    titleTooltip = isVi
+                      ? "Khung giờ này đã qua trong ngày"
+                      : "This appointment slot has passed today";
                   } else if (isBooked) {
                     buttonClass = "btn-disabled";
-                    iconClass = "fas fa-lock slot-icon";
-                    titleTooltip =
-                      language === LANGUAGE.VI
-                        ? "Khung giờ này đã kín lịch"
-                        : "This slot is booked";
+                    SlotIcon = Lock;
+                    titleTooltip = isVi
+                      ? "Khung giờ này đã kín lịch"
+                      : "This slot is booked";
                   }
 
                   return (
                     <button
-                      key={index}
+                      type="button"
+                      key={item.id || index}
                       className={`time-slot-btn ${
-                        language === LANGUAGE.VI ? "btn-vie" : "btn-en"
+                        isVi ? "btn-vie" : "btn-en"
                       } ${buttonClass}`}
                       onClick={() => this.handleClickScheduleTime(item)}
                       disabled={isBooked || isExpired}
                       title={titleTooltip}
                     >
-                      <i className={iconClass}></i>
+                      <SlotIcon size={14} className="slot-icon" />
                       <span className="slot-text">{timeDisplay}</span>
                       {isExpired && (
                         <span className="expired-badge">
-                          {language === LANGUAGE.VI ? "Đã qua" : "Passed"}
+                          {isVi ? "Đã qua" : "Passed"}
                         </span>
                       )}
                     </button>
                   );
                 })
               ) : (
-                <div className="no-schedule-box">
-                  <i className="far fa-calendar-times"></i>
+                <div className="no-schedule-box d-flex align-items-center gap-2">
+                  <CalendarX2 size={18} />
                   <span>
                     <FormattedMessage id="patient.detail-doctor.no-schedule" />
                   </span>
@@ -425,12 +405,11 @@ class DoctorSchedule extends Component {
               )}
             </div>
 
-            {/* Thông báo nếu tất cả khung giờ trong ngày đã qua hoặc kín */}
             {allAvailableTime &&
               allAvailableTime.length > 0 &&
               !hasAvailableSlots && (
-                <div className="all-slots-passed-notice">
-                  <i className="fas fa-exclamation-triangle me-2"></i>
+                <div className="all-slots-passed-notice d-flex align-items-center gap-2">
+                  <AlertTriangle size={15} />
                   <span>
                     <FormattedMessage id="patient.detail-doctor.all-slots-passed" />
                   </span>
@@ -450,15 +429,9 @@ class DoctorSchedule extends Component {
   }
 }
 
-const mapStateToProps = (state) => {
-  return {
-    language: state.app.language,
-    patientInfo: state.patient.patientInfo,
-  };
-};
+const mapStateToProps = (state) => ({
+  language: state.app.language,
+  patientInfo: state.patient.patientInfo,
+});
 
-const mapDispatchToProps = (dispatch) => {
-  return {};
-};
-
-export default connect(mapStateToProps, mapDispatchToProps)(DoctorSchedule);
+export default connect(mapStateToProps)(DoctorSchedule);

@@ -2,7 +2,11 @@ const logger = require("../utils/logger");
 import questionService from "../services/questionServices";
 let submitAssessment = async (req, res) => {
   try {
-    let infor = await questionService.submitAssessment(req.body);
+    const payload = {
+      ...req.body,
+      userId: (req.user && req.user.id) || req.body.userId,
+    };
+    let infor = await questionService.submitAssessment(payload);
     return res.status(200).json(infor);
   } catch (e) {
     logger.info(e);
@@ -100,7 +104,7 @@ let getQuestionById = async (req, res) => {
 };
 let getAllCategoryQuestions = async (req, res) => {
   try {
-    let infor = await questionService.getAllCategoryQuestions();
+    let infor = await questionService.getAllCategoryQuestions(req.query.lang || "vi");
     return res.status(200).json(infor);
   } catch (e) {
     logger.info(e);
@@ -114,7 +118,8 @@ let getAllCategoryQuestions = async (req, res) => {
 let getQuestionsByCategory = async (req, res) => {
   try {
     let infor = await questionService.getQuestionsByCategory(
-      req.params.categoryId
+      req.params.categoryId,
+      req.query.lang || "vi"
     );
     return res.status(200).json(infor);
   } catch (e) {

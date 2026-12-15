@@ -5,6 +5,7 @@ module.exports = (sequelize, DataTypes) => {
     {
       question_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
       option_text: { type: DataTypes.STRING, allowNull: false },
+      option_text_en: DataTypes.STRING,
       score: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       sortOrder: DataTypes.INTEGER,
     },

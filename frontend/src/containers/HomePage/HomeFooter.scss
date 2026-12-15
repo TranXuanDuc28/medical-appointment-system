@@ -60,10 +60,12 @@
         font-size: 13.5px;
         color: #e2e8f0;
 
-        i {
+        i,
+        svg {
           color: #2dd4bf;
-          margin-top: 3px;
+          margin-top: 2px;
           width: 16px;
+          flex-shrink: 0;
           text-align: center;
         }
 
@@ -200,8 +202,10 @@
         color: #cbd5e1;
         font-size: 12.5px;
 
-        i {
+        i,
+        svg {
           color: #2dd4bf;
+          flex-shrink: 0;
         }
       }
     }

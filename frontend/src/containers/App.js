@@ -29,7 +29,6 @@ import Header from "./Header/Header";
 import System from "../routes/System";
 import DetailDoctors from "./Patient/Doctor/DetailDoctors";
 import Doctor from "../routes/Doctor";
-import CustomScrollbars from "../components/CustomScrollbars";
 import VerifyEmail from "./Patient/VerifyEmail";
 import DetailSpecialty from "./Patient/Specialty/DetailSpecialty";
 import HospitalPage from "./Patient/Hospital/HospitalPage";
@@ -262,73 +261,71 @@ class App extends Component {
         <Router history={history}>
           <div className="main-container">
             <div className="content-container">
-              <CustomScrollbars style={{ height: "100vh", width: "100%" }}>
-                <Switch>
-                  <Route path={path.HOME} exact component={Home} />
-                  <Route
-                    path={path.LOGIN}
-                    component={userIsNotAuthenticated(Login)}
-                  />
-                  <Route
-                    path={path.SYSTEM}
-                    component={userIsAuthenticated(System)}
-                  />
-                  <Route
-                    path={"/doctor/"}
-                    component={userIsAuthenticated(Doctor)}
-                  />
-                  <Route
-                    path="/coordinator"
-                    component={userIsAuthenticated(Coordinator)}
-                  />
-                  <Route
-                    path="/reception"
-                    component={userIsAuthenticated(Reception)}
-                  />
-                  <Route
-                    path="/triage"
-                    component={userIsAuthenticated(Triage)}
-                  />
-                  <Route
-                    path="/tv/:roomId?"
-                    component={GuardedTvDisplay}
-                  />
-                  <Route path={path.HOMEPAGE} component={HomePage} />
-                  <Route path={path.SPECIALTY_PAGE} component={SpecialtyPage} />
-                  <Route
-                    path={path.GENERAL_EXAM_PAGE}
-                    component={GeneralExamPage}
-                  />
-                  <Route
-                    path={path.MEDICAL_FACILITY_PAGE}
-                    component={MedicalFacilityPage}
-                  />
-                  <Route path={path.DOCTOR_PAGE} component={DoctorPage} />
-                  <Route path={path.DETAIL_DOCTOR} component={DetailDoctors} />
-                  <Route
-                    path={path.DETAIL_SPECIALTY}
-                    component={DetailSpecialty}
-                  />
-                  <Route path={path.HOSPITAL} component={HospitalPage} />
-                  <Redirect from="/detail-clinic/:id" to={path.HOSPITAL} />
-                  <Route
-                    path={path.VERIFY_EMAIL_BOOKING}
-                    component={VerifyEmail}
-                  />
-                  <Route path={path.CHAT_PATIENT} component={PatientChat} />
-                  <Route
-                    path={path.HANDBOOK_PAGE}
-                    exact
-                    component={HandBookPage}
-                  />
-                  <Route path="/handbook/:id" component={HandBookDetail} />
-                  <Route path="/lich-hen" component={AppointmentHistory} />
-                  <Route path="/ve-kham" component={MyQueue} />
-                  <Route path={path.SUPPORT_PAGE} component={SupportPage} />
+              <Switch>
+                <Route path={path.HOME} exact component={Home} />
+                <Route
+                  path={path.LOGIN}
+                  component={userIsNotAuthenticated(Login)}
+                />
+                <Route
+                  path={path.SYSTEM}
+                  component={userIsAuthenticated(System)}
+                />
+                <Route
+                  path={"/doctor/"}
+                  component={userIsAuthenticated(Doctor)}
+                />
+                <Route
+                  path="/coordinator"
+                  component={userIsAuthenticated(Coordinator)}
+                />
+                <Route
+                  path="/reception"
+                  component={userIsAuthenticated(Reception)}
+                />
+                <Route
+                  path="/triage"
+                  component={userIsAuthenticated(Triage)}
+                />
+                <Route
+                  path="/tv/:roomId?"
+                  component={GuardedTvDisplay}
+                />
+                <Route path={path.HOMEPAGE} component={HomePage} />
+                <Route path={path.SPECIALTY_PAGE} component={SpecialtyPage} />
+                <Route
+                  path={path.GENERAL_EXAM_PAGE}
+                  component={GeneralExamPage}
+                />
+                <Route
+                  path={path.MEDICAL_FACILITY_PAGE}
+                  component={MedicalFacilityPage}
+                />
+                <Route path={path.DOCTOR_PAGE} component={DoctorPage} />
+                <Route path={path.DETAIL_DOCTOR} component={DetailDoctors} />
+                <Route
+                  path={path.DETAIL_SPECIALTY}
+                  component={DetailSpecialty}
+                />
+                <Route path={path.HOSPITAL} component={HospitalPage} />
+                <Redirect from="/detail-clinic/:id" to={path.HOSPITAL} />
+                <Route
+                  path={path.VERIFY_EMAIL_BOOKING}
+                  component={VerifyEmail}
+                />
+                <Route path={path.CHAT_PATIENT} component={PatientChat} />
+                <Route
+                  path={path.HANDBOOK_PAGE}
+                  exact
+                  component={HandBookPage}
+                />
+                <Route path="/handbook/:id" component={HandBookDetail} />
+                <Route path="/lich-hen" component={AppointmentHistory} />
+                <Route path="/ve-kham" component={MyQueue} />
+                <Route path={path.SUPPORT_PAGE} component={SupportPage} />
 
-                  <Route path="/health-test" component={AppQuestion} />
-                </Switch>
-              </CustomScrollbars>
+                <Route path="/health-test" component={AppQuestion} />
+              </Switch>
             </div>
             <PatientOnlyAIAssistant />
 

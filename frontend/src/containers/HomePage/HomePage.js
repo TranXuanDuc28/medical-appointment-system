@@ -1,5 +1,4 @@
 import React, { Component } from "react";
-import { Redirect } from "react-router-dom";
 import { connect } from "react-redux";
 import HomeHeader from "./HomeHeader";
 import WhyChooseLifeCare from "./Section/WhyChooseLifeCare";
@@ -8,7 +7,6 @@ import SmartBookingProcess from "./Section/SmartBookingProcess";
 import HandBook from "./Section/HandBook";
 import About from "./Section/About";
 import HomeFooter from "./HomeFooter";
-import AIAssistant from "./AIAssistant";
 import "./HomePage.scss";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
@@ -17,26 +15,16 @@ class HomePage extends Component {
   constructor(props) {
     super(props);
     this.observer = null;
-    this.scrollContainers = [];
   }
 
   componentDidMount() {
     this.initScrollReveal();
   }
 
-  componentDidUpdate() {
-    this.initScrollReveal();
-  }
-
   componentWillUnmount() {
     if (this.observer) {
       this.observer.disconnect();
-    }
-    window.removeEventListener("scroll", this.handleScroll);
-    if (this.scrollContainers && this.scrollContainers.length > 0) {
-      this.scrollContainers.forEach((container) => {
-        container.removeEventListener("scroll", this.handleScroll);
-      });
+      this.observer = null;
     }
   }
 
@@ -44,73 +32,44 @@ class HomePage extends Component {
     const items = document.querySelectorAll(".scroll-reveal-item");
     if (!items || items.length === 0) return;
 
-    // Kiểm tra phần tử nào đã lọt vào vùng nhìn thì kích hoạt xổ ra
-    const checkElementsInView = () => {
-      const windowHeight = window.innerHeight || document.documentElement.clientHeight;
-      items.forEach((el) => {
-        if (!el.classList.contains("reveal-visible")) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= windowHeight - 70 && rect.bottom >= 0) {
-            el.classList.add("reveal-visible");
-          }
-        }
-      });
-    };
-
-    // 1. Dùng IntersectionObserver cho độ mượt mà cao nhất
-    if ("IntersectionObserver" in window) {
-      if (this.observer) this.observer.disconnect();
-
-      this.observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("reveal-visible");
-              this.observer.unobserve(entry.target);
-            }
-          });
-        },
-        {
-          root: null,
-          rootMargin: "0px 0px -50px 0px",
-          threshold: 0.08,
-        }
-      );
-
-      items.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        // Nếu phần tử đã nằm trong tầm nhìn lúc đầu thì hiện ngay
-        if (rect.top <= (window.innerHeight || document.documentElement.clientHeight) - 70 && rect.bottom >= 0) {
-          el.classList.add("reveal-visible");
-        } else {
-          this.observer.observe(el);
-        }
-      });
+    if (!("IntersectionObserver" in window)) {
+      items.forEach((el) => el.classList.add("reveal-visible"));
+      return;
     }
 
-    // 2. Lắng nghe sự kiện Scroll Event
-    this.handleScroll = () => {
-      checkElementsInView();
-    };
+    if (this.observer) this.observer.disconnect();
 
-    window.addEventListener("scroll", this.handleScroll, { passive: true });
-
-    // Tìm các container cuộn CustomScrollbars trong ứng dụng
-    this.scrollContainers = document.querySelectorAll(
-      ".content-container, .content-container > div, .main-container"
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("reveal-visible");
+            if (this.observer) {
+              this.observer.unobserve(entry.target);
+            }
+          }
+        });
+      },
+      {
+        root: null,
+        rootMargin: "0px 0px -40px 0px",
+        threshold: 0.05,
+      }
     );
-    this.scrollContainers.forEach((container) => {
-      container.addEventListener("scroll", this.handleScroll, { passive: true });
-    });
 
-    // Kích hoạt ngay lúc ban đầu
-    checkElementsInView();
-    setTimeout(checkElementsInView, 150);
-    setTimeout(checkElementsInView, 500);
+    const windowHeight =
+      window.innerHeight || document.documentElement.clientHeight;
+    items.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= windowHeight - 40 && rect.bottom >= 0) {
+        el.classList.add("reveal-visible");
+      } else {
+        this.observer.observe(el);
+      }
+    });
   };
 
   render() {
-    const { isLoggedIn } = this.props;
     let settings = {
       infinite: false,
       speed: 500,

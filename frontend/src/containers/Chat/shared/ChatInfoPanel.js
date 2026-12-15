@@ -1,8 +1,25 @@
 import React, { useMemo } from "react";
-import { Award, FileText, Image as ImageIcon, Mail, MapPin, Phone, X } from "lucide-react";
+import {
+  Award,
+  Building2,
+  Clock,
+  FileText,
+  Image as ImageIcon,
+  Mail,
+  MapPin,
+  Phone,
+  Stethoscope,
+  X,
+} from "lucide-react";
 import { LANGUAGE } from "../../../utils";
 import ChatAvatar from "./ChatAvatar";
 import { getDisplayName } from "./chatUtils";
+
+const isDemoEmail = (email) =>
+  !email || /\.local$/i.test(String(email).trim());
+
+const isPlaceholderPhone = (phone) =>
+  !phone || /^0\d{2,3}0{5,}$/.test(String(phone).replace(/\s+/g, ""));
 
 export default function ChatInfoPanel({
   currentUser,
@@ -32,6 +49,23 @@ export default function ChatInfoPanel({
       language === LANGUAGE.EN
         ? selectedPeer.positionData?.valueEn
         : selectedPeer.positionData?.valueVi;
+    const isDoctorPeer = selectedPeer.roleId === "R2";
+    const specialtyName = selectedPeer.specialtyData
+      ? language === LANGUAGE.EN
+        ? selectedPeer.specialtyData.nameEn || selectedPeer.specialtyData.nameVi
+        : selectedPeer.specialtyData.nameVi || selectedPeer.specialtyData.nameEn
+      : "";
+    const roomText = selectedPeer.roomCode
+      ? selectedPeer.roomFloor
+        ? `${selectedPeer.roomCode} (${t.floorLabel(selectedPeer.roomFloor)})`
+        : selectedPeer.roomCode
+      : "";
+    const showEmail =
+      Boolean(selectedPeer.email) &&
+      (!isDoctorPeer || !isDemoEmail(selectedPeer.email));
+    const showPhone =
+      Boolean(selectedPeer.phoneNumber) &&
+      (!isDoctorPeer || !isPlaceholderPhone(selectedPeer.phoneNumber));
 
     return (
       <aside className={`cw-info-panel ${isDrawerOpen ? "is-drawer-open" : ""}`}>
@@ -54,7 +88,9 @@ export default function ChatInfoPanel({
             <ChatAvatar user={selectedPeer} size="lg" isOnline={isPeerOnline} />
             <div className="cw-profile-name">{getDisplayName(selectedPeer)}</div>
             <div className="cw-profile-badges">
-              <span className="cw-role-pill">{peerRoleLabel}</span>
+              <span className="cw-role-pill">
+                {specialtyName || peerRoleLabel}
+              </span>
               <span className={`cw-live-pill ${isPeerOnline ? "is-on" : "is-off"}`}>
                 {isPeerOnline ? t.onlineNow : t.offline}
               </span>
@@ -62,6 +98,15 @@ export default function ChatInfoPanel({
           </div>
 
           <div className="cw-detail-list">
+            {specialtyName && (
+              <div className="cw-detail-row">
+                <Stethoscope size={14} />
+                <div>
+                  <div className="cw-detail-lbl">{t.lblSpecialty}</div>
+                  <div className="cw-detail-val">{specialtyName}</div>
+                </div>
+              </div>
+            )}
             {pos && pos !== "None" && pos !== "Không" && (
               <div className="cw-detail-row">
                 <Award size={14} />
@@ -71,16 +116,36 @@ export default function ChatInfoPanel({
                 </div>
               </div>
             )}
-            <div className="cw-detail-row">
-              <Mail size={14} />
-              <div>
-                <div className="cw-detail-lbl">{t.lblEmail}</div>
-                <div className="cw-detail-val">
-                  {selectedPeer.email || t.notUpdated}
+            {Number(selectedPeer.yearsOfExperience) > 0 && (
+              <div className="cw-detail-row">
+                <Clock size={14} />
+                <div>
+                  <div className="cw-detail-lbl">{t.lblExperience}</div>
+                  <div className="cw-detail-val">
+                    {t.yearsExp(selectedPeer.yearsOfExperience)}
+                  </div>
                 </div>
               </div>
-            </div>
-            {selectedPeer.phoneNumber && (
+            )}
+            {roomText && (
+              <div className="cw-detail-row">
+                <Building2 size={14} />
+                <div>
+                  <div className="cw-detail-lbl">{t.lblRoom}</div>
+                  <div className="cw-detail-val">{roomText}</div>
+                </div>
+              </div>
+            )}
+            {showEmail && (
+              <div className="cw-detail-row">
+                <Mail size={14} />
+                <div>
+                  <div className="cw-detail-lbl">{t.lblEmail}</div>
+                  <div className="cw-detail-val">{selectedPeer.email}</div>
+                </div>
+              </div>
+            )}
+            {showPhone && (
               <div className="cw-detail-row">
                 <Phone size={14} />
                 <div>

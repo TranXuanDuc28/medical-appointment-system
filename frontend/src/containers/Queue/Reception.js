@@ -29,6 +29,7 @@ import {
   UserPlus,
   XCircle,
 } from "lucide-react";
+import axios from "../../axios";
 import queueApi from "../../services/queueServices";
 import { getAllSpecialty } from "../../services/userServices";
 import { errorText, formatHm, minutesText, parseCheckIn } from "./queueUtils";
@@ -1178,15 +1179,38 @@ function RoomStatusPanel({ txt }) {
 
 /** Quầy lễ tân: /reception */
 export default function Reception() {
+  const userInfo = useSelector((s) => s.user && s.user.userInfo);
   const language = useSelector((s) => (s.app && s.app.language) || "vi");
   const lang = language === "en" ? "en" : "vi";
   const txt = useMemo(() => getReceptionText(lang), [lang]);
 
+  const [canWalkIn, setCanWalkIn] = useState(
+    () => (userInfo && userInfo.roleId) === "R5"
+  );
   const [tab, setTab] = useState("checkin");
   const [result, setResult] = useState(null);
   const [recent, setRecent] = useState(() => loadRecentStorage());
   const [ticketsById, setTicketsById] = useState({});
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Đồng bộ quyền đăng ký vãng lai thực tế từ RBAC (/api/rbac/me)
+  useEffect(() => {
+    let alive = true;
+    axios
+      .get("/api/rbac/me")
+      .then((res) => {
+        if (!alive) return;
+        if (res && Array.isArray(res.permissions)) {
+          const allowed = res.permissions.includes("queue:walkin:create");
+          setCanWalkIn(allowed);
+          if (!allowed) setTab((prev) => (prev === "walkin" ? "checkin" : prev));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [userInfo?.id, userInfo?.roleId]);
 
   const persistRecent = useCallback((updater) => {
     setRecent((prev) => {
@@ -1284,13 +1308,15 @@ export default function Reception() {
             >
               <QrCode size={15} strokeWidth={2} /> {txt.tabCheckin}
             </button>
-            <button
-              type="button"
-              className={tab === "walkin" ? "on" : ""}
-              onClick={() => setTab("walkin")}
-            >
-              <UserPlus size={15} strokeWidth={2} /> {txt.tabWalkin}
-            </button>
+            {canWalkIn && (
+              <button
+                type="button"
+                className={tab === "walkin" ? "on" : ""}
+                onClick={() => setTab("walkin")}
+              >
+                <UserPlus size={15} strokeWidth={2} /> {txt.tabWalkin}
+              </button>
+            )}
             <button
               type="button"
               className={tab === "rooms" ? "on" : ""}
@@ -1312,7 +1338,7 @@ export default function Reception() {
                 lang={lang}
               />
             )}
-            {tab === "walkin" && (
+            {canWalkIn && tab === "walkin" && (
               <WalkInPanel
                 onIssued={handleIssued}
                 onSelectTicket={setResult}
