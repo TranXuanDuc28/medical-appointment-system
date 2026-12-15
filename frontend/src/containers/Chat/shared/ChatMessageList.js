@@ -7,6 +7,7 @@ import {
   Info,
   Loader2,
   MessageCircle,
+  Send,
   Trash2,
 } from "lucide-react";
 import ChatAvatar from "./ChatAvatar";
@@ -22,6 +23,8 @@ export default function ChatMessageList({
   onLoadMore,
   onDeleteMessage,
   onPreviewImage,
+  quickReplies = [],
+  onQuickSend = null,
   offlineNotice = null,
   compact = false,
   t,
@@ -76,8 +79,28 @@ export default function ChatMessageList({
         </div>
       ) : messages.length === 0 ? (
         <div className="cw-msgs-empty">
-          <MessageCircle size={32} className="opacity-40" />
-          <p>{t.noMessagesYet}</p>
+          <div className="cw-empty-icon">
+            <MessageCircle size={26} />
+          </div>
+          <p className="cw-empty-desc">{t.noMessagesYet}</p>
+          {quickReplies.length > 0 && onQuickSend && (
+            <div className="cw-empty-quick-wrap">
+              <div className="cw-empty-quick-title">{t.emptyQuickTitle}</div>
+              <div className="cw-empty-quick-list">
+                {quickReplies.map((qr, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className="cw-empty-quick-btn"
+                    onClick={() => onQuickSend(qr)}
+                  >
+                    <span>{qr}</span>
+                    <Send size={13} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         messages.map((item, idx) => {

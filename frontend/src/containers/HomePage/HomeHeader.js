@@ -1,6 +1,18 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
+import {
+  CalendarCheck,
+  ChevronDown,
+  HelpCircle,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Search,
+  Ticket,
+  User,
+  X,
+} from "lucide-react";
 import "./HomeHeader.scss";
 import { FormattedMessage } from "react-intl";
 import { LANGUAGE } from "../../utils";
@@ -13,7 +25,20 @@ import lifeCareLogo from "../../assets/images/lifecare-logo.svg";
 import heroBanner1 from "../../assets/images/banner/lifecare-hero-1.jpg";
 import heroBanner3 from "../../assets/images/banner/lifecare-hero-3.jpg";
 
+const getAccountInitials = (firstName = "", lastName = "", name = "") => {
+  const full = `${firstName} ${lastName}`.trim() || String(name || "").trim();
+  const parts = full.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "LC";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
 class HomeHeader extends Component {
+  constructor(props) {
+    super(props);
+    this.accountRef = React.createRef();
+  }
+
   state = {
     showLoginModal: false,
     showLogoutMenu: false,
@@ -60,17 +85,13 @@ class HomeHeader extends Component {
       }, 4500);
     }
 
-    this.scrollTargets = [];
-    this.handleHeaderScroll = (e) => {
-      const target = e && e.target;
+    this.handleHeaderScroll = () => {
       const scrollTop =
-        (target && typeof target.scrollTop === "number"
-          ? target.scrollTop
-          : 0) ||
         window.scrollY ||
         document.documentElement.scrollTop ||
+        document.body.scrollTop ||
         0;
-      const scrolled = scrollTop > 20;
+      const scrolled = scrollTop > 24;
       if (scrolled !== this.state.isScrolled) {
         this.setState({ isScrolled: scrolled });
       }
@@ -79,13 +100,24 @@ class HomeHeader extends Component {
     window.addEventListener("scroll", this.handleHeaderScroll, {
       passive: true,
     });
-    const scrollContainers = document.querySelectorAll(
-      ".content-container, .content-container > div, .content-container > div > div"
-    );
-    scrollContainers.forEach((el) => {
-      el.addEventListener("scroll", this.handleHeaderScroll, { passive: true });
-      this.scrollTargets.push(el);
-    });
+    this.handleHeaderScroll();
+
+    this.handleOutsideClick = (event) => {
+      if (
+        this.state.showLogoutMenu &&
+        this.accountRef.current &&
+        !this.accountRef.current.contains(event.target)
+      ) {
+        this.setState({ showLogoutMenu: false });
+      }
+    };
+    this.handleKeyDown = (event) => {
+      if (event.key === "Escape" && this.state.showLogoutMenu) {
+        this.setState({ showLogoutMenu: false });
+      }
+    };
+    document.addEventListener("mousedown", this.handleOutsideClick);
+    document.addEventListener("keydown", this.handleKeyDown);
   }
 
   componentWillUnmount() {
@@ -97,11 +129,12 @@ class HomeHeader extends Component {
     }
     if (this.handleHeaderScroll) {
       window.removeEventListener("scroll", this.handleHeaderScroll);
-      if (this.scrollTargets && this.scrollTargets.length > 0) {
-        this.scrollTargets.forEach((el) => {
-          el.removeEventListener("scroll", this.handleHeaderScroll);
-        });
-      }
+    }
+    if (this.handleOutsideClick) {
+      document.removeEventListener("mousedown", this.handleOutsideClick);
+    }
+    if (this.handleKeyDown) {
+      document.removeEventListener("keydown", this.handleKeyDown);
     }
   }
 
@@ -157,18 +190,59 @@ class HomeHeader extends Component {
 
   handleSearchSubmit = (e) => {
     if (e) e.preventDefault();
-    const q = (this.state.searchQuery || "").trim().toLowerCase();
-    if (!q) {
-      this.props.history.push("/general-exam");
+    const raw = (this.state.searchQuery || "").trim();
+    const q = raw.toLowerCase();
+    this.setState({ mobileMenuOpen: false });
+
+    if (!raw) {
+      this.props.history.push("/doctors");
       return;
     }
-    if (q.includes("bác sĩ") || q.includes("bs") || q.includes("doctor")) {
-      this.props.history.push("/doctors");
-    } else if (q.includes("tổng quát") || q.includes("gói khám")) {
-      this.props.history.push("/general-exam");
-    } else {
-      this.props.history.push("/specialty");
+
+    const encoded = encodeURIComponent(raw);
+    if (
+      q.includes("gói khám") ||
+      q.includes("tầm soát") ||
+      q.includes("package") ||
+      q.includes("screening")
+    ) {
+      this.props.history.push(`/medical-facility?tab=packages&q=${encoded}`);
+      return;
     }
+    if (
+      q.includes("bảo hiểm") ||
+      q.includes("bhyt") ||
+      q.includes("viện phí") ||
+      q.includes("insurance")
+    ) {
+      this.props.history.push("/medical-facility?tab=insurance");
+      return;
+    }
+    if (
+      q.includes("test") ||
+      q.includes("kiểm tra sức khỏe") ||
+      q.includes("đánh giá sức khỏe") ||
+      q.includes("phq") ||
+      q.includes("gad")
+    ) {
+      this.props.history.push("/health-test");
+      return;
+    }
+    if (
+      q.includes("cẩm nang") ||
+      q.includes("bài viết") ||
+      q.includes("sống khỏe") ||
+      q.includes("nám") ||
+      q.includes("tiêm chủng") ||
+      q.includes("loãng xương") ||
+      q.includes("handbook") ||
+      q.includes("article")
+    ) {
+      this.props.history.push(`/handbook?q=${encoded}`);
+      return;
+    }
+    // Mặc định tìm trên trang Đội ngũ bác sĩ (hỗ trợ tìm tên, chuyên khoa, học hàm, mô tả, mã phòng)
+    this.props.history.push(`/doctors?q=${encoded}`);
   };
 
   handleQuickNavigate = (route) => {
@@ -214,20 +288,40 @@ class HomeHeader extends Component {
 
     const currentPath =
       (this.props.location && this.props.location.pathname) || "";
+    const isHome = currentPath === "/" || currentPath === "/home";
     const isAtHospital =
       currentPath === "/medical-facility" ||
       currentPath === "/specialty" ||
-      currentPath === "/general-exam";
-    const isHealthyLiving = currentPath.startsWith("/handbook");
+      currentPath === "/general-exam" ||
+      currentPath === "/hospital" ||
+      currentPath.startsWith("/detail-specialty");
+    const isDoctors =
+      currentPath === "/doctors" || currentPath.startsWith("/detail-doctor");
+    const isHealthyLiving =
+      currentPath.startsWith("/handbook") || currentPath === "/health-test";
     const isSupport = currentPath === "/support";
-    const isSchedule = currentPath === "/lich-hen";
+    const isSchedule =
+      currentPath === "/lich-hen" || currentPath === "/ve-kham";
     const isChat = currentPath === "/chat-patient";
-    const isAll =
-      !isAtHospital &&
-      !isHealthyLiving &&
-      !isSupport &&
-      !isSchedule &&
-      !isChat;
+
+    const accountName = patientInfo
+      ? `${patientInfo.firstName || ""} ${patientInfo.lastName || ""}`.trim() ||
+        patientInfo.name ||
+        (isVi ? "Tài khoản" : "Account")
+      : "";
+    const accountInitials = patientInfo
+      ? getAccountInitials(
+          patientInfo.firstName,
+          patientInfo.lastName,
+          patientInfo.name
+        )
+      : "LC";
+    const accountAvatarUrl =
+      patientInfo?.avatar &&
+      (patientInfo.avatar.startsWith("http") ||
+        patientInfo.avatar.startsWith("data:"))
+        ? patientInfo.avatar
+        : null;
 
     return (
       <React.Fragment>
@@ -248,10 +342,7 @@ class HomeHeader extends Component {
                   }
                   aria-label="Toggle menu"
                 >
-                  <i
-                    className={`fa ${mobileMenuOpen ? "fa-times" : "fa-bars"}`}
-                    aria-hidden="true"
-                  ></i>
+                  {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
                 </button>
                 <div
                   className="header-logo"
@@ -266,103 +357,129 @@ class HomeHeader extends Component {
                 </div>
               </div>
 
-              {/* Center: Navigation Pills + Compact Search */}
+              {/* Center: Clean 4-item Navigation + Live Search */}
               <div
                 className={`center-content ${
                   mobileMenuOpen ? "mobile-open" : ""
                 }`}
               >
-                <nav className="left-child-content">
-                  <div
-                    className={`subs-title1 ${
-                      isAll ? "subs-title1-active" : ""
-                    }`}
+                <nav className="primary-nav" aria-label="Primary navigation">
+                  <button
+                    type="button"
+                    className={`nav-link-item ${isHome ? "is-active" : ""}`}
                     onClick={() => this.handleQuickNavigate("/home")}
                   >
-                    <FormattedMessage id="homeheader.all" />
-                  </div>
-                  <div
-                    className={`subs-title1 ${
-                      isAtHospital ? "subs-title1-active" : ""
-                    }`}
+                    {isVi ? "Trang chủ" : "Home"}
+                  </button>
+                  <button
+                    type="button"
+                    className={`nav-link-item ${isAtHospital ? "is-active" : ""}`}
                     onClick={() =>
                       this.handleQuickNavigate("/medical-facility")
                     }
                   >
                     <FormattedMessage id="homeheader.at-hospital" />
-                  </div>
-                  <div
-                    className={`subs-title1 ${
-                      isHealthyLiving ? "subs-title1-active" : ""
+                  </button>
+                  <button
+                    type="button"
+                    className={`nav-link-item ${isDoctors ? "is-active" : ""}`}
+                    onClick={() => this.handleQuickNavigate("/doctors")}
+                  >
+                    {isVi ? "Bác sĩ" : "Doctors"}
+                  </button>
+                  <button
+                    type="button"
+                    className={`nav-link-item ${
+                      isHealthyLiving ? "is-active" : ""
                     }`}
                     onClick={() => this.handleQuickNavigate("/handbook")}
                   >
                     <FormattedMessage id="homeheader.healthy-living" />
-                  </div>
+                  </button>
                 </nav>
 
-                <div className="right-child-content">
+                <div className="header-search-wrap">
                   <form
                     className="search-input"
                     onSubmit={this.handleSearchSubmit}
                   >
-                    <i className="fa fa-search" aria-hidden="true"></i>
-                    <FormattedMessage id="homeheader.search-package">
-                      {(placeholder) => (
-                        <input
-                          className="placeHolderSearch"
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) =>
-                            this.setState({ searchQuery: e.target.value })
-                          }
-                          placeholder={placeholder}
-                        />
-                      )}
-                    </FormattedMessage>
+                    <Search size={15} className="search-ic" />
+                    <input
+                      className="placeHolderSearch"
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) =>
+                        this.setState({ searchQuery: e.target.value })
+                      }
+                      placeholder={
+                        isVi
+                          ? "Tìm bác sĩ, chuyên khoa, bài viết..."
+                          : "Search doctors, specialties, guides..."
+                      }
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        className="clear-q-btn"
+                        onClick={() => this.setState({ searchQuery: "" })}
+                        aria-label={isVi ? "Xóa từ khóa" : "Clear search"}
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
                   </form>
                 </div>
               </div>
 
-              {/* Right: Actions, Language & Account */}
+              {/* Right: Quick Actions + Language + Account */}
               <div className="right-content">
-                <div
-                  className={`nav-action-item schedule ${
-                    isSchedule ? "is-active" : ""
-                  }`}
-                  onClick={this.handleLichHenClick}
-                >
-                  <i className="fa fa-calendar" aria-hidden="true"></i>
-                  <div className="subs-title2">
-                    <FormattedMessage id="homeheader.schedule" />
-                  </div>
+                <div className="quick-actions-group">
+                  <button
+                    type="button"
+                    className={`nav-action-item schedule ${
+                      isSchedule ? "is-active" : ""
+                    }`}
+                    onClick={this.handleLichHenClick}
+                    title={isVi ? "Lịch hẹn của tôi" : "My Appointments"}
+                  >
+                    <CalendarCheck size={16} />
+                    <span className="action-lbl">
+                      <FormattedMessage id="homeheader.schedule" />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`nav-action-item chat ${
+                      isChat ? "is-active" : ""
+                    }`}
+                    onClick={() => this.handleQuickNavigate("/chat-patient")}
+                    title={isVi ? "Chat với bác sĩ" : "Doctor Chat"}
+                  >
+                    <MessageCircle size={16} />
+                    <span className="action-lbl">
+                      <FormattedMessage id="homeheader.chat" />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`nav-action-item support ${
+                      isSupport ? "is-active" : ""
+                    }`}
+                    onClick={this.handleSupportClick}
+                    title={isVi ? "Trung tâm hỗ trợ" : "Support Center"}
+                  >
+                    <HelpCircle size={16} />
+                    <span className="action-lbl">
+                      <FormattedMessage id="homeheader.support" />
+                    </span>
+                  </button>
                 </div>
 
-                <div
-                  className={`nav-action-item chat ${
-                    isChat ? "is-active" : ""
-                  }`}
-                  onClick={() => this.handleQuickNavigate("/chat-patient")}
-                >
-                  <i className="fa fa-comments" aria-hidden="true"></i>
-                  <div className="subs-title2">
-                    <FormattedMessage id="homeheader.chat" />
-                  </div>
-                </div>
+                <span className="header-divider" aria-hidden="true" />
 
-                <div
-                  className={`nav-action-item support ${
-                    isSupport ? "is-active" : ""
-                  }`}
-                  onClick={this.handleSupportClick}
-                >
-                  <i className="fa fa-question-circle" aria-hidden="true"></i>
-                  <div className="subs-title2">
-                    <FormattedMessage id="homeheader.support" />
-                  </div>
-                </div>
-
-                <div className="language">
+                <div className="language" role="group" aria-label="Language">
                   <button
                     type="button"
                     className={`lang-btn ${
@@ -384,30 +501,38 @@ class HomeHeader extends Component {
                 </div>
 
                 {patientInfo ? (
-                  <div className="account-pill" onClick={this.handleAvatarClick}>
-                    <img
-                      src={
-                        patientInfo?.avatar
-                          ? patientInfo.avatar
-                          : "https://res.cloudinary.com/dehvr55kl/image/upload/v1754732538/360_F_549983970_bRCkYfk0P6PP5fKbMhZMIb07mCJ6esXL_tyysti.jpg"
-                      }
-                      alt="avatar"
-                      className="account-avatar"
-                    />
-                    <div className="name-account">
-                      <span className="account-name-text">
-                        {`${patientInfo.firstName || ""} ${
-                          patientInfo.lastName || ""
-                        }`.trim()}
+                  <div
+                    className={`account-pill ${showLogoutMenu ? "is-open" : ""}`}
+                    ref={this.accountRef}
+                    onClick={this.handleAvatarClick}
+                  >
+                    {accountAvatarUrl ? (
+                      <img
+                        src={accountAvatarUrl}
+                        alt={accountName}
+                        className="account-avatar"
+                      />
+                    ) : (
+                      <span className="account-avatar-initials">
+                        {accountInitials}
                       </span>
+                    )}
+                    <div className="name-account">
+                      <span className="account-name-text">{accountName}</span>
                     </div>
-                    <i className="fa fa-chevron-down account-caret"></i>
+                    <ChevronDown size={14} className="account-caret" />
 
                     {showLogoutMenu && (
                       <div
                         className="account-dropdown"
                         onClick={(e) => e.stopPropagation()}
                       >
+                        <div className="dropdown-user-header">
+                          <strong>{accountName}</strong>
+                          {patientInfo.email && (
+                            <span>{patientInfo.email}</span>
+                          )}
+                        </div>
                         <button
                           type="button"
                           className="dropdown-item-btn"
@@ -416,16 +541,34 @@ class HomeHeader extends Component {
                             this.props.history.push("/lich-hen");
                           }}
                         >
-                          <i className="fa fa-calendar-check-o"></i>{" "}
-                          {isVi ? "Lịch hẹn của tôi" : "My appointments"}
+                          <CalendarCheck size={15} />
+                          <span>
+                            {isVi ? "Lịch hẹn của tôi" : "My appointments"}
+                          </span>
                         </button>
+                        <button
+                          type="button"
+                          className="dropdown-item-btn"
+                          onClick={() => {
+                            this.setState({ showLogoutMenu: false });
+                            this.props.history.push("/ve-kham");
+                          }}
+                        >
+                          <Ticket size={15} />
+                          <span>
+                            {isVi ? "Vé khám & Hàng chờ" : "Queue Ticket"}
+                          </span>
+                        </button>
+                        <div className="dropdown-sep" />
                         <button
                           type="button"
                           className="dropdown-item-btn danger"
                           onClick={this.handleLogout}
                         >
-                          <i className="fa fa-sign-out"></i>{" "}
-                          <FormattedMessage id="homeheader.logout" />
+                          <LogOut size={15} />
+                          <span>
+                            <FormattedMessage id="homeheader.logout" />
+                          </span>
                         </button>
                       </div>
                     )}
@@ -436,7 +579,7 @@ class HomeHeader extends Component {
                     className="login-pill-btn"
                     onClick={this.handleOpenLogin}
                   >
-                    <i className="fa fa-user-circle-o"></i>
+                    <User size={15} />
                     <span>{isVi ? "Đăng nhập" : "Sign in"}</span>
                   </button>
                 )}
@@ -488,7 +631,7 @@ class HomeHeader extends Component {
                     className="hero-search-box"
                     onSubmit={this.handleSearchSubmit}
                   >
-                    <i className="fa fa-search hero-search-icon"></i>
+                    <Search size={18} className="hero-search-icon" />
                     <input
                       type="text"
                       value={searchQuery}

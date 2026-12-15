@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { getDisplayName, getInitials, getSafeImageSrc } from "./chatUtils";
 
+const AVATAR_TONE_CLASSES = [
+  "tone-teal",
+  "tone-sky",
+  "tone-indigo",
+  "tone-emerald",
+];
+
 /**
  * Avatar dùng chung có fallback sang chữ cái đầu khi thiếu ảnh hoặc ảnh lỗi,
- * kèm chấm xanh trạng thái Online.
+ * kèm chấm xanh trạng thái Online và sắc độ pastel y tế đa dạng theo từng người.
  */
 export default function ChatAvatar({
   user,
@@ -17,12 +24,14 @@ export default function ChatAvatar({
     setImgFailed(false);
   }, [src]);
 
-  const cls =
-    size === "lg"
-      ? "cw-avatar is-lg"
-      : size === "sm"
-      ? "cw-avatar is-sm"
-      : "cw-avatar";
+  const toneIdx =
+    Math.abs(Number(user?.id) || getDisplayName(user).length) %
+    AVATAR_TONE_CLASSES.length;
+  const toneCls = AVATAR_TONE_CLASSES[toneIdx];
+
+  const sizeCls =
+    size === "lg" ? "is-lg" : size === "sm" ? "is-sm" : "";
+  const cls = `cw-avatar ${toneCls} ${sizeCls}`.trim();
 
   return (
     <div className="cw-avatar-wrap">

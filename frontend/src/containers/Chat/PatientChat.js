@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link } from "react-router-dom";
-import { CalendarPlus } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { CalendarPlus, User } from "lucide-react";
 import axios from "../../axios";
 import useRealtimeChat from "../../hooks/useRealtimeChat";
 import { setSelectedDoctor } from "../../store/actions/chatActions";
@@ -13,6 +13,8 @@ import { getChatCopy } from "./chatI18n";
 
 export default function PatientChat() {
   const dispatch = useDispatch();
+  const location = useLocation();
+  const appliedQueryDoctorRef = useRef(null);
   const patient = useSelector((state) => state.patient.patientInfo);
   const isLoggedInPatient = useSelector(
     (state) => state.patient.isLoggedInPatient
@@ -59,6 +61,24 @@ export default function PatientChat() {
     chat.selectPeer(peer);
   };
 
+  // Tự động chọn sẵn bác sĩ nếu đi từ liên kết ngữ cảnh (?doctorId=...)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search || "");
+    const targetDoctorId = params.get("doctorId");
+    if (!targetDoctorId || appliedQueryDoctorRef.current === targetDoctorId) {
+      return;
+    }
+    const pool = Array.isArray(chat.contacts) && chat.contacts.length > 0
+      ? chat.contacts
+      : publicDoctors;
+    const matched = pool.find((d) => String(d.id) === String(targetDoctorId));
+    if (matched) {
+      appliedQueryDoctorRef.current = targetDoctorId;
+      dispatch(setSelectedDoctor(matched));
+      chat.selectPeer(matched);
+    }
+  }, [location.search, chat.contacts, publicDoctors, dispatch, chat]);
+
   const selectedPeer = chat.selectedPeer;
 
   return (
@@ -88,10 +108,10 @@ export default function PatientChat() {
           selectedPeer ? (
             <Link
               to={`/detail-doctor/${selectedPeer.id}`}
-              className="cw-header-chip is-blue"
+              className="cw-header-chip is-subtle"
             >
-              <CalendarPlus size={14} />
-              <span>{t.btnBookDoctor}</span>
+              <User size={14} />
+              <span>{t.btnViewProfile}</span>
             </Link>
           ) : null
         }

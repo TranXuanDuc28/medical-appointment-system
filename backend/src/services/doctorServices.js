@@ -117,15 +117,38 @@ let getTopDoctorHomeServices = async (limitInput, lang) => {
 
   let doctors = [];
   if (ids.length) {
-    const users = await db.User.findAll({
-      where: { id: ids },
-      attributes: { exclude: USER_PRIVATE_FIELDS },
-      include: [
-        { model: db.AllCode, as: "positionData", attributes: LABELS },
-        { model: db.AllCode, as: "genderData", attributes: LABELS },
-      ],
-      raw: false,
-    });
+    const [users, hospitalTranslations, activeRooms] = await Promise.all([
+      db.User.findAll({
+        where: { id: ids },
+        attributes: { exclude: USER_PRIVATE_FIELDS },
+        include: [
+          { model: db.AllCode, as: "positionData", attributes: LABELS },
+          { model: db.AllCode, as: "genderData", attributes: LABELS },
+        ],
+        raw: false,
+      }),
+      db.HospitalProfileTranslation.findAll({ where: { hospitalId: 1 }, raw: true }),
+      db.Room.findAll({
+        where: { isActive: true },
+        attributes: ["id", "specialtyId", "code", "name", "floor"],
+        order: [["floor", "ASC"], ["code", "ASC"]],
+        raw: true,
+      }),
+    ]);
+
+    const hospTr =
+      hospitalTranslations.find((t) => t.lang === lang) ||
+      hospitalTranslations.find((t) => t.lang === "vi") ||
+      hospitalTranslations[0] ||
+      null;
+
+    const roomsBySpecialty = new Map();
+    for (const r of activeRooms) {
+      const k = String(r.specialtyId);
+      if (!roomsBySpecialty.has(k)) roomsBySpecialty.set(k, []);
+      roomsBySpecialty.get(k).push({ id: r.id, code: r.code, name: r.name, floor: r.floor });
+    }
+
     const byId = new Map(users.map((u) => [u.id, u]));
     doctors = ids
       .map((id) => byId.get(id))
@@ -134,8 +157,16 @@ let getTopDoctorHomeServices = async (limitInput, lang) => {
         const plain = u.get({ plain: true });
         plain.image = imageToString(plain.image);
         const entry = bundle.get(plain.id);
+        const infor = doctorInforShape(entry, lang);
+        if (hospTr) {
+          infor.nameClinic = hospTr.name || infor.nameClinic;
+          infor.addressClinic = hospTr.address || infor.addressClinic;
+        }
         plain.Doctor_Infor = {
-          ...doctorInforShape(entry, lang, { noLookups: true }),
+          ...infor,
+          yearsOfExperience: entry.profile.yearsOfExperience || 0,
+          description: (entry.tr && entry.tr.description) || "",
+          rooms: roomsBySpecialty.get(String(entry.profile.specialtyId)) || [],
           doctorSpecialty: entry.profile.doctorSpecialty,
         };
         return plain;
@@ -145,18 +176,63 @@ let getTopDoctorHomeServices = async (limitInput, lang) => {
 };
 
 let getAllDoctorServices = async () => {
-  let doctors = await db.User.findAll({
-    where: { roleId: "R2" },
-    attributes: { exclude: USER_PRIVATE_FIELDS },
-    include: [
-      { model: db.AllCode, as: "positionData", attributes: LABELS },
-      { model: db.AllCode, as: "genderData", attributes: LABELS },
-    ],
-    raw: true,
-    nest: true,
-  });
+  const [doctors, profiles, specTranslations, rooms] = await Promise.all([
+    db.User.findAll({
+      where: { roleId: "R2" },
+      attributes: { exclude: USER_PRIVATE_FIELDS },
+      include: [
+        { model: db.AllCode, as: "positionData", attributes: LABELS },
+        { model: db.AllCode, as: "genderData", attributes: LABELS },
+      ],
+      raw: true,
+      nest: true,
+    }),
+    db.DoctorProfile.findAll({
+      attributes: ["doctorId", "specialtyId", "yearsOfExperience"],
+      raw: true,
+    }),
+    db.Specialty_Translation.findAll({
+      attributes: ["specialtyId", "lang", "name"],
+      raw: true,
+    }),
+    db.Room.findAll({
+      where: { isActive: true },
+      attributes: ["specialtyId", "code", "name", "floor"],
+      order: [
+        ["floor", "ASC"],
+        ["code", "ASC"],
+      ],
+      raw: true,
+    }),
+  ]);
+
+  const specNameMap = new Map();
+  for (const tr of specTranslations) {
+    const sid = Number(tr.specialtyId);
+    if (!specNameMap.has(sid)) specNameMap.set(sid, { id: sid, nameVi: "", nameEn: "" });
+    const item = specNameMap.get(sid);
+    if (tr.lang === "vi") item.nameVi = tr.name || "";
+    if (tr.lang === "en") item.nameEn = tr.name || "";
+  }
+  const firstRoomBySpec = new Map();
+  for (const r of rooms) {
+    const sid = Number(r.specialtyId);
+    if (!firstRoomBySpec.has(sid)) firstRoomBySpec.set(sid, r);
+  }
+  const profileByDoctor = new Map(profiles.map((p) => [Number(p.doctorId), p]));
+
   doctors.forEach((item) => {
     item.image = imageToString(item.image);
+    const p = profileByDoctor.get(Number(item.id));
+    if (p) {
+      const sid = Number(p.specialtyId);
+      const room = firstRoomBySpec.get(sid) || null;
+      item.specialtyData = specNameMap.get(sid) || null;
+      item.yearsOfExperience = p.yearsOfExperience || 0;
+      item.roomCode = room ? room.code : null;
+      item.roomFloor = room ? room.floor : null;
+      item.roomName = room ? room.name : null;
+    }
   });
   return { errCode: 0, data: doctors };
 };
@@ -286,22 +362,36 @@ const buildDoctorDetail = async (inputId, lang) => {
   plain.Markdown = entry ? markdownShape(entry.tr) : null;
   plain.Doctor_Infor = entry ? doctorInforShape(entry, lang, { dropIds: true }) : null;
   if (entry && plain.Doctor_Infor) {
+    const [hospTranslations, room] = await Promise.all([
+      db.HospitalProfileTranslation.findAll({ where: { hospitalId: 1 }, raw: true }),
+      entry.profile.specialtyId
+        ? db.Room.findOne({
+            where: { specialtyId: entry.profile.specialtyId, isActive: true },
+            attributes: ["id", "code", "name", "floor"],
+            order: [["id", "ASC"]],
+            raw: true,
+          })
+        : Promise.resolve(null),
+    ]);
+    const hospTr =
+      hospTranslations.find((t) => t.lang === (lang || "vi")) ||
+      hospTranslations.find((t) => t.lang === "vi") ||
+      hospTranslations[0] ||
+      null;
+    if (hospTr) {
+      plain.Doctor_Infor.nameClinic = hospTr.name || plain.Doctor_Infor.nameClinic;
+      plain.Doctor_Infor.addressClinic = hospTr.address || plain.Doctor_Infor.addressClinic;
+    }
+    plain.Doctor_Infor.yearsOfExperience = entry.profile.yearsOfExperience || 0;
+    plain.Doctor_Infor.specialtyId = entry.profile.specialtyId || null;
     const specList =
       entry.profile.doctorSpecialty && entry.profile.doctorSpecialty.specialtyData;
     const specName = specList && specList[0] ? specList[0].name : null;
     if (specName) {
       plain.Doctor_Infor.specialtyName = specName;
-      plain.Doctor_Infor.specialtyData = { name: specName };
+      plain.Doctor_Infor.specialtyData = { id: entry.profile.specialtyId, name: specName };
     }
-    if (entry.profile.specialtyId) {
-      const room = await db.Room.findOne({
-        where: { specialtyId: entry.profile.specialtyId, isActive: true },
-        attributes: ["id", "code", "name", "floor"],
-        order: [["id", "ASC"]],
-        raw: true,
-      });
-      plain.assignedRoom = room || null;
-    }
+    plain.assignedRoom = room || null;
   }
   return plain;
 };
@@ -460,13 +550,34 @@ let getExtraDoctorInforByIdServices = async (inputId, lang) => {
     return { errCode: 1, errMessage: " Khong co tham so truyen vao" };
   }
   lang = lang || "vi";
-  const bundle = await loadDoctorBundle([inputId], lang);
+  const [bundle, hospTranslations] = await Promise.all([
+    loadDoctorBundle([inputId], lang),
+    db.HospitalProfileTranslation.findAll({ where: { hospitalId: 1 }, raw: true }),
+  ]);
   const entry = bundle.get(Number(inputId));
   const spec = entry && entry.profile.doctorSpecialty && entry.profile.doctorSpecialty.specialtyData;
-  // Code cũ: INNER JOIN bản dịch chuyên khoa => thiếu thì trả {}
   if (!entry || !spec || !spec.length) return { errCode: 0, data: {} };
   const info = doctorInforShape(entry, lang, { dropIds: true });
-  info.specialty = { name: spec[0].name };
+  const hospTr =
+    hospTranslations.find((t) => t.lang === lang) ||
+    hospTranslations.find((t) => t.lang === "vi") ||
+    hospTranslations[0] ||
+    null;
+  if (hospTr) {
+    info.nameClinic = hospTr.name || info.nameClinic;
+    info.addressClinic = hospTr.address || info.addressClinic;
+  }
+  info.yearsOfExperience = entry.profile.yearsOfExperience || 0;
+  info.specialty = { id: entry.profile.specialtyId, name: spec[0].name };
+  if (entry.profile.specialtyId) {
+    const room = await db.Room.findOne({
+      where: { specialtyId: entry.profile.specialtyId, isActive: true },
+      attributes: ["id", "code", "name", "floor"],
+      order: [["id", "ASC"]],
+      raw: true,
+    });
+    info.room = room || null;
+  }
   return { errCode: 0, data: info };
 };
 

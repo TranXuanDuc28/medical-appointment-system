@@ -10,6 +10,14 @@ const getHospital = async (req, res) => {
   }
 };
 
+const getHospitalPortal = async (req, res) => {
+  try {
+    return res.status(200).json(await hospitalService.getHospitalPortal(req.query.lang));
+  } catch (e) {
+    return fail(res);
+  }
+};
+
 const saveHospital = async (req, res) => {
   try {
     return res.status(200).json(await hospitalService.saveHospital(req.body));
@@ -18,4 +26,4 @@ const saveHospital = async (req, res) => {
   }
 };
 
-module.exports = { getHospital, saveHospital };
+module.exports = { getHospital, getHospitalPortal, saveHospital };

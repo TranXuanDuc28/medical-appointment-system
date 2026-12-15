@@ -10,6 +10,8 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST,
     port: process.env.DB_PORT,
     dialect: process.env.DB_DIALECT,
+    dialectOptions:
+      process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === "true" ? { allowPublicKeyRetrieval: true } : {},
     logging: false,
     timezone: "+07:00",
   }

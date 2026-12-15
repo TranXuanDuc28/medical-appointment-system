@@ -682,49 +682,49 @@
 // SCROLL REVEAL ANIMATIONS (HIỆU ỨNG XỔ CHỮ KHI CUỘN)
 // ==========================================
 .homepage-container {
-  overflow-x: hidden;
+  overflow-x: clip;
 
   // Trạng thái ban đầu của mỗi section khi chưa cuộn tới
   .scroll-reveal-item {
     opacity: 0;
-    transform: translateY(45px);
-    transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
-                transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: opacity, transform;
+    transform: translateY(20px);
+    transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 
-    // Chữ tiêu đề bên trong section: ban đầu ẩn và thụt xuống
+    // Chữ tiêu đề bên trong section
     .title-section,
     .subs-title,
     .section-about .section-header {
       opacity: 0;
-      transform: translateY(30px);
-      transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.1s,
-                  transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+      transform: translateY(14px);
+      transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.06s,
+                  transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.06s;
       display: inline-block;
     }
 
     // Nút xem thêm
     .btn-section {
       opacity: 0;
-      transform: translateY(20px);
-      transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.15s,
-                  transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+      transform: translateY(10px);
+      transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.08s,
+                  transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
     }
 
-    // Nội dung body / card slider xổ ra sau một nhịp (Staggered effect)
+    // Nội dung body / card slider
     .section-body,
     .home-body1-content,
     .section-about-content .section-body {
       opacity: 0;
-      transform: translateY(35px);
-      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.2s,
-                  transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.2s;
+      transform: translateY(16px);
+      transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s,
+                  transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
     }
 
-    // KHI CUỘN TỚI: TẤT CẢ ĐỒNG LOẠT XỔ RA MƯỢT MÀ
+    // KHI CUỘN TỚI
     &.reveal-visible {
       opacity: 1 !important;
       transform: translateY(0) !important;
+      will-change: auto;
 
       .title-section,
       .subs-title,

@@ -279,12 +279,67 @@ let getChatContacts = async (userId, roleId) => {
       ],
       raw: false,
     });
+    const doctorIds = [];
     for (const row of rows) {
       const u = row.get({ plain: true });
-      userMap.set(Number(u.id), {
+      const summary = {
         ...toUserSummary(u),
         positionData: u.positionData || null,
-      });
+      };
+      userMap.set(Number(u.id), summary);
+      if (u.roleId === "R2") doctorIds.push(Number(u.id));
+    }
+
+    // Bổ sung chuyên khoa, kinh nghiệm & phòng khám cho bác sĩ (1 batch query, không N+1)
+    if (doctorIds.length > 0) {
+      const [profiles, specTranslations, rooms] = await Promise.all([
+        db.DoctorProfile.findAll({
+          where: { doctorId: { [Op.in]: doctorIds } },
+          attributes: ["doctorId", "specialtyId", "yearsOfExperience"],
+          raw: true,
+        }),
+        db.Specialty_Translation.findAll({
+          attributes: ["specialtyId", "lang", "name"],
+          raw: true,
+        }),
+        db.Room.findAll({
+          where: { isActive: true },
+          attributes: ["specialtyId", "code", "name", "floor"],
+          order: [
+            ["floor", "ASC"],
+            ["code", "ASC"],
+          ],
+          raw: true,
+        }),
+      ]);
+
+      const specNameMap = new Map();
+      for (const tr of specTranslations) {
+        const sid = Number(tr.specialtyId);
+        if (!specNameMap.has(sid)) specNameMap.set(sid, { id: sid, nameVi: "", nameEn: "" });
+        const item = specNameMap.get(sid);
+        if (tr.lang === "vi") item.nameVi = tr.name || "";
+        if (tr.lang === "en") item.nameEn = tr.name || "";
+      }
+
+      const firstRoomBySpec = new Map();
+      for (const r of rooms) {
+        const sid = Number(r.specialtyId);
+        if (!firstRoomBySpec.has(sid)) firstRoomBySpec.set(sid, r);
+      }
+
+      for (const p of profiles) {
+        const entry = userMap.get(Number(p.doctorId));
+        if (!entry) continue;
+        const sid = Number(p.specialtyId);
+        const spec = specNameMap.get(sid) || null;
+        const room = firstRoomBySpec.get(sid) || null;
+        entry.specialtyData = spec;
+        entry.yearsOfExperience = p.yearsOfExperience || 0;
+        entry.roomCode = room ? room.code : null;
+        entry.roomFloor = room ? room.floor : null;
+        entry.roomName = room ? room.name : null;
+      }
     }
   }
 

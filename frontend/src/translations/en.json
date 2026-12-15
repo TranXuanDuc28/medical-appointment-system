@@ -63,7 +63,8 @@
     },
     "nurse": {
       "menu": "Nurse",
-      "triage": "Emergency triage"
+      "triage": "Emergency triage",
+      "checkin": "Appointment check-in"
     },
     "cashier": {
       "cashier-menu": "Cashier",

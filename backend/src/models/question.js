@@ -4,6 +4,7 @@ module.exports = (sequelize, DataTypes) => {
     "Question",
     {
       question_text: { type: DataTypes.TEXT, allowNull: false },
+      question_text_en: DataTypes.TEXT,
       category_question_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
       sortOrder: DataTypes.INTEGER,
       is_active: { type: DataTypes.BOOLEAN, defaultValue: true },

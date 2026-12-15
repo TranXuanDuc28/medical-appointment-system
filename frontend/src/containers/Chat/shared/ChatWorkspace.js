@@ -64,11 +64,19 @@ export default function ChatWorkspace({
 
   const peerSubMeta = () => {
     if (!selectedPeer) return "";
+    const spec = selectedPeer.specialtyData
+      ? language === LANGUAGE.EN
+        ? selectedPeer.specialtyData.nameEn || selectedPeer.specialtyData.nameVi
+        : selectedPeer.specialtyData.nameVi || selectedPeer.specialtyData.nameEn
+      : "";
     const pos =
       language === LANGUAGE.EN
         ? selectedPeer.positionData?.valueEn
         : selectedPeer.positionData?.valueVi;
-    if (pos && pos !== "None" && pos !== "Không") return pos;
+    const cleanPos = pos && pos !== "None" && pos !== "Không" ? pos : "";
+    if (spec && cleanPos) return `${spec} · ${cleanPos}`;
+    if (spec) return spec;
+    if (cleanPos) return cleanPos;
     return selectedPeer.email || "";
   };
 
@@ -169,6 +177,8 @@ export default function ChatWorkspace({
                 onLoadMore={chat.loadMore}
                 onDeleteMessage={chat.deleteMessage}
                 onPreviewImage={setPreviewImg}
+                quickReplies={quickReplies}
+                onQuickSend={(text) => chat.sendMessage(text, [])}
                 offlineNotice={
                   showOfflineNotice && !isPeerOnline ? t.offlineNotice : null
                 }

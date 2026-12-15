@@ -64,7 +64,8 @@
     },
     "nurse": {
       "menu": "Điều dưỡng",
-      "triage": "Phân loại khẩn cấp"
+      "triage": "Phân loại khẩn cấp",
+      "checkin": "Check-in lịch hẹn"
     },
     "cashier": {
       "cashier-menu": "Thu ngân",

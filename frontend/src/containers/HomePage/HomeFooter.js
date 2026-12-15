@@ -1,6 +1,15 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
+import {
+  CheckCircle2,
+  Facebook,
+  Mail,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  Youtube,
+} from "lucide-react";
 import lifeCareLogoLight from "../../assets/images/lifecare-logo-light.svg";
 import { LANGUAGE } from "../../utils";
 import "./HomeFooter.scss";
@@ -39,15 +48,15 @@ class HomeFooter extends Component {
               </p>
               <div className="footer-contact-list">
                 <div className="contact-item">
-                  <i className="fa fa-map-marker"></i>
+                  <MapPin size={16} />
                   <span>Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng</span>
                 </div>
                 <div className="contact-item">
-                  <i className="fa fa-phone"></i>
+                  <Phone size={16} />
                   <span>Hotline 24/7: <strong>1900-2805</strong></span>
                 </div>
                 <div className="contact-item">
-                  <i className="fa fa-envelope"></i>
+                  <Mail size={16} />
                   <span>support@lifecare.vn</span>
                 </div>
               </div>
@@ -116,16 +125,16 @@ class HomeFooter extends Component {
               </div>
               <div className="footer-socials">
                 <span className="social-btn" title="Facebook">
-                  <i className="fa fa-facebook"></i>
+                  <Facebook size={17} />
                 </span>
                 <span className="social-btn" title="YouTube">
-                  <i className="fa fa-youtube-play"></i>
+                  <Youtube size={17} />
                 </span>
                 <span className="social-btn" title="Hotline">
-                  <i className="fa fa-phone"></i>
+                  <Phone size={16} />
                 </span>
                 <span className="social-btn" title="Email">
-                  <i className="fa fa-envelope"></i>
+                  <Mail size={16} />
                 </span>
               </div>
             </div>
@@ -140,11 +149,11 @@ class HomeFooter extends Component {
             </div>
             <div className="footer-badges">
               <span>
-                <i className="fa fa-shield"></i>{" "}
+                <ShieldCheck size={15} />
                 {isVi ? "Bảo mật chuẩn y khoa" : "Medical-grade security"}
               </span>
               <span>
-                <i className="fa fa-check-circle"></i>{" "}
+                <CheckCircle2 size={15} />
                 {isVi ? "Hỗ trợ 24/7" : "24/7 Support"}
               </span>
             </div>

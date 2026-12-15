@@ -14,16 +14,18 @@ const getAllQuestions = (params) => {
   return axios.get("/api/get_all_questions");
 };
 
-const getAllCategoryQuestions = () => {
-  return axios.get("/api/category-questions");
+const getAllCategoryQuestions = (lang = "vi") => {
+  return axios.get("/api/category-questions", { params: { lang } });
 };
 
 const createNewCategoryQuestion = (data) => {
   return axios.post("/api/category-questions", data);
 };
 
-const getQuestionsByCategory = (categoryId) => {
-  return axios.get(`/api/category-questions/${categoryId}/questions`);
+const getQuestionsByCategory = (categoryId, lang = "vi") => {
+  return axios.get(`/api/category-questions/${categoryId}/questions`, {
+    params: { lang },
+  });
 };
 
 const getAssessmentHistoryByUserId = (userId, limit) => {

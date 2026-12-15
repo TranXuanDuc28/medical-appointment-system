@@ -48,8 +48,18 @@ export default function ChatSidebar({
         language === LANGUAGE.EN
           ? item.positionData?.valueEn
           : item.positionData?.valueVi;
+      const specName = item.specialtyData
+        ? `${item.specialtyData.nameVi || ""} ${item.specialtyData.nameEn || ""}`
+        : "";
       const hay = normalizeSearch(
-        [getDisplayName(item), item.email, item.phoneNumber, pos].join(" ")
+        [
+          getDisplayName(item),
+          specName,
+          pos,
+          item.roomCode,
+          item.email,
+          item.phoneNumber,
+        ].join(" ")
       );
       return hay.includes(q);
     });
@@ -64,11 +74,19 @@ export default function ChatSidebar({
         : `${t.attachmentLabel}: ${item.lastFileName}`;
       return `${prefix}${label}`;
     }
+    const spec = item.specialtyData
+      ? language === LANGUAGE.EN
+        ? item.specialtyData.nameEn || item.specialtyData.nameVi
+        : item.specialtyData.nameVi || item.specialtyData.nameEn
+      : "";
     const pos =
       language === LANGUAGE.EN
         ? item.positionData?.valueEn
         : item.positionData?.valueVi;
-    if (pos && pos !== "None" && pos !== "Không") return pos;
+    const cleanPos = pos && pos !== "None" && pos !== "Không" ? pos : "";
+    if (spec && cleanPos) return `${spec} · ${cleanPos}`;
+    if (spec) return spec;
+    if (cleanPos) return cleanPos;
     return item.email || item.phoneNumber || "";
   };
 

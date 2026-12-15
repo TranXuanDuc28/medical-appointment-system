@@ -1,129 +1,18 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
+import {
+  ArrowRight,
+  CalendarCheck,
+  CheckCircle2,
+  CreditCard,
+  QrCode,
+  Stethoscope,
+  Ticket,
+  Zap,
+} from "lucide-react";
 import { LANGUAGE } from "../../../utils";
 import "./SmartBookingProcess.scss";
-
-const StepIconBooking = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-    <rect
-      x="3"
-      y="4.5"
-      width="18"
-      height="16.5"
-      rx="3.5"
-      fill="#ffffff"
-      fillOpacity="0.22"
-      stroke="#ffffff"
-      strokeWidth="2"
-    />
-    <path
-      d="M8 2.5V6M16 2.5V6M3.5 9.5H20.5"
-      stroke="#ffffff"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-    <path
-      d="M9 14.5L11.2 16.6L15.4 12.2"
-      stroke="#ffffff"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-const StepIconTicket = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-    <path
-      d="M4 7.5C4 6.4 4.9 5.5 6 5.5H18C19.1 5.5 20 6.4 20 7.5V10C18.9 10 18 10.9 18 12C18 13.1 18.9 14 20 14V16.5C20 17.6 19.1 18.5 18 18.5H6C4.9 18.5 4 17.6 4 16.5V14C5.1 14 6 13.1 6 12C6 10.9 5.1 10 4 10V7.5Z"
-      fill="#ffffff"
-      fillOpacity="0.22"
-      stroke="#ffffff"
-      strokeWidth="2"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M10 9.5H14M10 14.5H14M12 9.5V14.5"
-      stroke="#ffffff"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const StepIconCheckin = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-    <rect
-      x="3.5"
-      y="3.5"
-      width="6.5"
-      height="6.5"
-      rx="1.5"
-      fill="#ffffff"
-      fillOpacity="0.25"
-      stroke="#ffffff"
-      strokeWidth="2"
-    />
-    <rect
-      x="14"
-      y="3.5"
-      width="6.5"
-      height="6.5"
-      rx="1.5"
-      fill="#ffffff"
-      fillOpacity="0.25"
-      stroke="#ffffff"
-      strokeWidth="2"
-    />
-    <rect
-      x="3.5"
-      y="14"
-      width="6.5"
-      height="6.5"
-      rx="1.5"
-      fill="#ffffff"
-      fillOpacity="0.25"
-      stroke="#ffffff"
-      strokeWidth="2"
-    />
-    <path
-      d="M14 14H17V17H14V14ZM18.5 14H20.5V16M14 19.5H16.5M18.5 18.5H20.5V20.5H18.5"
-      stroke="#ffffff"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-const StepIconPayment = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-    <rect
-      x="2.8"
-      y="5"
-      width="18.4"
-      height="14"
-      rx="3"
-      fill="#ffffff"
-      fillOpacity="0.22"
-      stroke="#ffffff"
-      strokeWidth="2"
-    />
-    <path
-      d="M3 10H21"
-      stroke="#ffffff"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-    <path
-      d="M7 14.8H11.5M15.5 14.8H17.5"
-      stroke="#ffffff"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-    />
-  </svg>
-);
 
 class SmartBookingProcess extends Component {
   state = {
@@ -144,8 +33,8 @@ class SmartBookingProcess extends Component {
     const steps = [
       {
         num: "01",
-        theme: "teal",
-        icon: <StepIconBooking />,
+        tone: "teal",
+        Icon: CalendarCheck,
         title: isVi ? "Đặt lịch trực tuyến 30 giây" : "30-Second Online Booking",
         desc: isVi
           ? "Chọn chuyên khoa, bác sĩ mong muốn hoặc nhờ Trợ lý AI Life Care gợi ý khoa phù hợp và đặt ngay khung giờ trống thực tế."
@@ -158,8 +47,8 @@ class SmartBookingProcess extends Component {
       },
       {
         num: "02",
-        theme: "blue",
-        icon: <StepIconTicket />,
+        tone: "blue",
+        Icon: Ticket,
         title: isVi ? "Nhận mã ưu tiên FastTrack" : "Instant FastTrack Pass",
         desc: isVi
           ? "Hệ thống tự động gửi phiếu hẹn kèm mã Check-in ưu tiên qua Email & mục Lịch hẹn, đồng thời nhắc giờ khám tự động."
@@ -172,8 +61,8 @@ class SmartBookingProcess extends Component {
       },
       {
         num: "03",
-        theme: "indigo",
-        icon: <StepIconCheckin />,
+        tone: "indigo",
+        Icon: QrCode,
         title: isVi
           ? "Check-in QR & Hàng đợi thông minh"
           : "QR Check-in & Live Queue",
@@ -183,13 +72,13 @@ class SmartBookingProcess extends Component {
         highlight: isVi
           ? "Vào thẳng phòng khám • Không xếp hàng"
           : "Direct room access • Skip the line",
-        ctaLabel: isVi ? "Xem hướng dẫn tại viện" : "Hospital guide",
-        route: "/medical-facility",
+        ctaLabel: isVi ? "Xem quy trình tại viện" : "View hospital process",
+        route: "/medical-facility?tab=process",
       },
       {
         num: "04",
-        theme: "emerald",
-        icon: <StepIconPayment />,
+        tone: "emerald",
+        Icon: CreditCard,
         title: isVi
           ? "Thanh toán VietQR & Hồ sơ số"
           : "VietQR Pay & Digital Records",
@@ -200,11 +89,11 @@ class SmartBookingProcess extends Component {
           ? "Quét mã VietQR • Hỗ trợ BHYT 100%"
           : "VietQR supported • Insurance ready",
         ctaLabel: isVi ? "Xem gói khám" : "Check-up packages",
-        route: "/general-exam",
+        route: "/medical-facility?tab=packages",
       },
     ];
 
-    const progressPercent = ((activeStep + 1) / steps.length) * 100;
+    const linePercent = (activeStep / (steps.length - 1)) * 100;
 
     return (
       <section className="smart-process-section">
@@ -212,10 +101,12 @@ class SmartBookingProcess extends Component {
           {/* Header */}
           <div className="process-header">
             <span className="process-eyebrow">
-              <i className="fa fa-bolt"></i>{" "}
-              {isVi
-                ? "QUY TRÌNH KHÁM THÔNG MINH • FASTTRACK"
-                : "SMART CARE WORKFLOW • FASTTRACK"}
+              <Zap size={13} />
+              <span>
+                {isVi
+                  ? "QUY TRÌNH KHÁM THÔNG MINH • FASTTRACK"
+                  : "SMART CARE WORKFLOW • FASTTRACK"}
+              </span>
             </span>
             <h2>
               {isVi ? (
@@ -236,42 +127,64 @@ class SmartBookingProcess extends Component {
             </p>
           </div>
 
-          {/* Interactive Stepper Progress Track (Desktop) */}
-          <div className="process-track-bar">
-            <div
-              className="process-track-fill"
-              style={{ width: `${progressPercent}%` }}
-            ></div>
+          {/* Connected Stepper 01 — 02 — 03 — 04 (Desktop) */}
+          <div className="process-stepper" aria-hidden="true">
+            <div className="stepper-line-bg">
+              <div
+                className="stepper-line-fill"
+                style={{ width: `${linePercent}%` }}
+              ></div>
+            </div>
+            <div className="stepper-nodes">
+              {steps.map((step, idx) => {
+                const isActive = idx === activeStep;
+                const isDone = idx < activeStep;
+                return (
+                  <button
+                    key={step.num}
+                    type="button"
+                    className={`stepper-node ${isActive ? "is-active" : ""} ${
+                      isDone ? "is-done" : ""
+                    }`}
+                    onClick={() => this.setState({ activeStep: idx })}
+                    onMouseEnter={() => this.setState({ activeStep: idx })}
+                  >
+                    <span>{step.num}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* 4 Step Cards */}
           <div className="process-steps-grid">
             {steps.map((step, idx) => {
               const isActive = idx === activeStep;
-              const isCompleted = idx < activeStep;
+              const StepIcon = step.Icon;
               return (
                 <div
                   key={step.num}
-                  className={`process-step-card theme-${step.theme} ${
-                    isActive ? "is-active" : ""
-                  } ${isCompleted ? "is-completed" : ""}`}
+                  className={`process-step-card ${isActive ? "is-active" : ""}`}
                   onMouseEnter={() => this.setState({ activeStep: idx })}
                   onClick={() => this.setState({ activeStep: idx })}
                 >
                   <div className="step-card-top">
-                    <div className={`step-icon-badge icon-${step.theme}`}>
-                      {step.icon}
+                    <div className={`step-icon-badge icon-${step.tone}`}>
+                      <StepIcon
+                        size={24}
+                        color="#ffffff"
+                        fill="rgba(255, 255, 255, 0.22)"
+                        strokeWidth={1.9}
+                      />
                     </div>
-                    <span className="step-number-pill">
-                      {isVi ? `Bước ${step.num}` : `Step ${step.num}`}
-                    </span>
+                    <span className="step-watermark">{step.num}</span>
                   </div>
 
                   <h3 className="step-title">{step.title}</h3>
                   <p className="step-desc">{step.desc}</p>
 
                   <div className="step-highlight-chip">
-                    <i className="fa fa-check-circle"></i>
+                    <CheckCircle2 size={14} />
                     <span>{step.highlight}</span>
                   </div>
 
@@ -284,29 +197,29 @@ class SmartBookingProcess extends Component {
                     }}
                   >
                     <span>{step.ctaLabel}</span>
-                    <i className="fa fa-arrow-right"></i>
+                    <ArrowRight size={14} />
                   </button>
                 </div>
               );
             })}
           </div>
 
-          {/* Bottom Summary & Fast CTA Bar */}
+          {/* Brand Medical Teal CTA Strip with Crisp White Primary Button */}
           <div className="process-bottom-cta">
             <div className="cta-highlights">
               <div className="hl-item">
                 <strong>-70%</strong>
                 <span>{isVi ? "Thời gian chờ đợi" : "Waiting time"}</span>
               </div>
-              <div className="hl-sep"></div>
+              <div className="hl-sep" aria-hidden="true"></div>
               <div className="hl-item">
-                <strong>~5 giây</strong>
+                <strong>{isVi ? "~5 giây" : "~5 sec"}</strong>
                 <span>{isVi ? "Check-in tại quầy" : "Counter check-in"}</span>
               </div>
-              <div className="hl-sep"></div>
+              <div className="hl-sep" aria-hidden="true"></div>
               <div className="hl-item">
                 <strong>24/7</strong>
-                <span>{isVi ? "Đặt lịch & Trợ lý AI" : "Booking & AI Help"}</span>
+                <span>{isVi ? "Đặt lịch & Hỗ trợ" : "Booking & Support"}</span>
               </div>
             </div>
 
@@ -316,16 +229,20 @@ class SmartBookingProcess extends Component {
                 className="btn-start-booking"
                 onClick={() => this.handleNavigate("/doctors")}
               >
-                <i className="fa fa-calendar-check-o"></i>
+                <CalendarCheck size={16} />
                 <span>
                   {isVi ? "Bắt đầu đặt lịch ngay" : "Start Booking Now"}
                 </span>
+                <ArrowRight size={15} />
               </button>
               <button
                 type="button"
                 className="btn-explore-specialty"
-                onClick={() => this.handleNavigate("/specialty")}
+                onClick={() =>
+                  this.handleNavigate("/medical-facility?tab=departments")
+                }
               >
+                <Stethoscope size={15} />
                 <span>{isVi ? "Xem chuyên khoa" : "Browse Specialties"}</span>
               </button>
             </div>

@@ -1,298 +1,210 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
+import { withRouter } from "react-router-dom";
 import { Modal } from "react-bootstrap";
 import { toast } from "react-toastify";
+import {
+  Activity,
+  Ambulance,
+  Baby,
+  BedDouble,
+  Bone,
+  Brain,
+  BriefcaseMedical,
+  Building2,
+  CalendarCheck,
+  CalendarPlus,
+  Check,
+  CheckCircle2,
+  Cpu,
+  CreditCard,
+  Ear,
+  Eye,
+  FileText,
+  FlaskConical,
+  HeartHandshake,
+  HeartPulse,
+  IdCard,
+  Info,
+  ListChecks,
+  ListOrdered,
+  Loader2,
+  Map as MapIcon,
+  MapPin,
+  Pill,
+  Search,
+  ShieldCheck,
+  Star,
+  Stethoscope,
+  Users,
+  Wind,
+  X,
+} from "lucide-react";
 import HomeHeader from "../../HomePage/HomeHeader";
 import HomeFooter from "../../HomePage/HomeFooter";
-import { getAllSpecialty } from "../../../services/userServices";
-import { getTopDoctorServices } from "../../../services/doctorServices";
+import { getHospitalPortal } from "../../../services/userServices";
+import { LANGUAGE } from "../../../utils";
 import "./MedicalFacilityPage.scss";
 
-// Dữ liệu mặc định các khoa phòng tại bệnh viện
-const HOSPITAL_DEPARTMENTS = [
-  {
-    id: 1,
-    name: "Khoa Tim Mạch & Can Thiệp Mạch",
-    room: "Phòng 201 - 205 (Tầng 2, Tòa A)",
-    headDoctor: "PGS.TS.BS Nguyễn Văn An",
-    desc: "Chẩn đoán và điều trị bệnh mạch vành, tăng huyết áp, suy tim, rối loạn nhịp tim với hệ thống máy can thiệp DSA hiện đại.",
-    icon: "fa-heartbeat",
-    gradient: "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)",
-    specialtyId: 1,
-    casesPerDay: "120+ lượt khám/ngày",
-  },
-  {
-    id: 2,
-    name: "Khoa Tiêu Hóa & Gan Mật",
-    room: "Phòng 206 - 210 (Tầng 2, Tòa A)",
-    headDoctor: "GS.TS.BS Hà Văn Quyết",
-    desc: "Nội soi tiêu hóa không đau độ nét cao (NBI), tầm soát ung thư dạ dày - đại tràng, điều trị viêm loét, trào ngược, viêm gan virus.",
-    icon: "fa-medkit",
-    gradient: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
-    specialtyId: 2,
-    casesPerDay: "150+ lượt khám/ngày",
-  },
-  {
-    id: 3,
-    name: "Khoa Cơ Xương Khớp & Cột Sống",
-    room: "Phòng 211 - 215 (Tầng 2, Tòa A)",
-    headDoctor: "GS.TS.BS Vũ Văn Hòe",
-    desc: "Khám và điều trị thoái hóa khớp, thoát vị đĩa đệm, đau dây thần kinh tọa, viêm khớp dạng thấp, tiêm huyết tương giàu tiểu cầu (PRP).",
-    icon: "fa-wheelchair",
-    gradient: "linear-gradient(135deg, #10b981 0%, #047857 100%)",
-    specialtyId: 3,
-    casesPerDay: "110+ lượt khám/ngày",
-  },
-  {
-    id: 4,
-    name: "Khoa Thần Kinh & Đột Quỵ",
-    room: "Phòng 301 - 305 (Tầng 3, Tòa A)",
-    headDoctor: "TS.BS Trần Thị Thu Hà",
-    desc: "Tầm soát nguy cơ đột quỵ, điều trị đau đầu mạn tính, mất ngủ kéo dài, rối loạn tiền đình, bệnh Parkinson và động kinh.",
-    icon: "fa-user-md",
-    gradient: "linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)",
-    specialtyId: 4,
-    casesPerDay: "90+ lượt khám/ngày",
-  },
-  {
-    id: 5,
-    name: "Khoa Nhi & Sơ Sinh",
-    room: "Phòng 401 - 406 (Tầng 4, Tòa A)",
-    headDoctor: "BSCKII Nguyễn Thị Thảo",
-    desc: "Khám bệnh hô hấp, tiêu hóa, dinh dưỡng và tiêm chủng cho trẻ em. Không gian thân thiện giúp bé thoải mái, không sợ khám.",
-    icon: "fa-child",
-    gradient: "linear-gradient(135deg, #f97316 0%, #ea580c 100%)",
-    specialtyId: 5,
-    casesPerDay: "130+ lượt khám/ngày",
-  },
-  {
-    id: 6,
-    name: "Khoa Sản Phụ Khoa",
-    room: "Phòng 407 - 412 (Tầng 4, Tòa A)",
-    headDoctor: "ThS.BS Ngô Thị Mỹ Lành",
-    desc: "Quản lý thai kỳ trọn gói, siêu âm 5D phát hiện dị tật sớm, tầm soát ung thư cổ tử cung (HPV/Pap smear), điều trị viêm nhiễm phụ khoa.",
-    icon: "fa-female",
-    gradient: "linear-gradient(135deg, #ec4899 0%, #be185d 100%)",
-    specialtyId: 6,
-    casesPerDay: "140+ lượt khám/ngày",
-  },
-  {
-    id: 7,
-    name: "Khoa Tai Mũi Họng",
-    room: "Phòng 219 - 222 (Tầng 2, Tòa A)",
-    headDoctor: "BSCKII Lê Tuấn Vũ",
-    desc: "Nội soi Tai Mũi Họng ống mềm không đau, điều trị viêm xoang, viêm amidan, ngủ ngáy, phẫu thuật nạo VA Plasma thế hệ mới.",
-    icon: "fa-stethoscope",
-    gradient: "linear-gradient(135deg, #14b8a6 0%, #0f766e 100%)",
-    specialtyId: 7,
-    casesPerDay: "100+ lượt khám/ngày",
-  },
-  {
-    id: 8,
-    name: "Khoa Mắt & Khúc Xạ",
-    room: "Phòng 216 - 218 (Tầng 2, Tòa A)",
-    headDoctor: "TS.BS Hoàng Minh Đạt",
-    desc: "Đo khám khúc xạ chuyên sâu, phát hiện tật cận - viễn - loạn thị, điều trị đục thủy tinh thể (Phaco), bệnh lý võng mạc tiểu đường.",
-    icon: "fa-eye",
-    gradient: "linear-gradient(135deg, #6366f1 0%, #4338ca 100%)",
-    specialtyId: 8,
-    casesPerDay: "80+ lượt khám/ngày",
-  },
-  {
-    id: 9,
-    name: "Khoa Hô Hấp & Bệnh Phổi",
-    room: "Phòng 306 - 310 (Tầng 3, Tòa A)",
-    headDoctor: "PGS.TS Lê Thị Tuyết Lan",
-    desc: "Đo chức năng thông khí phổi, tầm soát và điều trị hen phế quản, viêm phổi, bệnh phổi tắc nghẽn mạn tính (COPD), hậu COVID-19.",
-    icon: "fa-heart",
-    gradient: "linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)",
-    specialtyId: 9,
-    casesPerDay: "85+ lượt khám/ngày",
-  },
-  {
-    id: 10,
-    name: "Trung Tâm Chẩn Đoán Hình Ảnh & Xét Nghiệm",
-    room: "Tầng 3, Tòa B (Khu Cận Lâm Sàng)",
-    headDoctor: "TS.BS Phạm Đức Hưng",
-    desc: "Trang bị máy chụp MRI 3.0 Tesla, CT Scanner 128 lát, X-quang kỹ thuật số, hệ thống xét nghiệm tự động hoàn toàn đạt chuẩn ISO 15189.",
-    icon: "fa-flask",
-    gradient: "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
-    specialtyId: 10,
-    casesPerDay: "300+ lượt chụp chiếu/ngày",
-  },
+// Icon Lucide & sắc độ pastel y tế dịu mắt cho từng thẻ khoa (chỉ phục vụ giao diện)
+const DEPT_ICON_STYLES = {
+  teal: { bg: "#ccfbf1", border: "#99f6e4", color: "#0f766e", accent: "#0d9488" },
+  sky: { bg: "#e0f2fe", border: "#bae6fd", color: "#0369a1", accent: "#0284c7" },
+};
+
+const DEPT_VISUAL_THEMES = [
+  { icon: Stethoscope, tone: DEPT_ICON_STYLES.teal },
+  { icon: HeartPulse, tone: DEPT_ICON_STYLES.sky },
+  { icon: Baby, tone: DEPT_ICON_STYLES.teal },
+  { icon: Pill, tone: DEPT_ICON_STYLES.sky },
+  { icon: Bone, tone: DEPT_ICON_STYLES.teal },
+  { icon: Ear, tone: DEPT_ICON_STYLES.sky },
+  { icon: Eye, tone: DEPT_ICON_STYLES.teal },
+  { icon: Brain, tone: DEPT_ICON_STYLES.sky },
+  { icon: Wind, tone: DEPT_ICON_STYLES.teal },
+  { icon: HeartHandshake, tone: DEPT_ICON_STYLES.sky },
 ];
 
-// Gói khám sức khỏe tại viện
-const HOSPITAL_PACKAGES = [
-  {
-    id: "PK-01",
-    name: "Gói Khám Sức Khỏe Tổng Quát Cơ Bản",
-    badge: "Tiết kiệm",
-    badgeColor: "#10b981",
-    price: 1800000,
-    originalPrice: 2200000,
-    itemsCount: "14 danh mục khám & cận lâm sàng",
-    features: [
-      "Khám nội tổng quát, tai mũi họng, răng hàm mặt, mắt",
-      "Xét nghiệm máu: đường huyết, mỡ máu, chức năng gan thận",
-      "Tổng phân tích nước tiểu 10 thông số",
-      "Chụp X-quang tim phổi thẳng kỹ thuật số",
-      "Siêu âm ổ bụng tổng quát màu 4D",
-      "Điện tâm đồ ECG 12 chuyển đạo",
-    ],
-  },
-  {
-    id: "PK-02",
-    name: "Gói Khám Toàn Diện & Tầm Soát Ung Thư Nâng Cao",
-    badge: "Bán chạy nhất",
-    badgeColor: "#ef4444",
-    price: 4200000,
-    originalPrice: 5300000,
-    itemsCount: "26 danh mục khám chuyên sâu",
-    features: [
-      "Toàn bộ quyền lợi của gói khám cơ bản",
-      "Định lượng dấu ấn ung thư sớm (Gan, Tiêu hóa, Phổi, Tuyến tiền liệt/Vú)",
-      "Chụp CT Scanner lồng ngực liều thấp",
-      "Nội soi Tai Mũi Họng ống mềm độ phân giải cao",
-      "Siêu âm tuyến giáp & Siêu âm mạch máu cảnh",
-      "Tư vấn chế độ dinh dưỡng cá nhân hóa cùng Bác sĩ Chuyên khoa II",
-    ],
-  },
-  {
-    id: "PK-03",
-    name: "Gói Tầm Soát Bệnh Lý Tim Mạch & Đột Quỵ",
-    badge: "Chuyên sâu",
-    badgeColor: "#8b5cf6",
-    price: 2600000,
-    originalPrice: 3200000,
-    itemsCount: "16 danh mục chuyên biệt Tim Mạch",
-    features: [
-      "Khám trực tiếp bởi Bác sĩ Chuyên khoa Tim mạch giàu kinh nghiệm",
-      "Điện tim đồ ECG & Siêu âm tim Doppler màu thành ngực",
-      "Siêu âm Doppler động mạch cảnh tầm soát mảng xơ vữa",
-      "Bộ mỡ máu toàn phần (Cholesterol, Triglycerid, HDL-C, LDL-C)",
-      "Định lượng điện giải đồ và men tim",
-      "Đánh giá phân tầng nguy cơ tim mạch và đột quỵ trong 10 năm",
-    ],
-  },
-  {
-    id: "PK-04",
-    name: "Gói Tầm Soát Tiêu Hóa & Nội Soi Tiền Mê Không Đau",
-    badge: "Nhiều người chọn",
-    badgeColor: "#0284c7",
-    price: 3500000,
-    originalPrice: 4200000,
-    itemsCount: "Nội soi Dạ dày + Đại tràng NBI",
-    features: [
-      "Bác sĩ Gây mê hồi sức kiểm tra trước nội soi an toàn tuyệt đối",
-      "Nội soi dạ dày tiền mê công nghệ NBI nhuộm màu ảo phóng đại",
-      "Nội soi toàn bộ khung đại tràng tiền mê êm ái, tỉnh ngay sau 15 phút",
-      "Tìm và diệt vi khuẩn HP (Helicobacter Pylori) nhanh",
-      "Cắt polyp ngay trong quá trình nội soi nếu phát hiện tổn thương nghi ngờ",
-      "Chế độ ăn nhẹ dinh dưỡng phục hồi sau nội soi tại viện",
-    ],
-  },
-];
+// Ánh xạ mã icon lưu trong DB sang component icon từ lucide-react
+const DB_ICON_MAP = {
+  "fa-id-card-o": IdCard,
+  "id-card": IdCard,
+  "fa-user-md": Stethoscope,
+  "fa-stethoscope": Stethoscope,
+  stethoscope: Stethoscope,
+  "fa-flask": FlaskConical,
+  flask: FlaskConical,
+  "fa-file-text-o": FileText,
+  "file-text": FileText,
+  "fa-medkit": Pill,
+  pill: Pill,
+  "fa-shield": ShieldCheck,
+  "shield-check": ShieldCheck,
+  "fa-credit-card": CreditCard,
+  "credit-card": CreditCard,
+  "fa-ambulance": Ambulance,
+  ambulance: Ambulance,
+  "fa-microchip": Cpu,
+  cpu: Cpu,
+  "fa-child": Baby,
+  "fa-baby": Baby,
+  baby: Baby,
+  "fa-heartbeat": Activity,
+  "fa-procedures": Activity,
+  activity: Activity,
+  "fa-bed": BedDouble,
+  bed: BedDouble,
+  "fa-map-marker": MapPin,
+  "map-pin": MapPin,
+  "fa-building-o": Building2,
+  building: Building2,
+};
 
-// Sơ đồ các tầng của bệnh viện
-const HOSPITAL_FLOORS = [
-  {
-    floor: "Tầng 1",
-    name: "Khu Tiếp Đón, Cấp Cứu & Dược Phẩm",
-    desc: "Khoa Cấp cứu 24/7, Quầy Lễ tân & Đăng ký khám nhanh FastTrack, Quầy Thu ngân BHYT, Nhà thuốc Bệnh viện đạt chuẩn GPP, Quầy cà phê & tiếp đón thân nhân.",
-    icon: "fa-ambulance",
-    color: "#ef4444",
-  },
-  {
-    floor: "Tầng 2",
-    name: "Khu Khám Chuyên Khoa Ngoại Trú (Khối Nội & Giác Quan)",
-    desc: "Khoa Tim Mạch, Khoa Tiêu Hóa, Khoa Cơ Xương Khớp, Khoa Tai Mũi Họng, Khoa Mắt, Khoa Răng Hàm Mặt, Phòng đo khúc xạ, Phòng đo thính lực.",
-    icon: "fa-stethoscope",
-    color: "#0284c7",
-  },
-  {
-    floor: "Tầng 3",
-    name: "Trung Tâm Chẩn Đoán Hình Ảnh & Thăm Dò Chức Năng",
-    desc: "Phòng chụp Cộng hưởng từ MRI 3.0T, Phòng chụp CT Scanner 128 dãy, Phòng X-quang kỹ thuật số, Hệ thống Phòng Siêu âm 4D/5D, Khu vực Nội soi tiêu hóa NBI, Khoa Xét nghiệm tự động ISO 15189.",
-    icon: "fa-microchip",
-    color: "#8b5cf6",
-  },
-  {
-    floor: "Tầng 4",
-    name: "Khu Khám Sản Phụ Khoa & Nhi Khoa",
-    desc: "Khoa Sản Phụ khoa, Phòng khám Thai định kỳ, Phòng tiêm chủng vắc xin cho trẻ, Khu vui chơi trẻ em thân thiện, Khoa Hô hấp & Thăm dò chức năng phổi.",
-    icon: "fa-baby",
-    color: "#f97316",
-  },
-  {
-    floor: "Tầng 5",
-    name: "Trung Tâm Phẫu Thuật Gây Mê & Hồi Sức Tích Cực (ICU)",
-    desc: "Hệ thống 8 phòng mổ vô khuẩn Hybrid áp lực dương hiện đại, Khu hồi tỉnh theo dõi sát, Đơn vị Hồi sức tích cực (ICU) trang bị máy thở và monitor trung tâm 24/24.",
-    icon: "fa-procedures",
-    color: "#10b981",
-  },
-  {
-    floor: "Tầng 6 - 8",
-    name: "Khu Điều Trị Nội Trú Tiêu Chuẩn & Phòng VIP",
-    desc: "Phòng nội trú đơn tiêu chuẩn khách sạn, Phòng VIP đầy đủ tiện nghi (TV, sofa, chuông cấp cứu đầu giường, ban công thoáng mát), chế độ dinh dưỡng bệnh lý phục vụ tận giường.",
-    icon: "fa-bed",
-    color: "#0f766e",
-  },
-];
-
-// Khung giờ tiếp đón khám bệnh tại viện
-const TIME_SLOTS_HOSPITAL = [
-  { key: "H1", label: "07:30 - 08:30", period: "Buổi sáng" },
-  { key: "H2", label: "08:30 - 09:30", period: "Buổi sáng" },
-  { key: "H3", label: "09:30 - 10:30", period: "Buổi sáng" },
-  { key: "H4", label: "10:30 - 11:30", period: "Buổi sáng" },
-  { key: "H5", label: "13:30 - 14:30", period: "Buổi chiều" },
-  { key: "H6", label: "14:30 - 15:30", period: "Buổi chiều" },
-  { key: "H7", label: "15:30 - 16:30", period: "Buổi chiều" },
-];
+const renderDbIcon = (iconKey, props = {}, Fallback = ShieldCheck) => {
+  const IconComp = (iconKey && DB_ICON_MAP[iconKey]) || Fallback;
+  return <IconComp {...props} />;
+};
 
 class MedicalFacilityPage extends Component {
   constructor(props) {
     super(props);
     this.state = {
       activeTab: "DEPARTMENTS", // DEPARTMENTS | PACKAGES | PROCESS | INSURANCE | FLOORS
-      specialties: [],
-      doctors: [],
       loading: true,
+      loadError: false,
       searchTerm: "",
 
-      // Booking modal tại viện
+      // Toàn bộ dữ liệu lấy từ DB qua GET /api/hospital/portal
+      hospital: null,
+      stats: {
+        departmentsCount: 0,
+        doctorsCount: 0,
+        roomsCount: 0,
+        packagesCount: 0,
+      },
+      departments: [],
+      packages: [],
+      processSteps: [],
+      insurancePolicies: [],
+      pricingItems: [],
+      floors: [],
+      directions: null,
+      timeSlots: [],
+
+      // Modal đăng ký tiếp đón nhanh (FastTrack)
       isOpenBookingModal: false,
-      selectedDepartment: null,
-      selectedPackage: null,
-      selectedDoctorId: "",
+      selectedDepartmentId: null,
+      selectedPackageId: null,
       patientName: "",
       patientPhone: "",
       patientGender: "M",
       patientBirthYear: "1992",
       patientAddress: "",
       patientInsuranceCode: "",
-      examType: "SERVICE", // SERVICE: Khám dịch vụ theo yêu cầu | BHYT: Khám BHYT
+      examType: "SERVICE",
       bookingDate: this.getDefaultDate(),
-      bookingSlot: "H2",
+      bookingSlot: "",
       symptoms: "",
 
-      // Booking success state
       bookingSuccess: false,
       receiptData: null,
       isSubmitting: false,
     };
   }
 
+  syncTabFromQuery = () => {
+    const rawSearch =
+      (this.props.location && this.props.location.search) ||
+      window.location.search ||
+      "";
+    const params = new URLSearchParams(rawSearch);
+    const tabParam = (params.get("tab") || "").trim().toUpperCase();
+    const qParam = (params.get("q") || "").trim();
+    const VALID_TABS = [
+      "DEPARTMENTS",
+      "PACKAGES",
+      "PROCESS",
+      "INSURANCE",
+      "FLOORS",
+    ];
+    const nextState = {};
+    if (VALID_TABS.includes(tabParam) && this.state.activeTab !== tabParam) {
+      nextState.activeTab = tabParam;
+    }
+    if (qParam && this.state.searchTerm !== qParam) {
+      nextState.searchTerm = qParam;
+    }
+    if (Object.keys(nextState).length > 0) {
+      this.setState(nextState);
+    }
+  };
+
   componentDidMount() {
     window.scrollTo(0, 0);
-    this.fetchHospitalData();
+    this.syncTabFromQuery();
+    this.fetchHospitalPortal();
     if (this.props.patientInfo) {
       this.setState({
-        patientName: this.props.patientInfo.name || this.props.patientInfo.firstName || "",
+        patientName:
+          `${this.props.patientInfo.firstName || ""} ${
+            this.props.patientInfo.lastName || ""
+          }`.trim() ||
+          this.props.patientInfo.name ||
+          "",
         patientPhone: this.props.patientInfo.phoneNumber || "",
         patientAddress: this.props.patientInfo.address || "",
       });
+    }
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.language !== this.props.language) {
+      this.fetchHospitalPortal();
+    }
+    const prevSearch = prevProps.location ? prevProps.location.search : "";
+    const curSearch = this.props.location ? this.props.location.search : "";
+    if (prevSearch !== curSearch) {
+      this.syncTabFromQuery();
     }
   }
 
@@ -304,50 +216,82 @@ class MedicalFacilityPage extends Component {
     return `${yyyy}-${mm}-${dd}`;
   };
 
-  fetchHospitalData = async () => {
+  fetchHospitalPortal = async () => {
     try {
-      this.setState({ loading: true });
-      const [specialtyRes, doctorRes] = await Promise.all([
-        getAllSpecialty({ lang: "vi" }).catch(() => ({ errCode: -1 })),
-        getTopDoctorServices("", "vi").catch(() => ({ errCode: -1 })),
-      ]);
-
-      let specialties = [];
-      if (specialtyRes && specialtyRes.errCode === 0 && Array.isArray(specialtyRes.data)) {
-        specialties = specialtyRes.data;
+      this.setState({ loading: true, loadError: false });
+      const lang = this.props.language === LANGUAGE.EN ? "en" : "vi";
+      const res = await getHospitalPortal(lang);
+      if (res && res.errCode === 0 && res.data) {
+        const d = res.data;
+        const slots = Array.isArray(d.timeSlots) ? d.timeSlots : [];
+        this.setState((prev) => ({
+          hospital: d.hospital || null,
+          stats: d.stats || prev.stats,
+          departments: Array.isArray(d.departments) ? d.departments : [],
+          packages: Array.isArray(d.packages) ? d.packages : [],
+          processSteps: Array.isArray(d.processSteps) ? d.processSteps : [],
+          insurancePolicies: Array.isArray(d.insurancePolicies)
+            ? d.insurancePolicies
+            : [],
+          pricingItems: Array.isArray(d.pricingItems) ? d.pricingItems : [],
+          floors: Array.isArray(d.floors) ? d.floors : [],
+          directions: d.directions || null,
+          timeSlots: slots,
+          bookingSlot:
+            prev.bookingSlot && slots.some((s) => s.key === prev.bookingSlot)
+              ? prev.bookingSlot
+              : slots[0]
+              ? slots[0].key
+              : "",
+          loading: false,
+        }));
+      } else {
+        this.setState({ loading: false, loadError: true });
       }
-
-      let doctors = [];
-      if (doctorRes && doctorRes.errCode === 0 && Array.isArray(doctorRes.data)) {
-        doctors = doctorRes.data;
-      }
-
-      this.setState({
-        specialties,
-        doctors,
-        loading: false,
-      });
     } catch (e) {
-      console.error("Error loading hospital data:", e);
-      this.setState({ loading: false });
+      console.error("Error loading hospital portal:", e);
+      this.setState({ loading: false, loadError: true });
     }
   };
 
+  formatDeptRooms = (rooms, isVi) => {
+    if (!Array.isArray(rooms) || !rooms.length) {
+      return isVi ? "Khu Khám Bệnh Ngoại Trú" : "Outpatient Clinic Area";
+    }
+    return rooms
+      .map((r) => {
+        const floorText = r.floor
+          ? isVi
+            ? ` (Tầng ${r.floor})`
+            : ` (Floor ${r.floor})`
+          : "";
+        return `${r.code}${floorText}`;
+      })
+      .join(", ");
+  };
+
   handleOpenBooking = (item, type = "DEPARTMENT") => {
+    if (!item) return;
     if (type === "DEPARTMENT") {
       this.setState({
-        selectedDepartment: item,
-        selectedPackage: null,
+        selectedDepartmentId: item.id,
+        selectedPackageId: null,
         isOpenBookingModal: true,
         bookingSuccess: false,
       });
     } else {
       this.setState({
-        selectedPackage: item,
-        selectedDepartment: null,
+        selectedPackageId: item.id,
+        selectedDepartmentId: null,
         isOpenBookingModal: true,
         bookingSuccess: false,
       });
+    }
+  };
+
+  handleGoToSpecialtyBooking = (specialtyId) => {
+    if (this.props.history && specialtyId) {
+      this.props.history.push(`/detail-specialty/${specialtyId}`);
     }
   };
 
@@ -364,34 +308,63 @@ class MedicalFacilityPage extends Component {
 
   handleFormSubmit = (e) => {
     e.preventDefault();
-    const { patientName, patientPhone, bookingDate, bookingSlot, selectedDepartment, selectedPackage, examType } = this.state;
+    const isVi = this.props.language !== LANGUAGE.EN;
+    const {
+      patientName,
+      patientPhone,
+      bookingDate,
+      bookingSlot,
+      selectedDepartmentId,
+      selectedPackageId,
+      departments,
+      packages,
+      timeSlots,
+      examType,
+    } = this.state;
 
     if (!patientName.trim()) {
-      toast.warning("Vui lòng nhập họ và tên người khám!");
+      toast.warning(
+        isVi
+          ? "Vui lòng nhập họ và tên người khám!"
+          : "Please enter the patient's full name!"
+      );
       return;
     }
     if (!patientPhone.trim() || patientPhone.trim().length < 9) {
-      toast.warning("Vui lòng nhập số điện thoại hợp lệ!");
+      toast.warning(
+        isVi
+          ? "Vui lòng nhập số điện thoại hợp lệ!"
+          : "Please enter a valid phone number!"
+      );
       return;
     }
+
+    const selectedDept = departments.find((d) => d.id === selectedDepartmentId);
+    const selectedPkg = packages.find((p) => p.id === selectedPackageId);
+    const slotObj =
+      timeSlots.find((s) => s.key === bookingSlot) || timeSlots[0] || null;
 
     this.setState({ isSubmitting: true });
 
     setTimeout(() => {
       const orderNumber = Math.floor(100 + Math.random() * 900);
       const bookingCode = "BV-" + orderNumber;
-      const slotObj = TIME_SLOTS_HOSPITAL.find((s) => s.key === bookingSlot) || TIME_SLOTS_HOSPITAL[0];
 
       const receipt = {
         bookingCode,
         orderNumber,
-        departmentName: selectedDepartment ? selectedDepartment.name : selectedPackage.name,
-        roomLocation: selectedDepartment ? selectedDepartment.room : "Khu Khám Tổng Quát (Tầng 2, Tòa A)",
-        examTypeName: examType === "SERVICE" ? "Khám theo yêu cầu (Dịch vụ)" : "Khám có thẻ BHYT",
+        selectedDepartmentId,
+        selectedPackageId,
+        fallbackName: selectedDept
+          ? selectedDept.name
+          : selectedPkg
+          ? selectedPkg.name
+          : "",
+        examType,
         patientName,
         patientPhone,
         bookingDate,
-        slotLabel: slotObj.label,
+        slotLabel: slotObj ? slotObj.label : "",
         patientInsuranceCode: this.state.patientInsuranceCode,
       };
 
@@ -401,12 +374,20 @@ class MedicalFacilityPage extends Component {
         receiptData: receipt,
       });
 
-      toast.success("Đăng ký khám tại bệnh viện thành công! Vui lòng lưu lại Phiếu Khám Tiếp Đón.");
-    }, 600);
+      const currentIsVi = this.props.language !== LANGUAGE.EN;
+      toast.success(
+        currentIsVi
+          ? "Đăng ký khám tại bệnh viện thành công! Vui lòng lưu lại Phiếu Khám Tiếp Đón."
+          : "Hospital registration successful! Please save your FastTrack Reception Pass."
+      );
+    }, 500);
   };
 
-  formatCurrency = (num) => {
-    if (!num) return "0 đ";
+  formatCurrency = (num, isVi) => {
+    if (!num) return isVi ? "0 đ" : "0 VND";
+    if (!isVi) {
+      return `${new Intl.NumberFormat("en-US").format(num)} VND`;
+    }
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
       currency: "VND",
@@ -414,14 +395,25 @@ class MedicalFacilityPage extends Component {
   };
 
   render() {
+    const isVi = this.props.language !== LANGUAGE.EN;
     const {
       activeTab,
-      specialties,
-      doctors,
+      loading,
+      loadError,
       searchTerm,
+      hospital,
+      stats,
+      departments,
+      packages,
+      processSteps,
+      insurancePolicies,
+      pricingItems,
+      floors,
+      directions,
+      timeSlots,
       isOpenBookingModal,
-      selectedDepartment,
-      selectedPackage,
+      selectedDepartmentId,
+      selectedPackageId,
       patientName,
       patientPhone,
       patientGender,
@@ -437,439 +429,685 @@ class MedicalFacilityPage extends Component {
       isSubmitting,
     } = this.state;
 
-    // Lọc danh sách khoa phòng theo từ khóa tìm kiếm
-    const filteredDepartments = HOSPITAL_DEPARTMENTS.filter((d) => {
+    const filteredDepartments = departments.filter((d) => {
       if (!searchTerm.trim()) return true;
       const term = searchTerm.toLowerCase();
+      const roomStr = this.formatDeptRooms(d.rooms, isVi).toLowerCase();
       return (
-        d.name.toLowerCase().includes(term) ||
-        d.desc.toLowerCase().includes(term) ||
-        d.headDoctor.toLowerCase().includes(term) ||
-        d.room.toLowerCase().includes(term)
+        (d.name || "").toLowerCase().includes(term) ||
+        (d.description || "").toLowerCase().includes(term) ||
+        (d.headDoctor || "").toLowerCase().includes(term) ||
+        roomStr.includes(term)
       );
     });
 
+    const selectedDepartment = departments.find(
+      (d) => d.id === selectedDepartmentId
+    );
+    const selectedPackage = packages.find((p) => p.id === selectedPackageId);
+
+    const selectedTitle = selectedDepartment
+      ? selectedDepartment.name
+      : selectedPackage
+      ? selectedPackage.name
+      : "";
+
+    const selectedLocation = selectedDepartment
+      ? this.formatDeptRooms(selectedDepartment.rooms, isVi)
+      : isVi
+      ? "Khu Khám Bệnh Tổng Quát"
+      : "General Examination Area";
+
+    const receiptDept =
+      receiptData && receiptData.selectedDepartmentId
+        ? departments.find((d) => d.id === receiptData.selectedDepartmentId)
+        : null;
+    const receiptPkg =
+      receiptData && receiptData.selectedPackageId
+        ? packages.find((p) => p.id === receiptData.selectedPackageId)
+        : null;
+    const receiptServiceName = receiptDept
+      ? receiptDept.name
+      : receiptPkg
+      ? receiptPkg.name
+      : receiptData
+      ? receiptData.fallbackName
+      : "";
+    const receiptRoomLocation = receiptDept
+      ? this.formatDeptRooms(receiptDept.rooms, isVi)
+      : isVi
+      ? "Khu Khám Bệnh Tổng Quát"
+      : "General Examination Area";
+
     return (
       <div className="hospital-facility-page">
-        {/* Header điều hướng chung */}
         <HomeHeader isShowBanner={false} />
 
-        {/* HERO BANNER BỆNH VIỆN DUY NHẤT */}
+        {/* HERO BANNER BỆNH VIỆN (DỮ LIỆU TỪ DB: hospital_profile + thống kê thực tế) */}
         <section className="hospital-hero">
           <div className="hospital-hero-overlay"></div>
           <div className="hero-inner-container">
             <div className="hospital-badge">
-              <i className="fa fa-hospital-o"></i> BỆNH VIỆN ĐA KHOA QUỐC TẾ LIFE CARE
+              <Building2 size={15} />
+              <span>
+                {hospital && hospital.name
+                  ? hospital.name.toUpperCase()
+                  : "LIFE CARE"}
+              </span>
             </div>
             <h1 className="hero-main-title">
-              Trung Tâm Khám Chữa Bệnh <span>Kỹ Thuật Cao Chuẩn Quốc Tế</span>
+              {hospital && hospital.description
+                ? hospital.description
+                : isVi
+                ? "Đang tải thông tin bệnh viện..."
+                : "Loading hospital information..."}
             </h1>
             <p className="hero-subtitle">
-              Địa chỉ: <strong>Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng</strong> • 
-              Hotline cấp cứu &amp; đặt khám: <strong className="text-warning">1900-2805</strong>
+              {hospital && hospital.address && (
+                <>
+                  {isVi ? "Địa chỉ: " : "Address: "}
+                  <strong>{hospital.address}</strong>
+                </>
+              )}
+              {hospital && hospital.address && hospital.phoneNumber && " • "}
+              {hospital && hospital.phoneNumber && (
+                <>
+                  {isVi
+                    ? "Hotline cấp cứu & đặt khám: "
+                    : "Emergency & Booking Hotline: "}
+                  <strong className="text-warning">
+                    {hospital.phoneNumber}
+                  </strong>
+                </>
+              )}
             </p>
 
             <div className="hero-action-buttons">
               <button
                 className="btn-hero-primary"
-                onClick={() => this.handleOpenBooking(HOSPITAL_DEPARTMENTS[0], "DEPARTMENT")}
+                disabled={!departments.length && !packages.length}
+                onClick={() => {
+                  if (departments.length) {
+                    this.handleOpenBooking(departments[0], "DEPARTMENT");
+                  } else if (packages.length) {
+                    this.handleOpenBooking(packages[0], "PACKAGE");
+                  }
+                }}
               >
-                <i className="fa fa-calendar-check-o"></i> Đặt Lịch Khám Tiếp Đón Nhanh (FastTrack)
+                <CalendarCheck size={17} />
+                <span>
+                  {isVi
+                    ? "Đặt Lịch Khám Tiếp Đón Nhanh (FastTrack)"
+                    : "Book Priority Check-In (FastTrack)"}
+                </span>
               </button>
               <button
                 className="btn-hero-secondary"
                 onClick={() => this.setState({ activeTab: "FLOORS" })}
               >
-                <i className="fa fa-map-signs"></i> Xem Sơ Đồ Khoa Phòng Bệnh Viện
+                <MapIcon size={17} />
+                <span>
+                  {isVi
+                    ? "Xem Sơ Đồ Khoa Phòng Bệnh Viện"
+                    : "View Hospital Floor Map"}
+                </span>
               </button>
             </div>
 
-            {/* Quick Hospital Highlights */}
+            {/* Thống kê thực tế từ DB */}
             <div className="hospital-stats-bar">
               <div className="stat-box">
-                <span className="num">12+</span>
-                <span className="label">Khoa lâm sàng &amp; cận lâm sàng</span>
+                <span className="num">{stats.departmentsCount}</span>
+                <span className="label">
+                  {isVi
+                    ? "Khoa chuyên môn đang hoạt động"
+                    : "Active specialty departments"}
+                </span>
               </div>
               <div className="divider"></div>
               <div className="stat-box">
-                <span className="num">50+</span>
-                <span className="label">Bác sĩ, Giáo sư, Tiến sĩ chuyên môn cao</span>
+                <span className="num">{stats.doctorsCount}</span>
+                <span className="label">
+                  {isVi
+                    ? "Bác sĩ chuyên khoa trực tiếp thăm khám"
+                    : "Active specialist physicians"}
+                </span>
               </div>
               <div className="divider"></div>
               <div className="stat-box">
-                <span className="num">100%</span>
-                <span className="label">Áp dụng thông tuyến BHYT toàn quốc</span>
+                <span className="num">{stats.roomsCount}</span>
+                <span className="label">
+                  {isVi
+                    ? "Phòng khám đang vận hành"
+                    : "Operational examination rooms"}
+                </span>
               </div>
               <div className="divider"></div>
               <div className="stat-box">
-                <span className="num">24/7</span>
-                <span className="label">Khoa Cấp cứu &amp; Tiếp nhận điều trị</span>
+                <span className="num">{stats.packagesCount}</span>
+                <span className="label">
+                  {isVi
+                    ? "Gói khám & tầm soát sức khỏe"
+                    : "Check-up & screening packages"}
+                </span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* TABS ĐIỀU HƯỚNG NỘI BỘ BỆNH VIỆN */}
+        {/* TABS ĐIỀU HƯỚNG NỘI BỘ BỆNH VIỆN (CĂN GIỮA, ICON LUCIDE) */}
         <div className="hospital-nav-tabs-wrapper">
           <div className="tabs-container">
             <button
               className={`tab-btn ${activeTab === "DEPARTMENTS" ? "active" : ""}`}
               onClick={() => this.setState({ activeTab: "DEPARTMENTS" })}
             >
-              <i className="fa fa-stethoscope"></i>
-              <span>Các Khoa Chuyên Môn</span>
+              <Stethoscope size={16} />
+              <span>
+                {isVi ? "Các Khoa Chuyên Môn" : "Specialty Departments"}
+              </span>
             </button>
             <button
               className={`tab-btn ${activeTab === "PACKAGES" ? "active" : ""}`}
               onClick={() => this.setState({ activeTab: "PACKAGES" })}
             >
-              <i className="fa fa-medkit"></i>
-              <span>Gói Khám &amp; Tầm Soát</span>
+              <BriefcaseMedical size={16} />
+              <span>
+                {isVi ? "Gói Khám & Tầm Soát" : "Check-Up & Screening Packages"}
+              </span>
             </button>
             <button
               className={`tab-btn ${activeTab === "PROCESS" ? "active" : ""}`}
               onClick={() => this.setState({ activeTab: "PROCESS" })}
             >
-              <i className="fa fa-list-ol"></i>
-              <span>Quy Trình Khám 5 Bước</span>
+              <ListOrdered size={16} />
+              <span>
+                {isVi ? "Quy Trình Khám 5 Bước" : "5-Step Care Process"}
+              </span>
             </button>
             <button
               className={`tab-btn ${activeTab === "INSURANCE" ? "active" : ""}`}
               onClick={() => this.setState({ activeTab: "INSURANCE" })}
             >
-              <i className="fa fa-shield"></i>
-              <span>Chính Sách BHYT &amp; Viện Phí</span>
+              <ShieldCheck size={16} />
+              <span>
+                {isVi ? "Chính Sách BHYT & Viện Phí" : "Insurance & Fees"}
+              </span>
             </button>
             <button
               className={`tab-btn ${activeTab === "FLOORS" ? "active" : ""}`}
               onClick={() => this.setState({ activeTab: "FLOORS" })}
             >
-              <i className="fa fa-building-o"></i>
-              <span>Sơ Đồ Tầng &amp; Chỉ Dẫn</span>
+              <Building2 size={16} />
+              <span>
+                {isVi ? "Sơ Đồ Tầng & Chỉ Dẫn" : "Floor Map & Directions"}
+              </span>
             </button>
           </div>
         </div>
 
         {/* NỘI DUNG CHÍNH THEO TABS */}
         <div className="hospital-main-content">
+          {loading && (
+            <div className="text-center py-5 text-muted">
+              <Loader2 size={28} className="lucide-spin mb-2" />
+              <p>
+                {isVi
+                  ? "Đang tải dữ liệu từ hệ thống..."
+                  : "Loading hospital data..."}
+              </p>
+            </div>
+          )}
+
+          {!loading && loadError && (
+            <div className="text-center py-5 text-danger">
+              <p>
+                {isVi
+                  ? "Không tải được dữ liệu bệnh viện. Vui lòng thử lại."
+                  : "Failed to load hospital data. Please try again."}
+              </p>
+              <button
+                type="button"
+                className="btn btn-outline-primary btn-sm"
+                onClick={this.fetchHospitalPortal}
+              >
+                {isVi ? "Tải lại" : "Retry"}
+              </button>
+            </div>
+          )}
+
           {/* TAB 1: KHOA CHUYÊN MÔN CỦA BỆNH VIỆN */}
-          {activeTab === "DEPARTMENTS" && (
+          {!loading && !loadError && activeTab === "DEPARTMENTS" && (
             <section className="departments-section">
               <div className="section-header-row">
                 <div className="header-titles">
-                  <h2>Các Khoa Lâm Sàng &amp; Cận Lâm Sàng Của Bệnh Viện</h2>
+                  <h2>
+                    {isVi
+                      ? "Các Khoa Lâm Sàng & Cận Lâm Sàng Của Bệnh Viện"
+                      : "Clinical & Paraclinical Departments"}
+                  </h2>
                   <p>
-                    Bệnh viện quy tụ đầy đủ các chuyên khoa mũi nhọn, liên kết chặt chẽ trong hội chẩn và điều trị toàn diện.
+                    {isVi
+                      ? "Danh sách chuyên khoa, phòng khám và đội ngũ bác sĩ đang trực tiếp hoạt động tại bệnh viện."
+                      : "Live directory of active specialty departments, clinic rooms, and physicians."}
                   </p>
                 </div>
                 <div className="search-dept-box">
-                  <i className="fa fa-search"></i>
+                  <Search size={16} />
                   <input
                     type="text"
-                    placeholder="Tìm khoa khám: Tim mạch, Tiêu hóa, Nhi..."
+                    placeholder={
+                      isVi
+                        ? "Tìm khoa khám, phòng, bác sĩ..."
+                        : "Search department, room, or doctor..."
+                    }
                     value={searchTerm}
-                    onChange={(e) => this.setState({ searchTerm: e.target.value })}
+                    onChange={(e) =>
+                      this.setState({ searchTerm: e.target.value })
+                    }
                   />
                   {searchTerm && (
-                    <button className="clear-btn" onClick={() => this.setState({ searchTerm: "" })}>
-                      <i className="fa fa-times"></i>
+                    <button
+                      className="clear-btn"
+                      onClick={() => this.setState({ searchTerm: "" })}
+                    >
+                      <X size={15} />
                     </button>
                   )}
                 </div>
               </div>
 
-              <div className="departments-grid">
-                {filteredDepartments.map((dept) => (
-                  <div key={dept.id} className="dept-card">
-                    <div className="card-accent" style={{ background: dept.gradient }}>
-                      <div className="dept-icon-circle">
-                        <i className={`fa ${dept.icon}`}></i>
-                      </div>
-                      <span className="room-tag">{dept.room}</span>
-                    </div>
+              {filteredDepartments.length === 0 ? (
+                <div className="text-center py-5 text-muted">
+                  {isVi
+                    ? "Không tìm thấy chuyên khoa phù hợp."
+                    : "No matching departments found."}
+                </div>
+              ) : (
+                <div className="departments-grid">
+                  {filteredDepartments.map((dept, idx) => {
+                    const theme =
+                      DEPT_VISUAL_THEMES[idx % DEPT_VISUAL_THEMES.length];
+                    const DeptIcon = theme.icon;
+                    return (
+                      <div key={dept.id} className="dept-card">
+                        <div className="card-accent">
+                          <div
+                            className="dept-icon-circle"
+                            style={{
+                              backgroundColor: theme.tone.bg,
+                              borderColor: theme.tone.border,
+                              color: theme.tone.color,
+                            }}
+                          >
+                            <DeptIcon size={22} />
+                          </div>
+                          <span className="room-tag">
+                            {this.formatDeptRooms(dept.rooms, isVi)}
+                          </span>
+                        </div>
 
-                    <div className="card-body">
-                      <h3 className="dept-title">{dept.name}</h3>
-                      <div className="doctor-in-charge">
-                        <i className="fa fa-user-md text-primary"></i>
-                        <span>Trưởng khoa: <strong>{dept.headDoctor}</strong></span>
-                      </div>
-                      <p className="dept-desc">{dept.desc}</p>
+                        <div className="card-body">
+                          <h3 className="dept-title">{dept.name}</h3>
+                          {dept.headDoctor && (
+                            <div className="doctor-in-charge">
+                              <Stethoscope size={15} className="text-primary" />
+                              <span>
+                                {isVi ? "Bác sĩ phụ trách: " : "Lead Doctor: "}
+                                <strong>{dept.headDoctor}</strong>
+                              </span>
+                            </div>
+                          )}
+                          <p className="dept-desc">{dept.description}</p>
 
-                      <div className="dept-meta">
-                        <span className="meta-stat">
-                          <i className="fa fa-users text-success"></i> {dept.casesPerDay}
-                        </span>
-                      </div>
+                          <div className="dept-meta">
+                            <span className="meta-stat">
+                              <Users size={14} className="text-success" />
+                              <span>
+                                {isVi
+                                  ? `${dept.doctorCount} bác sĩ đang trực khám`
+                                  : `${dept.doctorCount} active ${
+                                      dept.doctorCount === 1
+                                        ? "doctor"
+                                        : "doctors"
+                                    }`}
+                              </span>
+                            </span>
+                          </div>
 
-                      <div className="card-actions">
-                        <button
-                          className="btn-book-dept"
-                          onClick={() => this.handleOpenBooking(dept, "DEPARTMENT")}
-                        >
-                          <i className="fa fa-calendar-plus-o"></i> Đặt Khám Tại Khoa Này
-                        </button>
+                          <div className="card-actions">
+                            <button
+                              className="btn-book-dept"
+                              onClick={() =>
+                                this.handleGoToSpecialtyBooking(dept.id)
+                              }
+                            >
+                              <CalendarPlus size={15} />
+                              <span>
+                                {isVi
+                                  ? "Đặt Khám Tại Khoa Này"
+                                  : "Book at This Department"}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           )}
 
           {/* TAB 2: GÓI KHÁM SỨC KHỎE TẠI BỆNH VIỆN */}
-          {activeTab === "PACKAGES" && (
+          {!loading && !loadError && activeTab === "PACKAGES" && (
             <section className="packages-section">
               <div className="section-title-center">
-                <span className="tag">DỊCH VỤ TRỌN GÓI</span>
-                <h2>Các Gói Khám Sức Khỏe &amp; Tầm Soát Tại Bệnh Viện</h2>
-                <p>Khám tổng quát định kỳ, tầm soát bệnh lý sớm với chi phí tối ưu, quy trình chuyên nghiệp khép kín</p>
+                <span className="tag">
+                  {isVi ? "DỊCH VỤ TRỌN GÓI" : "ALL-INCLUSIVE PACKAGES"}
+                </span>
+                <h2>
+                  {isVi
+                    ? "Các Gói Khám Sức Khỏe & Tầm Soát Tại Bệnh Viện"
+                    : "Hospital Health Check-Up & Screening Packages"}
+                </h2>
+                <p>
+                  {isVi
+                    ? "Khám tổng quát định kỳ, tầm soát bệnh lý sớm với chi phí minh bạch và quy trình khép kín."
+                    : "Routine check-ups and early disease screening with transparent pricing and a streamlined end-to-end process."}
+                </p>
               </div>
 
-              <div className="packages-grid">
-                {HOSPITAL_PACKAGES.map((pkg) => (
-                  <div key={pkg.id} className="package-card">
-                    <div className="pkg-header">
-                      <span className="pkg-badge" style={{ background: pkg.badgeColor }}>
-                        {pkg.badge}
-                      </span>
-                      <h3>{pkg.name}</h3>
-                      <div className="pkg-price-wrap">
-                        <span className="price">{this.formatCurrency(pkg.price)}</span>
-                        {pkg.originalPrice && (
-                          <span className="old-price">{this.formatCurrency(pkg.originalPrice)}</span>
+              {packages.length === 0 ? (
+                <div className="text-center py-5 text-muted">
+                  {isVi
+                    ? "Hiện chưa có gói khám nào được kích hoạt."
+                    : "No active check-up packages available yet."}
+                </div>
+              ) : (
+                <div className="packages-grid">
+                  {packages.map((pkg) => (
+                    <div key={pkg.id} className="package-card">
+                      <div className="pkg-header">
+                        {pkg.badge && (
+                          <span
+                            className="pkg-badge"
+                            style={{ background: pkg.badgeColor }}
+                          >
+                            {pkg.badge}
+                          </span>
+                        )}
+                        <h3>{pkg.name}</h3>
+                        <div className="pkg-price-wrap">
+                          <span className="price">
+                            {this.formatCurrency(pkg.price, isVi)}
+                          </span>
+                          {pkg.originalPrice && (
+                            <span className="old-price">
+                              {this.formatCurrency(pkg.originalPrice, isVi)}
+                            </span>
+                          )}
+                        </div>
+                        {pkg.itemsSummary && (
+                          <span className="items-count d-inline-flex align-items-center gap-1">
+                            <ListChecks size={14} /> {pkg.itemsSummary}
+                          </span>
                         )}
                       </div>
-                      <span className="items-count"><i className="fa fa-list-check"></i> {pkg.itemsCount}</span>
-                    </div>
 
-                    <div className="pkg-body">
-                      <h4>Danh mục nổi bật trong gói:</h4>
-                      <ul className="pkg-features">
-                        {pkg.features.map((feat, idx) => (
-                          <li key={idx}>
-                            <i className="fa fa-check-circle text-success"></i>
-                            <span>{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="pkg-body">
+                        <h4>
+                          {isVi
+                            ? "Danh mục nổi bật trong gói:"
+                            : "Key highlights included:"}
+                        </h4>
+                        <ul className="pkg-features">
+                          {(pkg.features || []).map((feat, idx) => (
+                            <li key={idx}>
+                              <CheckCircle2
+                                size={15}
+                                className="text-success"
+                              />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
 
-                      <button
-                        className="btn-choose-package"
-                        onClick={() => this.handleOpenBooking(pkg, "PACKAGE")}
-                      >
-                        <i className="fa fa-calendar-check-o"></i> Đăng Ký Gói Khám Này
-                      </button>
+                        <button
+                          className="btn-choose-package"
+                          onClick={() => this.handleOpenBooking(pkg, "PACKAGE")}
+                        >
+                          <CalendarCheck size={15} />
+                          <span>
+                            {isVi
+                              ? "Đăng Ký Gói Khám Này"
+                              : "Book This Package"}
+                          </span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </section>
           )}
 
           {/* TAB 3: QUY TRÌNH KHÁM 5 BƯỚC TẠI VIỆN */}
-          {activeTab === "PROCESS" && (
+          {!loading && !loadError && activeTab === "PROCESS" && (
             <section className="process-section">
               <div className="section-title-center">
-                <span className="tag">TIẾP ĐÓN NHANH CHÓNG</span>
-                <h2>Quy Trình 5 Bước Khám Chữa Bệnh Tại Bệnh Viện</h2>
-                <p>Bệnh nhân đặt trước qua website được ưu tiên tiếp đón qua luồng FastTrack không phải chờ đợi</p>
+                <span className="tag">
+                  {isVi ? "TIẾP ĐÓN NHANH CHÓNG" : "PRIORITY RECEPTION"}
+                </span>
+                <h2>
+                  {isVi
+                    ? "Quy Trình Khám Chữa Bệnh Tại Bệnh Viện"
+                    : "In-Hospital Care Journey"}
+                </h2>
+                <p>
+                  {isVi
+                    ? "Bệnh nhân đặt trước qua website được ưu tiên tiếp đón qua luồng FastTrack không phải chờ đợi."
+                    : "Patients who book online receive priority FastTrack check-in with minimal waiting time."}
+                </p>
               </div>
 
               <div className="process-timeline">
-                <div className="timeline-step">
-                  <div className="step-badge">1</div>
-                  <div className="step-content">
-                    <div className="icon-box"><i className="fa fa-id-card-o"></i></div>
-                    <h3>Bước 1: Tiếp đón &amp; Quét mã Check-in</h3>
-                    <p>
-                      Đến Quầy Lễ Tân (Tầng 1, Tòa A), xuất trình mã số hẹn <strong>BV-XXXX</strong> trên điện thoại để nhận số thứ tự ưu tiên và sổ khám bệnh điện tử ngay lập tức.
-                    </p>
+                {processSteps.map((step) => (
+                  <div key={step.key} className="timeline-step">
+                    <div className="step-badge">{step.badge}</div>
+                    <div className="step-content">
+                      <div className="icon-box">
+                        {renderDbIcon(step.icon, { size: 18 }, CheckCircle2)}
+                      </div>
+                      <h3>{step.title}</h3>
+                      <p>{step.description}</p>
+                    </div>
                   </div>
-                </div>
-
-                <div className="timeline-step">
-                  <div className="step-badge">2</div>
-                  <div className="step-content">
-                    <div className="icon-box"><i className="fa fa-user-md"></i></div>
-                    <h3>Bước 2: Khám lâm sàng chuyên khoa</h3>
-                    <p>
-                      Di chuyển đến đúng phòng khám chuyên khoa đã hẹn. Bác sĩ chuyên khoa thăm khám trực tiếp, kiểm tra sinh hiệu và chỉ định các xét nghiệm cần thiết.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="timeline-step">
-                  <div className="step-badge">3</div>
-                  <div className="step-content">
-                    <div className="icon-box"><i className="fa fa-flask"></i></div>
-                    <h3>Bước 3: Thực hiện cận lâm sàng (Nếu có)</h3>
-                    <p>
-                      Lấy mẫu máu/nước tiểu tại Tầng 3 và chụp chiếu (X-quang, Siêu âm, MRI, CT) theo chỉ dẫn của điều dưỡng phụ trách. Kết quả được số hóa tự động chuyển về máy bác sĩ.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="timeline-step">
-                  <div className="step-badge">4</div>
-                  <div className="step-content">
-                    <div className="icon-box"><i className="fa fa-file-text-o"></i></div>
-                    <h3>Bước 4: Bác sĩ kết luận &amp; Kê đơn thuốc</h3>
-                    <p>
-                      Quay lại phòng khám ban đầu. Bác sĩ phân tích kết quả xét nghiệm, chẩn đoán xác định, giải thích kỹ lưỡng tình trạng bệnh và kê đơn thuốc điện tử.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="timeline-step">
-                  <div className="step-badge">5</div>
-                  <div className="step-content">
-                    <div className="icon-box"><i className="fa fa-medkit"></i></div>
-                    <h3>Bước 5: Thanh toán &amp; Lĩnh thuốc</h3>
-                    <p>
-                      Thanh toán viện phí / khấu trừ BHYT tại Quầy Thu ngân Tầng 1 và nhận thuốc tại Nhà thuốc Bệnh viện đạt chuẩn GPP kèm hướng dẫn sử dụng chi tiết.
-                    </p>
-                  </div>
-                </div>
+                ))}
               </div>
             </section>
           )}
 
-          {/* TAB 4: CHÍNH SÁCH BHYT & BẢO LÃNH VIỆN PHÍ */}
-          {activeTab === "INSURANCE" && (
+          {/* TAB 4: CHÍNH SÁCH BHYT & BẢNG GIÁ */}
+          {!loading && !loadError && activeTab === "INSURANCE" && (
             <section className="insurance-section">
               <div className="section-title-center">
-                <span className="tag">TIẾT KIỆM &amp; MINH BẠCH</span>
-                <h2>Chính Sách Bảo Hiểm Y Tế &amp; Bảo Lãnh Viện Phí</h2>
-                <p>Bệnh viện áp dụng đầy đủ quyền lợi BHYT nhà nước và liên kết trực tiếp với hơn 30 hãng bảo hiểm tư nhân</p>
+                <span className="tag">
+                  {isVi ? "TIẾT KIỆM & MINH BẠCH" : "SAVINGS & TRANSPARENCY"}
+                </span>
+                <h2>
+                  {isVi
+                    ? "Chính Sách Bảo Hiểm Y Tế & Bảo Lãnh Viện Phí"
+                    : "Health Insurance & Direct Billing Policy"}
+                </h2>
+                <p>
+                  {isVi
+                    ? "Bệnh viện áp dụng đầy đủ quyền lợi BHYT nhà nước và liên kết trực tiếp với các hãng bảo hiểm tư nhân."
+                    : "We accept National Health Insurance benefits and offer direct billing with partner private insurers."}
+                </p>
               </div>
 
               <div className="insurance-cards-grid">
-                <div className="ins-card">
-                  <div className="ins-icon bg-green"><i className="fa fa-shield"></i></div>
-                  <h3>Khám Chữa Bệnh BHYT Nhà Nước</h3>
-                  <ul>
-                    <li>Áp dụng <strong>thông tuyến BHYT toàn quốc</strong> (người bệnh không cần giấy chuyển viện vẫn được hưởng quyền lợi khi cấp cứu hoặc đăng ký ban đầu).</li>
-                    <li>Được trừ trực tiếp chi phí thuốc, vật tư y tế, ngày giường nội trú và các kỹ thuật cận lâm sàng theo danh mục quy định của Bộ Y tế.</li>
-                    <li>Thủ tục quét thẻ BHYT &amp; Căn cước công dân gắn chip (VNeID) diễn ra trong 30 giây.</li>
-                  </ul>
-                </div>
-
-                <div className="ins-card">
-                  <div className="ins-icon bg-blue"><i className="fa fa-credit-card"></i></div>
-                  <h3>Bảo Lãnh Viện Phí Tư Nhân 100%</h3>
-                  <ul>
-                    <li>Bệnh viện liên kết trực tiếp với các hãng bảo hiểm lớn: <strong>Bảo Việt, PVI, Prudential, Manulife, Liberty, Dai-ichi, AIA, Generali...</strong></li>
-                    <li>Bệnh nhân không cần thanh toán trước tiền mặt (trong hạn mức bảo lãnh của thẻ).</li>
-                    <li>Bộ phận bảo lãnh phụ trách làm việc trực tiếp với hãng bảo hiểm, xuất hóa đơn VAT điện tử nhanh chóng.</li>
-                  </ul>
-                </div>
+                {insurancePolicies.map((pol) => (
+                  <div key={pol.key} className="ins-card">
+                    <div className={`ins-icon ${pol.color}`}>
+                      {renderDbIcon(pol.icon, { size: 24 }, ShieldCheck)}
+                    </div>
+                    <h3>{pol.title}</h3>
+                    <ul>
+                      {(pol.bullets || []).map((b, i) => (
+                        <li key={i}>{b}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
 
-              {/* BẢNG GIÁ DỊCH VỤ NIÊM YẾT */}
-              <div className="pricing-table-container">
-                <h3>Bảng Giá Một Số Dịch Vụ Khám Chữa Bệnh Niêm Yết Tại Bệnh Viện</h3>
-                <div className="table-responsive">
-                  <table className="table-pricing">
-                    <thead>
-                      <tr>
-                        <th>Tên Dịch Vụ Y Tế</th>
-                        <th>Giá Có BHYT (Ước tính)</th>
-                        <th>Giá Khám Dịch Vụ Theo Yêu Cầu</th>
-                        <th>Ghi Chú</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td><strong>Khám Bác sĩ Chuyên khoa (Ngoại trú)</strong></td>
-                        <td>38.700 đ - 50.000 đ</td>
-                        <td>200.000 đ</td>
-                        <td>Thăm khám lâm sàng chi tiết</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Khám Giáo sư / Phó Giáo sư / Trưởng khoa</strong></td>
-                        <td>Được hưởng BHYT phần gốc</td>
-                        <td>350.000 đ - 500.000 đ</td>
-                        <td>Đặt hẹn đích danh chuyên gia</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Chụp X-quang Tim phổi Kỹ thuật số</strong></td>
-                        <td>65.000 đ</td>
-                        <td>150.000 đ</td>
-                        <td>Máy chụp kỹ thuật số liều tia thấp</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Siêu âm Ổ bụng Tổng quát màu 4D</strong></td>
-                        <td>43.900 đ</td>
-                        <td>220.000 đ</td>
-                        <td>Đầu dò đa tần sắc nét</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Chụp Cộng hưởng từ MRI 3.0 Tesla</strong></td>
-                        <td>Theo danh mục chỉ định BHYT</td>
-                        <td>2.200.000 đ - 2.800.000 đ</td>
-                        <td>Công nghệ Silent Scan không ồn</td>
-                      </tr>
-                      <tr>
-                        <td><strong>Nội soi Dạ dày Tiền mê không đau (NBI)</strong></td>
-                        <td>Hỗ trợ chi phí vật tư BHYT</td>
-                        <td>1.500.000 đ - 1.800.000 đ</td>
-                        <td>Êm ái, không buồn nôn, tỉnh ngay</td>
-                      </tr>
-                    </tbody>
-                  </table>
+              {pricingItems.length > 0 && (
+                <div className="pricing-table-container">
+                  <h3>
+                    {isVi
+                      ? "Bảng Giá Một Số Dịch Vụ Khám Chữa Bệnh Niêm Yết Tại Bệnh Viện"
+                      : "Standard Hospital Service Fee Schedule"}
+                  </h3>
+                  <div className="table-responsive">
+                    <table className="table-pricing">
+                      <thead>
+                        <tr>
+                          <th>
+                            {isVi ? "Tên Dịch Vụ Y Tế" : "Medical Service"}
+                          </th>
+                          <th>
+                            {isVi
+                              ? "Giá Có BHYT (Ước tính)"
+                              : "NHI Rate (Estimated)"}
+                          </th>
+                          <th>
+                            {isVi
+                              ? "Giá Khám Dịch Vụ Theo Yêu Cầu"
+                              : "On-Demand Service Rate"}
+                          </th>
+                          <th>{isVi ? "Ghi Chú" : "Notes"}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pricingItems.map((row) => (
+                          <tr key={row.key}>
+                            <td>
+                              <strong>{row.service}</strong>
+                            </td>
+                            <td>{row.bhytRate}</td>
+                            <td>{row.serviceRate}</td>
+                            <td>{row.note}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
+              )}
             </section>
           )}
 
-          {/* TAB 5: SƠ ĐỒ CÁC TẦNG & CHỈ DẪN DI CHUYỂN */}
-          {activeTab === "FLOORS" && (
+          {/* TAB 5: SƠ ĐỒ CÁC TẦNG & CHỈ DẪN */}
+          {!loading && !loadError && activeTab === "FLOORS" && (
             <section className="floors-section">
               <div className="section-title-center">
-                <span className="tag">SƠ ĐỒ KHOA PHÒNG</span>
-                <h2>Sơ Đồ Tầng &amp; Chỉ Dẫn Bệnh Viện</h2>
-                <p>Giúp người bệnh và thân nhân dễ dàng tìm kiếm phòng khám, khu cận lâm sàng và khu điều trị nội trú</p>
+                <span className="tag">
+                  {isVi ? "SƠ ĐỒ KHOA PHÒNG" : "HOSPITAL DIRECTORY"}
+                </span>
+                <h2>
+                  {isVi
+                    ? "Sơ Đồ Tầng & Chỉ Dẫn Bệnh Viện"
+                    : "Hospital Floor Map & Wayfinding"}
+                </h2>
+                <p>
+                  {isVi
+                    ? "Giúp người bệnh và thân nhân dễ dàng tìm kiếm phòng khám, khu cận lâm sàng và khu điều trị nội trú."
+                    : "Easily locate outpatient clinics, diagnostic centers, and inpatient wards across our campus."}
+                </p>
               </div>
 
               <div className="floors-list">
-                {HOSPITAL_FLOORS.map((f, idx) => (
-                  <div key={idx} className="floor-card">
-                    <div className="floor-badge" style={{ backgroundColor: f.color }}>
-                      {f.floor}
+                {floors.map((f) => (
+                  <div key={f.key} className="floor-card">
+                    <div
+                      className="floor-badge"
+                      style={{ backgroundColor: f.color }}
+                    >
+                      {f.badge}
                     </div>
                     <div className="floor-info">
                       <div className="floor-name">
-                        <i className={`fa ${f.icon}`} style={{ color: f.color }}></i>
+                        {renderDbIcon(
+                          f.icon,
+                          { size: 18, style: { color: f.color, flexShrink: 0 } },
+                          Building2
+                        )}
                         <h3>{f.name}</h3>
                       </div>
-                      <p>{f.desc}</p>
+                      <p>{f.description}</p>
+                      {Array.isArray(f.rooms) && f.rooms.length > 0 && (
+                        <p className="mt-1 mb-0 small text-primary">
+                          <strong>
+                            {isVi ? "Phòng đang hoạt động: " : "Active rooms: "}
+                          </strong>
+                          {f.rooms
+                            .map((r) => `${r.code} (${r.name})`)
+                            .join(" • ")}
+                        </p>
+                      )}
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* THÔNG TIN DI CHUYỂN & CHỈ ĐƯỜNG */}
-              <div className="directions-box">
-                <div className="dir-left">
-                  <h3><i className="fa fa-map-marker text-danger"></i> Thông Tin Tiếp Đón &amp; Chỉ Đường</h3>
-                  <p><strong>Địa chỉ:</strong> Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng</p>
-                  <p><strong>Bãi đỗ xe:</strong> Bệnh viện có bãi đỗ xe ô tô và xe máy miễn phí rộng rãi dưới tầng hầm B1 &amp; B2 có bảo vệ hướng dẫn 24/24.</p>
-                  <p><strong>Tuyến xe buýt đi qua:</strong> Xe buýt số 05, 30, 39, 44, 68 dừng ngay trước cổng bệnh viện.</p>
-                </div>
-                <div className="dir-right">
-                  <div className="callout-card">
-                    <h4>Cần Hỗ Trợ Đón Tiếp Người Già / Xe Lăn?</h4>
-                    <p>Bệnh viện có đội ngũ Chăm sóc khách hàng túc trực tại sảnh hỗ trợ xe lăn và đón tiếp ưu tiên tận nơi.</p>
-                    <div className="tel-highlight">Hotline: 1900-2805</div>
+              {directions && (
+                <div className="directions-box">
+                  <div className="dir-left">
+                    <h3 className="d-flex align-items-center gap-2">
+                      <MapPin size={20} className="text-danger" />
+                      <span>{directions.title}</span>
+                    </h3>
+                    {directions.address && (
+                      <p>
+                        <strong>{isVi ? "Địa chỉ:" : "Address:"}</strong>{" "}
+                        {directions.address}
+                      </p>
+                    )}
+                    {directions.parking && (
+                      <p>
+                        <strong>{isVi ? "Bãi đỗ xe:" : "Parking:"}</strong>{" "}
+                        {directions.parking}
+                      </p>
+                    )}
+                    {directions.busRoutes && (
+                      <p>
+                        <strong>
+                          {isVi ? "Tuyến xe buýt đi qua:" : "Bus routes:"}
+                        </strong>{" "}
+                        {directions.busRoutes}
+                      </p>
+                    )}
+                  </div>
+                  <div className="dir-right">
+                    <div className="callout-card">
+                      <h4>{directions.calloutTitle}</h4>
+                      <p>{directions.calloutDesc}</p>
+                      {directions.hotline && (
+                        <div className="tel-highlight">
+                          Hotline: {directions.hotline}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
             </section>
           )}
         </div>
 
-        {/* MODAL ĐẶT LỊCH KHÁM TIẾP ĐÓN NHANH TẠI VIỆN (FASTTRACK) */}
+        {/* MODAL ĐẶT LỊCH KHÁM TIẾP ĐÓN NHANH TẠI VIỆN */}
         {(selectedDepartment || selectedPackage) && (
           <Modal
             show={isOpenBookingModal}
@@ -880,110 +1118,193 @@ class MedicalFacilityPage extends Component {
           >
             <div className="modal-header-hospital">
               <div className="header-text">
-                <span className="badge-fasttrack">PHIẾU ĐĂNG KÝ TIẾP ĐÓN NHANH (FASTTRACK)</span>
-                <h2>{selectedDepartment ? selectedDepartment.name : selectedPackage.name}</h2>
+                <span className="badge-fasttrack">
+                  {isVi
+                    ? "PHIẾU ĐĂNG KÝ TIẾP ĐÓN NHANH (FASTTRACK)"
+                    : "FASTTRACK PRIORITY CHECK-IN REGISTRATION"}
+                </span>
+                <h2>{selectedTitle}</h2>
               </div>
-              <button className="btn-close-modal" onClick={this.handleCloseBooking}>
-                <i className="fa fa-times"></i>
+              <button
+                className="btn-close-modal"
+                onClick={this.handleCloseBooking}
+              >
+                <X size={18} />
               </button>
             </div>
 
             <div className="modal-body-hospital">
-              {bookingSuccess ? (
-                /* MÀN HÌNH BIÊN NHẬN SỐ THỨ TỰ TIẾP ĐÓN */
+              {bookingSuccess && receiptData ? (
                 <div className="booking-receipt-screen">
                   <div className="success-icon-badge">
-                    <i className="fa fa-check"></i>
+                    <Check size={28} />
                   </div>
-                  <h3>ĐĂNG KÝ TIẾP ĐÓN TẠI BỆNH VIỆN THÀNH CÔNG!</h3>
+                  <h3>
+                    {isVi
+                      ? "ĐĂNG KÝ TIẾP ĐÓN TẠI BỆNH VIỆN THÀNH CÔNG!"
+                      : "HOSPITAL REGISTRATION CONFIRMED!"}
+                  </h3>
                   <p className="sub-txt">
-                    Vui lòng chụp ảnh màn hình hoặc lưu lại mã số tiếp đón để xuất trình tại <strong>Quầy Lễ Tân Tầng 1</strong> khi đến viện.
+                    {isVi ? (
+                      <>
+                        Vui lòng chụp ảnh màn hình hoặc lưu lại mã số tiếp đón
+                        để xuất trình tại <strong>Quầy Lễ Tân Tầng 1</strong>{" "}
+                        khi đến viện.
+                      </>
+                    ) : (
+                      <>
+                        Please take a screenshot or save your reception code to
+                        present at the <strong>Floor 1 Reception Desk</strong>{" "}
+                        upon arrival.
+                      </>
+                    )}
                   </p>
 
                   <div className="ticket-card">
                     <div className="ticket-header">
-                      <span className="t-label">SỐ THỨ TỰ TIẾP ĐÓN ƯU TIÊN</span>
-                      <div className="ticket-code">{receiptData.bookingCode}</div>
+                      <span className="t-label">
+                        {isVi
+                          ? "SỐ THỨ TỰ TIẾP ĐÓN ƯU TIÊN"
+                          : "PRIORITY RECEPTION CODE"}
+                      </span>
+                      <div className="ticket-code">
+                        {receiptData.bookingCode}
+                      </div>
                     </div>
 
                     <div className="ticket-body">
                       <div className="t-row">
-                        <span>Khoa / Dịch vụ khám:</span>
-                        <strong>{receiptData.departmentName}</strong>
+                        <span>
+                          {isVi
+                            ? "Khoa / Dịch vụ khám:"
+                            : "Department / Package:"}
+                        </span>
+                        <strong>{receiptServiceName}</strong>
                       </div>
                       <div className="t-row">
-                        <span>Vị trí phòng khám:</span>
-                        <strong>{receiptData.roomLocation}</strong>
+                        <span>
+                          {isVi ? "Vị trí phòng khám:" : "Clinic Location:"}
+                        </span>
+                        <strong>{receiptRoomLocation}</strong>
                       </div>
                       <div className="t-row">
-                        <span>Hình thức khám:</span>
-                        <strong className="text-primary">{receiptData.examTypeName}</strong>
+                        <span>{isVi ? "Hình thức khám:" : "Visit Type:"}</span>
+                        <strong className="text-primary">
+                          {receiptData.examType === "SERVICE"
+                            ? isVi
+                              ? "Khám theo yêu cầu (Dịch vụ)"
+                              : "On-Demand Service Visit"
+                            : isVi
+                            ? "Khám có thẻ BHYT"
+                            : "Health Insurance Visit (NHI)"}
+                        </strong>
                       </div>
                       <div className="t-row">
-                        <span>Bệnh nhân:</span>
+                        <span>{isVi ? "Bệnh nhân:" : "Patient:"}</span>
                         <strong>{receiptData.patientName}</strong>
                       </div>
                       <div className="t-row">
-                        <span>Số điện thoại:</span>
+                        <span>{isVi ? "Số điện thoại:" : "Phone Number:"}</span>
                         <strong>{receiptData.patientPhone}</strong>
                       </div>
                       {receiptData.patientInsuranceCode && (
                         <div className="t-row">
-                          <span>Mã thẻ BHYT:</span>
+                          <span>
+                            {isVi ? "Mã thẻ BHYT:" : "Health Insurance ID:"}
+                          </span>
                           <strong>{receiptData.patientInsuranceCode}</strong>
                         </div>
                       )}
                       <div className="t-row time-highlight">
-                        <span>Thời gian tiếp đón:</span>
-                        <strong className="text-success">{receiptData.slotLabel} — Ngày {receiptData.bookingDate}</strong>
+                        <span>
+                          {isVi ? "Thời gian tiếp đón:" : "Check-In Time:"}
+                        </span>
+                        <strong className="text-success">
+                          {receiptData.slotLabel} — {isVi ? "Ngày " : "Date "}
+                          {receiptData.bookingDate}
+                        </strong>
                       </div>
                     </div>
 
-                    <div className="ticket-footer-note">
-                      <i className="fa fa-info-circle"></i> Quý khách vui lòng đến trước giờ hẹn 10 - 15 phút để hoàn tất thủ tục kiểm tra huyết áp và sinh hiệu ban đầu.
+                    <div className="ticket-footer-note d-flex align-items-center gap-2">
+                      <Info size={16} style={{ flexShrink: 0 }} />
+                      <span>
+                        {isVi
+                          ? "Quý khách vui lòng đến trước giờ hẹn 10 - 15 phút để hoàn tất thủ tục kiểm tra huyết áp và sinh hiệu ban đầu."
+                          : "Please arrive 10–15 minutes before your scheduled slot for initial blood pressure and vital signs check."}
+                      </span>
                     </div>
                   </div>
 
                   <div className="receipt-actions">
-                    <button className="btn-done-ticket" onClick={this.handleCloseBooking}>
-                      <i className="fa fa-check"></i> Hoàn Tất
+                    <button
+                      className="btn-done-ticket d-inline-flex align-items-center gap-2"
+                      onClick={this.handleCloseBooking}
+                    >
+                      <Check size={16} />
+                      <span>{isVi ? "Hoàn Tất" : "Done"}</span>
                     </button>
                   </div>
                 </div>
               ) : (
-                /* FORM ĐĂNG KÝ KHÁM */
-                <form onSubmit={this.handleFormSubmit} className="hospital-form">
+                <form
+                  onSubmit={this.handleFormSubmit}
+                  className="hospital-form"
+                >
                   <div className="selected-item-bar">
                     <div className="item-title">
-                      <i className="fa fa-hospital-o text-primary"></i>
-                      <span>{selectedDepartment ? selectedDepartment.name : selectedPackage.name}</span>
+                      <Building2 size={16} className="text-primary" />
+                      <span>{selectedTitle}</span>
                     </div>
                     <div className="item-location">
-                      <i className="fa fa-map-marker text-danger"></i>
-                      <span>{selectedDepartment ? selectedDepartment.room : "Khu Khám Bệnh Tổng Quát"}</span>
+                      <MapPin size={16} className="text-danger" />
+                      <span>{selectedLocation}</span>
                     </div>
                   </div>
 
-                  {/* Chọn hình thức khám */}
                   <div className="form-group-box">
-                    <label className="section-label">Hình thức khám tại Bệnh viện</label>
+                    <label className="section-label">
+                      {isVi
+                        ? "Hình thức khám tại Bệnh viện"
+                        : "Hospital Visit Type"}
+                    </label>
                     <div className="exam-type-toggle">
-                      <label className={`type-card ${examType === "SERVICE" ? "active" : ""}`}>
+                      <label
+                        className={`type-card ${
+                          examType === "SERVICE" ? "active" : ""
+                        }`}
+                      >
                         <input
                           type="radio"
                           name="examType"
                           value="SERVICE"
                           checked={examType === "SERVICE"}
-                          onChange={() => this.setState({ examType: "SERVICE" })}
+                          onChange={() =>
+                            this.setState({ examType: "SERVICE" })
+                          }
                         />
-                        <div className="type-icon"><i className="fa fa-star text-warning"></i></div>
+                        <div className="type-icon">
+                          <Star size={18} className="text-warning" />
+                        </div>
                         <div>
-                          <strong>Khám Dịch Vụ Theo Yêu Cầu</strong>
-                          <span>Tự chọn Bác sĩ, ưu tiên khám nhanh, không mất thời gian chờ đợi</span>
+                          <strong>
+                            {isVi
+                              ? "Khám Dịch Vụ Theo Yêu Cầu"
+                              : "On-Demand Service Visit"}
+                          </strong>
+                          <span>
+                            {isVi
+                              ? "Tự chọn Bác sĩ, ưu tiên khám nhanh, không mất thời gian chờ đợi"
+                              : "Choose your doctor, priority consultation, minimal wait time"}
+                          </span>
                         </div>
                       </label>
 
-                      <label className={`type-card ${examType === "BHYT" ? "active" : ""}`}>
+                      <label
+                        className={`type-card ${
+                          examType === "BHYT" ? "active" : ""
+                        }`}
+                      >
                         <input
                           type="radio"
                           name="examType"
@@ -991,37 +1312,74 @@ class MedicalFacilityPage extends Component {
                           checked={examType === "BHYT"}
                           onChange={() => this.setState({ examType: "BHYT" })}
                         />
-                        <div className="type-icon"><i className="fa fa-shield text-success"></i></div>
+                        <div className="type-icon">
+                          <ShieldCheck size={18} className="text-success" />
+                        </div>
                         <div>
-                          <strong>Khám Hưởng Bảo Hiểm Y Tế (BHYT)</strong>
-                          <span>Hưởng đầy đủ quyền lợi thanh toán BHYT nhà nước theo quy định</span>
+                          <strong>
+                            {isVi
+                              ? "Khám Hưởng Bảo Hiểm Y Tế (BHYT)"
+                              : "Health Insurance Visit (NHI)"}
+                          </strong>
+                          <span>
+                            {isVi
+                              ? "Hưởng đầy đủ quyền lợi thanh toán BHYT nhà nước theo quy định"
+                              : "Receive full statutory National Health Insurance benefits"}
+                          </span>
                         </div>
                       </label>
                     </div>
                   </div>
 
-                  {/* Thông tin bệnh nhân */}
                   <div className="form-group-box">
-                    <label className="section-label">Thông Tin Bệnh Nhân Tiếp Đón</label>
+                    <label className="section-label">
+                      {isVi
+                        ? "Thông Tin Bệnh Nhân Tiếp Đón"
+                        : "Patient Information"}
+                    </label>
                     <div className="form-grid-2">
                       <div className="input-field">
-                        <label>Họ và tên bệnh nhân <span className="req">*</span></label>
+                        <label>
+                          {isVi
+                            ? "Họ và tên bệnh nhân"
+                            : "Patient's full name"}{" "}
+                          <span className="req">*</span>
+                        </label>
                         <input
                           type="text"
-                          placeholder="Ví dụ: Nguyễn Văn A"
+                          placeholder={
+                            isVi ? "Ví dụ: Nguyễn Văn A" : "e.g., Nguyen Van A"
+                          }
                           value={patientName}
-                          onChange={(e) => this.handleInputChange("patientName", e.target.value)}
+                          onChange={(e) =>
+                            this.handleInputChange(
+                              "patientName",
+                              e.target.value
+                            )
+                          }
                           required
                         />
                       </div>
 
                       <div className="input-field">
-                        <label>Số điện thoại liên hệ <span className="req">*</span></label>
+                        <label>
+                          {isVi
+                            ? "Số điện thoại liên hệ"
+                            : "Contact phone number"}{" "}
+                          <span className="req">*</span>
+                        </label>
                         <input
                           type="tel"
-                          placeholder="Ví dụ: 0912345678"
+                          placeholder={
+                            isVi ? "Ví dụ: 0912345678" : "e.g., 0912345678"
+                          }
                           value={patientPhone}
-                          onChange={(e) => this.handleInputChange("patientPhone", e.target.value)}
+                          onChange={(e) =>
+                            this.handleInputChange(
+                              "patientPhone",
+                              e.target.value
+                            )
+                          }
                           required
                         />
                       </div>
@@ -1029,72 +1387,124 @@ class MedicalFacilityPage extends Component {
 
                     <div className="form-grid-3">
                       <div className="input-field">
-                        <label>Giới tính</label>
+                        <label>{isVi ? "Giới tính" : "Gender"}</label>
                         <select
                           value={patientGender}
-                          onChange={(e) => this.handleInputChange("patientGender", e.target.value)}
+                          onChange={(e) =>
+                            this.handleInputChange(
+                              "patientGender",
+                              e.target.value
+                            )
+                          }
                         >
-                          <option value="M">Nam</option>
-                          <option value="F">Nữ</option>
+                          <option value="M">{isVi ? "Nam" : "Male"}</option>
+                          <option value="F">{isVi ? "Nữ" : "Female"}</option>
                         </select>
                       </div>
 
                       <div className="input-field">
-                        <label>Năm sinh / Tuổi</label>
+                        <label>
+                          {isVi ? "Năm sinh / Tuổi" : "Birth year / Age"}
+                        </label>
                         <input
                           type="number"
-                          placeholder="Ví dụ: 1990"
+                          placeholder={isVi ? "Ví dụ: 1990" : "e.g., 1990"}
                           value={patientBirthYear}
-                          onChange={(e) => this.handleInputChange("patientBirthYear", e.target.value)}
+                          onChange={(e) =>
+                            this.handleInputChange(
+                              "patientBirthYear",
+                              e.target.value
+                            )
+                          }
                         />
                       </div>
 
                       <div className="input-field">
-                        <label>Mã thẻ BHYT (Nếu có)</label>
+                        <label>
+                          {isVi
+                            ? "Mã thẻ BHYT (Nếu có)"
+                            : "Health Insurance ID (Optional)"}
+                        </label>
                         <input
                           type="text"
-                          placeholder="Ví dụ: DN401..."
+                          placeholder={
+                            isVi ? "Ví dụ: DN401..." : "e.g., DN401..."
+                          }
                           value={patientInsuranceCode}
-                          onChange={(e) => this.handleInputChange("patientInsuranceCode", e.target.value)}
+                          onChange={(e) =>
+                            this.handleInputChange(
+                              "patientInsuranceCode",
+                              e.target.value
+                            )
+                          }
                         />
                       </div>
                     </div>
 
                     <div className="input-field full">
-                      <label>Địa chỉ thường trú</label>
+                      <label>
+                        {isVi ? "Địa chỉ thường trú" : "Residential address"}
+                      </label>
                       <input
                         type="text"
-                        placeholder="Số nhà, đường, Phường/Xã, Quận/Huyện..."
+                        placeholder={
+                          isVi
+                            ? "Số nhà, đường, Phường/Xã, Quận/Huyện..."
+                            : "Street, Ward, District, City..."
+                        }
                         value={patientAddress}
-                        onChange={(e) => this.handleInputChange("patientAddress", e.target.value)}
+                        onChange={(e) =>
+                          this.handleInputChange(
+                            "patientAddress",
+                            e.target.value
+                          )
+                        }
                       />
                     </div>
                   </div>
 
-                  {/* Chọn thời gian khám tại viện */}
                   <div className="form-group-box">
-                    <label className="section-label">Chọn Ngày &amp; Khung Giờ Khám Tại Viện</label>
+                    <label className="section-label">
+                      {isVi
+                        ? "Chọn Ngày & Khung Giờ Khám Tại Viện"
+                        : "Select Visit Date & Time Slot"}
+                    </label>
                     <div className="form-grid-2">
                       <div className="input-field">
-                        <label>Ngày khám tại viện <span className="req">*</span></label>
+                        <label>
+                          {isVi ? "Ngày khám tại viện" : "Visit date"}{" "}
+                          <span className="req">*</span>
+                        </label>
                         <input
                           type="date"
                           min={this.getDefaultDate()}
                           value={bookingDate}
-                          onChange={(e) => this.handleInputChange("bookingDate", e.target.value)}
+                          onChange={(e) =>
+                            this.handleInputChange(
+                              "bookingDate",
+                              e.target.value
+                            )
+                          }
                           required
                         />
                       </div>
 
                       <div className="input-field">
-                        <label>Khung giờ tiếp đón <span className="req">*</span></label>
+                        <label>
+                          {isVi ? "Khung giờ tiếp đón" : "Check-in time slot"}{" "}
+                          <span className="req">*</span>
+                        </label>
                         <div className="slots-grid-hosp">
-                          {TIME_SLOTS_HOSPITAL.map((s) => (
+                          {timeSlots.map((s) => (
                             <button
                               type="button"
                               key={s.key}
-                              className={`slot-btn ${bookingSlot === s.key ? "active" : ""}`}
-                              onClick={() => this.handleInputChange("bookingSlot", s.key)}
+                              className={`slot-btn ${
+                                bookingSlot === s.key ? "active" : ""
+                              }`}
+                              onClick={() =>
+                                this.handleInputChange("bookingSlot", s.key)
+                              }
                             >
                               <span>{s.label}</span>
                             </button>
@@ -1104,25 +1514,55 @@ class MedicalFacilityPage extends Component {
                     </div>
 
                     <div className="input-field full">
-                      <label>Triệu chứng hoặc lý do khám</label>
+                      <label>
+                        {isVi
+                          ? "Triệu chứng hoặc lý do khám"
+                          : "Symptoms or reason for visit"}
+                      </label>
                       <textarea
                         rows="2"
-                        placeholder="Mô tả triệu chứng bệnh, tiền sử bệnh hoặc nhu cầu khám cụ thể..."
+                        placeholder={
+                          isVi
+                            ? "Mô tả triệu chứng bệnh, tiền sử bệnh hoặc nhu cầu khám cụ thể..."
+                            : "Describe your symptoms, medical history, or specific consultation needs..."
+                        }
                         value={symptoms}
-                        onChange={(e) => this.handleInputChange("symptoms", e.target.value)}
+                        onChange={(e) =>
+                          this.handleInputChange("symptoms", e.target.value)
+                        }
                       ></textarea>
                     </div>
                   </div>
 
                   <div className="form-footer-buttons">
-                    <button type="button" className="btn-cancel-modal" onClick={this.handleCloseBooking}>
-                      Hủy bỏ
+                    <button
+                      type="button"
+                      className="btn-cancel-modal"
+                      onClick={this.handleCloseBooking}
+                    >
+                      {isVi ? "Hủy bỏ" : "Cancel"}
                     </button>
-                    <button type="submit" className="btn-submit-hospital" disabled={isSubmitting}>
+                    <button
+                      type="submit"
+                      className="btn-submit-hospital"
+                      disabled={isSubmitting}
+                    >
                       {isSubmitting ? (
-                        <span><i className="fa fa-spinner fa-spin"></i> Đang đăng ký...</span>
+                        <span className="d-inline-flex align-items-center gap-2">
+                          <Loader2 size={16} className="lucide-spin" />
+                          <span>
+                            {isVi ? "Đang đăng ký..." : "Registering..."}
+                          </span>
+                        </span>
                       ) : (
-                        <span><i className="fa fa-check-circle"></i> Xác Nhận Đăng Ký Khám Tiếp Đón Nhanh</span>
+                        <span className="d-inline-flex align-items-center gap-2">
+                          <CheckCircle2 size={16} />
+                          <span>
+                            {isVi
+                              ? "Xác Nhận Đăng Ký Khám Tiếp Đón Nhanh"
+                              : "Confirm FastTrack Registration"}
+                          </span>
+                        </span>
                       )}
                     </button>
                   </div>
@@ -1132,7 +1572,6 @@ class MedicalFacilityPage extends Component {
           </Modal>
         )}
 
-        {/* Footer */}
         <HomeFooter />
       </div>
     );
@@ -1147,4 +1586,4 @@ const mapStateToProps = (state) => {
   };
 };
 
-export default connect(mapStateToProps)(MedicalFacilityPage);
+export default withRouter(connect(mapStateToProps)(MedicalFacilityPage));

@@ -223,7 +223,7 @@ let initWebRoutes = (app) => {
   );
   // Specialty routes
   router.post("/api/create-new-specialty", (req, res, next) => {
-    invalidateCache(["/api/get-specialty", "/api/get-detail-specialty-by-id"]);
+    invalidateCache(["/api/get-specialty", "/api/get-detail-specialty-by-id", "/api/hospital/portal"]);
     next();
   }, specialtyController.createSpecialty);
   router.get("/api/get-specialty", cacheMiddleware(600), specialtyController.getAllSpecialty);
@@ -234,8 +234,9 @@ let initWebRoutes = (app) => {
   );
   // Bệnh viện (một cơ sở duy nhất; v3 pha 6b thay cho danh sách phòng khám)
   router.get("/api/hospital", cacheMiddleware(600), hospitalController.getHospital);
+  router.get("/api/hospital/portal", cacheMiddleware(300), hospitalController.getHospitalPortal);
   router.put("/api/hospital", (req, res, next) => {
-    invalidateCache(["/api/hospital"]);
+    invalidateCache(["/api/hospital", "/api/hospital/portal"]);
     next();
   }, hospitalController.saveHospital);
   // Patient routes
@@ -311,15 +312,15 @@ let initWebRoutes = (app) => {
   router.get("/api/packages/booking-slots", packageController.getPackageBookingSlots);
   router.get("/api/packages/:id", cacheMiddleware(300), packageController.getPackageById);
   router.post("/api/packages/create", (req, res, next) => {
-    invalidateCache(["/api/packages/all", "/api/packages/featured", "/api/packages/filter-options"]);
+    invalidateCache(["/api/packages/all", "/api/packages/featured", "/api/packages/filter-options", "/api/hospital/portal"]);
     next();
   }, packageController.createPackage);
   router.put("/api/packages/update/:id", (req, res, next) => {
-    invalidateCache(["/api/packages/all", "/api/packages/featured", `/api/packages/${req.params.id}`]);
+    invalidateCache(["/api/packages/all", "/api/packages/featured", `/api/packages/${req.params.id}`, "/api/hospital/portal"]);
     next();
   }, packageController.updatePackage);
   router.delete("/api/packages/delete/:id", (req, res, next) => {
-    invalidateCache(["/api/packages/all", "/api/packages/featured", `/api/packages/${req.params.id}`]);
+    invalidateCache(["/api/packages/all", "/api/packages/featured", `/api/packages/${req.params.id}`, "/api/hospital/portal"]);
     next();
   }, packageController.deletePackage);
 

@@ -139,6 +139,7 @@ module.exports = {
     ["GET", "/api/get-specialty", PUBLIC],
     ["GET", "/api/get-detail-specialty-by-id", PUBLIC],
     ["GET", "/api/hospital", PUBLIC],
+    ["GET", "/api/hospital/portal", PUBLIC],
     ["PUT", "/api/hospital", [P.CONTENT_MANAGE]],
 
     // ---- Gói khám ----
