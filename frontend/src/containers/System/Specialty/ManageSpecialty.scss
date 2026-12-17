@@ -67,7 +67,7 @@
       // File input styling
       input[type="file"] {
         &::-webkit-file-upload-button {
-          background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+          background: #0f766e;
           border: none;
           border-radius: 6px;
           color: white;
@@ -77,12 +77,12 @@
           transition: all 0.3s ease;
 
           &:hover {
-            background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+            background: #0f766e;
           }
         }
 
         &::-moz-file-upload-button {
-          background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+          background: #0f766e;
           border: none;
           border-radius: 6px;
           color: white;
@@ -92,7 +92,7 @@
           transition: all 0.3s ease;
 
           &:hover {
-            background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+            background: #0f766e;
           }
         }
       }

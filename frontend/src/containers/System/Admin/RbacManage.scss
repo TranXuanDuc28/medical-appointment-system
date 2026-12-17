@@ -20,7 +20,7 @@
       color: #64748b;
       border-bottom: 3px solid transparent;
       margin-bottom: -2px;
-      &.on { color: #1d4ed8; border-bottom-color: #1d4ed8; }
+      &.on { color: #115e59; border-bottom-color: #115e59; }
     }
   }
 
@@ -47,7 +47,7 @@
       margin-bottom: 6px;
       display: flex;
       flex-direction: column;
-      &.on { border-color: #1d4ed8; background: #eff6ff; }
+      &.on { border-color: #115e59; background: #eff6ff; }
       .rb-code { font-size: 11px; color: #64748b; }
       .rb-n { font-size: 12px; color: #475569; }
     }
@@ -72,7 +72,7 @@
     padding: 4px 12px 8px;
     margin-bottom: 10px;
     legend { font-size: 14px; font-weight: 700; width: auto; padding: 0 6px; margin: 0; small { color: #64748b; font-weight: 400; margin-left: 4px; } }
-    .rb-link { background: none; border: 0; color: #2563eb; font-size: 12px; margin-left: 10px; font-weight: 400; }
+    .rb-link { background: none; border: 0; color: #0f766e; font-size: 12px; margin-left: 10px; font-weight: 400; }
   }
   .rb-perm {
     display: flex;
