@@ -148,7 +148,7 @@ class MedicalSummaryModal extends Component {
 
       const isBullet = trimmed.startsWith("*") || trimmed.startsWith("-");
       if (isBullet) {
-        trimmed = trimmed.replace(/^[\*\-]\s*/, "");
+        trimmed = trimmed.replace(/^[*-]\s*/, "");
       }
 
       const parts = trimmed.split(/(\*\*.*?\*\*)/g);
