@@ -27,7 +27,7 @@ afterEach(() => {
  * Component đọc process.env ngay khi nạp module, nên mỗi kịch bản nạp lại module với biến môi trường tương ứng.
  * Trả về các hàm giả lập để test kích hoạt callback như thư viện thật sẽ làm.
  */
-const mount = async ({ googleId, facebookId } = {}) => {
+const mount = async ({ googleId, facebookId, disabled } = {}) => {
   if (googleId) process.env.REACT_APP_GOOGLE_CLIENT_ID = googleId;
   else delete process.env.REACT_APP_GOOGLE_CLIENT_ID;
   if (facebookId) process.env.REACT_APP_FACEBOOK_APP_ID = facebookId;
@@ -50,11 +50,11 @@ const mount = async ({ googleId, facebookId } = {}) => {
 
   const handlers = { onGoogle: jest.fn(), onFacebook: jest.fn(), onError: jest.fn() };
   await act(async () => {
-    ReactDOM.render(<SocialLoginButtons {...handlers} />, box);
+    ReactDOM.render(<SocialLoginButtons {...handlers} disabled={disabled} />, box);
   });
   return { ...ctx, ...handlers, useGoogleLogin, FacebookLogin };
 };
-const icon = (name) => box.querySelector(`i.${name}`);
+const icon = (name) => box.querySelector(`button.slb-${name}`);
 const click = (name) => act(async () => Simulate.click(icon(name)));
 
 test("chưa cấu hình: bấm Google/Facebook báo rõ biến còn thiếu, không gọi thư viện", async () => {
@@ -126,4 +126,21 @@ test("chỉ cấu hình một nhà cung cấp: nhà còn lại vẫn báo thiế
   await click("google");
   expect(m2.onError).toHaveBeenLastCalledWith(expect.stringContaining("REACT_APP_GOOGLE_CLIENT_ID"));
   expect(m2.useGoogleLogin).not.toHaveBeenCalled();
+});
+
+test("disabled: khoá cả hai nút, bấm không gọi gì", async () => {
+  const m = await mount({ googleId: "g-id", facebookId: "f-id", disabled: true });
+  expect(icon("google").disabled).toBe(true);
+  expect(icon("facebook").disabled).toBe(true);
+  await click("google");
+  await click("facebook");
+  expect(m.googleStart).not.toHaveBeenCalled();
+  expect(m.fbClick).not.toHaveBeenCalled();
+  expect(m.onError).not.toHaveBeenCalled();
+});
+
+test("nút có chữ rõ ràng cho người dùng", async () => {
+  await mount();
+  expect(icon("google").textContent).toBe("Đăng nhập bằng Google");
+  expect(icon("facebook").textContent).toBe("Đăng nhập bằng Facebook");
 });
