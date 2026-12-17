@@ -67,7 +67,7 @@
       }
 
       &:focus {
-        border-color: #007bff;
+        border-color: #0f766e;
         box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
       }
 
@@ -114,11 +114,11 @@
       }
 
       &.btn-primary {
-        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+        background: #0f766e;
         border: none;
 
         &:hover {
-          background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+          background: #0f766e;
           transform: translateY(-1px);
           box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
         }
@@ -131,11 +131,11 @@
       }
 
       &.btn-secondary {
-        background: linear-gradient(135deg, #6c757d 0%, #545b62 100%);
+        background: #0f766e;
         border: none;
 
         &:hover {
-          background: linear-gradient(135deg, #545b62 0%, #3d4449 100%);
+          background: #0f766e;
           transform: translateY(-1px);
           box-shadow: 0 4px 8px rgba(108, 117, 125, 0.3);
         }
@@ -181,8 +181,8 @@
             }
 
             &.active {
-              background-color: #007bff;
-              border-color: #007bff;
+              background-color: #0f766e;
+              border-color: #0f766e;
               color: white;
             }
           }
@@ -220,7 +220,7 @@
     // File input styling
     input[type="file"] {
       &::-webkit-file-upload-button {
-        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+        background: #0f766e;
         border: none;
         border-radius: 6px;
         color: white;
@@ -230,12 +230,12 @@
         transition: all 0.3s ease;
 
         &:hover {
-          background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+          background: #0f766e;
         }
       }
 
       &::-moz-file-upload-button {
-        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+        background: #0f766e;
         border: none;
         border-radius: 6px;
         color: white;
@@ -245,7 +245,7 @@
         transition: all 0.3s ease;
 
         &:hover {
-          background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+          background: #0f766e;
         }
       }
     }
