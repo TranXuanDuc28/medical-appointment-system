@@ -8,7 +8,7 @@ import {
   handleLoginFacebookApi,
 } from "../../services/userServices";
 import { reconnectSocket } from "../../socket";
-import { LANGUAGE } from "../../utils";
+import { LANGUAGE } from "../../utils/constant";
 import logo from "../../assets/images/lifecare-logo.svg";
 import heroImg from "../../assets/images/banner/lifecare-hero-1.jpg";
 import SocialLoginButtons from "./SocialLoginButtons";

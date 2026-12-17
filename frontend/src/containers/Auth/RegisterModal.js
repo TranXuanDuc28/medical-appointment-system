@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { registerUser } from "../../services/userServices";
-import { LANGUAGE } from "../../utils";
+import { LANGUAGE } from "../../utils/constant";
 import logo from "../../assets/images/lifecare-logo.svg";
 import heroImg from "../../assets/images/banner/lifecare-hero-1.jpg";
 import "./RegisterModal.scss";
