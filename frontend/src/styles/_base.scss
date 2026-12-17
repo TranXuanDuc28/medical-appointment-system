@@ -1,15 +1,22 @@
 /*
  * General styles
+ * Lưu ý: KHÔNG đặt overflow-y: auto hay height: 100% trên cả html và body
+ * vì sẽ tạo 2 vùng cuộn lồng nhau làm khóa con lăn chuột trên Chrome/Edge.
  */
- body, html {
-    background-image: "#fff";
-    background-repeat: no-repeat;
-    background-size: cover;
+html {
+    height: auto;
+    overflow-x: clip;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+    background-color: #ffffff;
     font-family: $fontmain;
     font-size: $base-size - 2px;
-    min-height: 100%;
-    overflow-x: clip;
-    overflow-y: auto;
 }
 
 /* Thanh cuộn trình duyệt gọn đẹp, dễ kéo, không dùng JS bọc ngoài */

@@ -1,80 +1,154 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
+import { Link } from "react-router-dom";
 import { push } from "connected-react-router";
 import {
   ArrowRight,
-  Baby,
-  Bone,
+  ArrowUpRight,
   BookOpen,
   Calculator,
   CalendarCheck,
   CheckCircle2,
-  ClipboardCheck,
+  ChevronRight,
   Clock,
   Droplets,
   Eye,
   HeartPulse,
-  LayoutGrid,
-  Leaf,
+  Home,
   Moon,
   PlayCircle,
   Search,
   ShieldCheck,
   Smile,
-  Sparkles,
-  Star,
   Stethoscope,
   Utensils,
   X,
 } from "lucide-react";
 import HomeHeader from "../../HomePage/HomeHeader";
 import HomeFooter from "../../HomePage/HomeFooter";
+import defaultHandbookImg from "../../../assets/images/HandBook/144434-dia-chi-kham-chua-benh-cong-veo-cot-song-tre-em.png";
+import pillarScreeningImg from "../../../assets/images/wellness/pillar-screening.jpg";
+import pillarMentalImg from "../../../assets/images/wellness/pillar-mental.jpg";
+import { getTopDoctorServices } from "../../../services/doctorServices";
 import { getAllHandBook } from "../../../services/userServices";
 import { LANGUAGE } from "../../../utils";
 import "./HandBookPage.scss";
 
-const DEFAULT_HANDBOOK_IMAGE =
-  "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=80";
+// Ảnh Dinh dưỡng / Vận động: để null cho tới khi có ảnh đúng chủ đề (thẻ sẽ hiện dải màu + icon lớn)
+const pillarNutritionImg = null;
+const pillarMovementImg = null;
+
+const DEFAULT_HANDBOOK_IMAGE = defaultHandbookImg;
+
+const normalizeText = (value = "") =>
+  String(value)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .trim();
+
+const stripDoctorTitle = (value = "") =>
+  normalizeText(value)
+    .replace(
+      /\b(giao su|pho giao su|pgs\.?\s*ts\.?|tien si|thac si|ths\.?|bac si|bs\.?\s*ckii|bs\.?\s*cki|bs\.?|prof\.?|assoc\.?\s*prof\.?|dr\.?|md|phd)\b/g,
+      " "
+    )
+    .replace(/[.,·/-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 const TOPIC_FILTERS = [
   {
     key: "ALL",
     labelVi: "Tất cả bài viết",
     labelEn: "All Articles",
-    icon: LayoutGrid,
     keywords: [],
   },
   {
-    key: "DERMA",
-    labelVi: "Da liễu & Thẩm mỹ",
-    labelEn: "Dermatology & Aesthetics",
-    icon: Sparkles,
-    keywords: ["nám", "da", "nâng cơ", "mặt", "melasma", "face", "skin", "derma"],
-  },
-  {
-    key: "PEDIATRIC",
-    labelVi: "Nhi khoa & Tiêm chủng",
-    labelEn: "Pediatrics & Vaccination",
-    icon: Baby,
-    keywords: ["trẻ em", "tiêm chủng", "children", "vaccination", "nhi", "pediatric"],
+    key: "CARDIO",
+    labelVi: "Tim mạch & Nội khoa",
+    labelEn: "Cardiology & Internal",
+    keywords: [
+      "huyet ap",
+      "tim mach",
+      "dot quy",
+      "mo mau",
+      "tieu duong",
+      "dai thao duong",
+      "hypertension",
+      "blood pressure",
+      "cardio",
+      "heart",
+      "stroke",
+      "diabetes",
+    ],
   },
   {
     key: "SPINE",
     labelVi: "Cơ xương khớp & Cột sống",
     labelEn: "Orthopedics & Spine",
-    icon: Bone,
-    keywords: ["cột sống", "cong vẹo", "xương khớp", "scoliosis", "spine", "joint"],
+    keywords: [
+      "cot song",
+      "cong veo",
+      "loang xuong",
+      "xuong khop",
+      "thoat vi",
+      "scoliosis",
+      "osteoporosis",
+      "spine",
+      "joint",
+      "orthopedic",
+    ],
+  },
+  {
+    key: "PEDIATRIC",
+    labelVi: "Nhi khoa & Tiêm chủng",
+    labelEn: "Pediatrics & Vaccination",
+    keywords: [
+      "tre em",
+      "tiem chung",
+      "vac xin",
+      "tre nho",
+      "nhi khoa",
+      "children",
+      "vaccination",
+      "vaccine",
+      "pediatric",
+    ],
+  },
+  {
+    key: "DERMA",
+    labelVi: "Da liễu & Thẩm mỹ",
+    labelEn: "Dermatology & Aesthetics",
+    keywords: [
+      "nam da",
+      "cham soc da",
+      "da lieu",
+      "nang co",
+      "tre hoa",
+      "tham my",
+      "chong nang",
+      "melasma",
+      "skincare",
+      "skin care",
+      "dermatology",
+      "lifting",
+      "aesthetics",
+    ],
   },
 ];
 
 const WELLNESS_PILLARS = [
   {
-    theme: "teal",
+    theme: "sage",
+    photo: pillarNutritionImg,
+    photoPos: "center 22%",
     icon: Utensils,
     titleVi: "Dinh dưỡng cân bằng",
     titleEn: "Balanced Nutrition",
-    subtitleVi: "Ăn sạch • Đủ chất • Giảm đường muối",
-    subtitleEn: "Clean Eating • Balanced Macros • Low Sugar & Sodium",
+    subtitleVi: "Ăn sạch · Đủ chất · Giảm đường muối",
+    subtitleEn: "Clean Eating · Balanced Macros · Low Sodium",
     tipsVi: [
       "Tăng cường rau xanh, trái cây tươi tối thiểu 400g/ngày",
       "Uống đủ 1,5 – 2 lít nước lọc chia đều trong ngày",
@@ -90,12 +164,14 @@ const WELLNESS_PILLARS = [
     route: "/doctors?specialties=1,4&from=nutrition",
   },
   {
-    theme: "blue",
+    theme: "slate",
+    photo: pillarMovementImg,
+    photoPos: "center 24%",
     icon: HeartPulse,
     titleVi: "Vận động & Giấc ngủ",
     titleEn: "Exercise & Sleep",
-    subtitleVi: "30 phút mỗi ngày • Ngủ sâu 7–8 giờ",
-    subtitleEn: "30 Mins Daily • 7–8 Hours of Deep Sleep",
+    subtitleVi: "30 phút mỗi ngày · Ngủ sâu 7–8 giờ",
+    subtitleEn: "30 Mins Daily · 7–8 Hours of Sleep",
     tipsVi: [
       "Duy trì đi bộ nhanh, đạp xe hoặc yoga ít nhất 150 phút/tuần",
       "Hạn chế màn hình điện thoại 45 phút trước khi đi ngủ",
@@ -111,10 +187,12 @@ const WELLNESS_PILLARS = [
     route: "/doctors?specialties=5,8&from=sleep-exercise",
   },
   {
-    theme: "indigo",
+    theme: "amber",
+    photo: pillarScreeningImg,
+    photoPos: "center 30%",
     icon: ShieldCheck,
     titleVi: "Tầm soát phòng bệnh sớm",
-    titleEn: "Early Preventive Screening",
+    titleEn: "Preventive Screening",
     subtitleVi: "Khám định kỳ 6 tháng / lần",
     subtitleEn: "Routine Check-Up Every 6 Months",
     tipsVi: [
@@ -129,19 +207,21 @@ const WELLNESS_PILLARS = [
     ],
     ctaVi: "Xem gói khám & tầm soát",
     ctaEn: "View Screening Packages",
-    route: "/medical-facility?tab=packages",
+    route: "/general-exam",
   },
   {
     theme: "rose",
+    photo: pillarMentalImg,
+    photoPos: "center 22%",
     icon: Smile,
     titleVi: "Chăm sóc tinh thần",
     titleEn: "Mental Well-Being",
-    subtitleVi: "Giảm stress • Cân bằng cảm xúc",
-    subtitleEn: "Stress Relief • Emotional Balance",
+    subtitleVi: "Giảm stress · Cân bằng cảm xúc",
+    subtitleEn: "Stress Relief · Emotional Balance",
     tipsVi: [
       "Thực hành hít thở sâu 4-7-8 khi căng thẳng, mệt mỏi",
       "Dành thời gian trò chuyện, kết nối cùng gia đình & bạn bè",
-      "Chủ động trao đổi bác sĩ tâm lý khi mất ngủ kéo dài",
+      "Chủ động trao đổi bác sĩ chuyên khoa khi mất ngủ kéo dài",
     ],
     tipsEn: [
       "Practice 4-7-8 deep breathing whenever stressed or fatigued",
@@ -150,7 +230,7 @@ const WELLNESS_PILLARS = [
     ],
     ctaVi: "Tư vấn bác sĩ trực tuyến",
     ctaEn: "Online Doctor Consultation",
-    route: "/chat-patient?doctorId=17&topic=mental",
+    route: "/chat-patient?doctorId=8&topic=mental",
   },
 ];
 
@@ -163,8 +243,6 @@ class HandBookPage extends Component {
       searchTerm: "",
       selectedTopic: "ALL",
       loading: true,
-
-      // Máy tính BMI tương tác
       bmiHeight: "165",
       bmiWeight: "58",
     };
@@ -201,7 +279,7 @@ class HandBookPage extends Component {
   }
 
   detectTopicKey = (title = "", excerpt = "") => {
-    const text = `${title} ${excerpt}`.toLowerCase();
+    const text = normalizeText(`${title} ${excerpt}`);
     for (const f of TOPIC_FILTERS) {
       if (f.key === "ALL") continue;
       if (f.keywords.some((kw) => text.includes(kw))) {
@@ -223,7 +301,28 @@ class HandBookPage extends Component {
       const isVi = this.props.language !== LANGUAGE.EN;
       const lang = isVi ? "vi" : "en";
 
-      const res = await getAllHandBook({ lang }).catch(() => ({ errCode: -1 }));
+      const [res, doctorRes] = await Promise.all([
+        getAllHandBook({ lang }).catch(() => ({ errCode: -1 })),
+        getTopDoctorServices({ limit: 30, lang }).catch(() => ({ errCode: -1 })),
+      ]);
+
+      const doctorMap = new Map();
+      if (
+        doctorRes &&
+        doctorRes.errCode === 0 &&
+        Array.isArray(doctorRes.data)
+      ) {
+        doctorRes.data.forEach((doc) => {
+          const nameKey = stripDoctorTitle(
+            `${doc.firstName || ""} ${doc.lastName || ""}`
+          );
+          const revKey = stripDoctorTitle(
+            `${doc.lastName || ""} ${doc.firstName || ""}`
+          );
+          if (nameKey && doc.id) doctorMap.set(nameKey, doc.id);
+          if (revKey && doc.id) doctorMap.set(revKey, doc.id);
+        });
+      }
 
       let formatted = [];
       if (res && res.errCode === 0 && Array.isArray(res.data)) {
@@ -238,12 +337,17 @@ class HandBookPage extends Component {
               ? item.handbookMarkdown[0].contentMarkdown || ""
               : "";
 
-          let excerpt = markdownContent
+          // Loại bỏ các dòng tiêu đề markdown (#, ##, ###) để đoạn tóm tắt bắt đầu từ câu văn mở đầu tự nhiên
+          let bodyWithoutHeadings = markdownContent
+            .replace(/^\s*#{1,6}\s+.*$/gm, " ")
+            .replace(/^\s*[-*•]\s+/gm, " ");
+
+          let excerpt = bodyWithoutHeadings
             .replace(/[#*`_[\]()>-]/g, " ")
             .replace(/\s+/g, " ")
             .trim()
-            .slice(0, 150);
-          if (excerpt.length >= 150) excerpt += "...";
+            .slice(0, 165);
+          if (excerpt.length >= 165) excerpt += "...";
           if (!excerpt) {
             excerpt = isVi
               ? "Kiến thức y khoa chính thống, kinh nghiệm thăm khám và hướng dẫn chăm sóc sức khỏe được kiểm duyệt bởi đội ngũ bác sĩ Life Care."
@@ -268,6 +372,11 @@ class HandBookPage extends Component {
             // fallback
           }
 
+          const strippedAuthor = stripDoctorTitle(authorName);
+          const authorDoctorId = strippedAuthor
+            ? doctorMap.get(strippedAuthor) || null
+            : null;
+
           return {
             id: item.id,
             title,
@@ -276,6 +385,7 @@ class HandBookPage extends Component {
             views: item.views || 0,
             published: item.published || "",
             author: authorName,
+            authorDoctorId,
             topicKey: this.detectTopicKey(title, excerpt),
           };
         });
@@ -302,11 +412,11 @@ class HandBookPage extends Component {
 
   handleFilter = (searchTerm, topicKey) => {
     const { handbooks } = this.state;
-    const term = searchTerm.toLowerCase().trim();
+    const term = normalizeText(searchTerm);
     const topicObj = TOPIC_FILTERS.find((t) => t.key === topicKey);
 
     const filtered = handbooks.filter((item) => {
-      const haystack = `${item.title} ${item.excerpt}`.toLowerCase();
+      const haystack = normalizeText(`${item.title} ${item.excerpt}`);
       const matchSearch = !term || haystack.includes(term);
       const matchTopic =
         topicKey === "ALL" ||
@@ -437,136 +547,303 @@ class HandBookPage extends Component {
     } = this.state;
     const isVi = this.props.language !== LANGUAGE.EN;
 
-    const featuredArticle =
-      filteredHandbooks.length > 0 ? filteredHandbooks[0] : null;
-    const remainingArticles =
-      filteredHandbooks.length > 1 ? filteredHandbooks.slice(1) : [];
+    const showFeatured =
+      filteredHandbooks.length > 0 && !searchTerm && selectedTopic === "ALL";
+    const featuredArticle = showFeatured ? filteredHandbooks[0] : null;
+    const listArticles = showFeatured
+      ? filteredHandbooks.slice(1)
+      : filteredHandbooks;
     const bmiInfo = this.computeBmi(isVi);
 
     return (
       <div className="healthy-living-page">
         <HomeHeader isShowBanner={false} />
 
-        {/* 1. HERO BANNER SỐNG KHỎE LIFE CARE */}
-        <section className="healthy-hero">
-          <div className="hero-inner">
-            <div className="hero-badge">
-              <Leaf size={15} />
-              <span>
+        {/* 1. EDITORIAL JOURNAL MASTHEAD — BIẾN THỂ HERO RIÊNG CHO CẨM NANG */}
+        <header className="editorial-masthead">
+          <div className="masthead-inner">
+            <nav className="masthead-breadcrumb" aria-label="Breadcrumb">
+              <button
+                type="button"
+                onClick={() => this.props.navigate("/home")}
+              >
+                <Home size={13} />
+                <span>{isVi ? "Trang chủ" : "Home"}</span>
+              </button>
+              <ChevronRight size={13} className="sep" />
+              <span className="current">
+                {isVi ? "Cẩm nang Sống khỏe" : "Health Handbook"}
+              </span>
+            </nav>
+
+            <div className="masthead-top-row">
+              <div className="masthead-heading">
+                <div className="masthead-script-wrap">
+                  <span className="masthead-script-tagline">
+                    {isVi
+                      ? "Sống khỏe chủ động mỗi ngày"
+                      : "Proactive daily wellness with physicians"}
+                  </span>
+                </div>
+                <h1>
+                  {isVi ? (
+                    <>
+                      Cẩm Nang <span>Sống Khỏe</span> Y Khoa
+                    </>
+                  ) : (
+                    <>
+                      Medical <span>Wellness</span> Handbook
+                    </>
+                  )}
+                </h1>
+                <p>
+                  {isVi
+                    ? "Kiến thức phòng bệnh chuẩn y khoa, công cụ theo dõi BMI và sàng lọc nhanh được kiểm duyệt trực tiếp bởi đội ngũ bác sĩ Bệnh viện Life Care."
+                    : "Doctor-reviewed preventive health guides, BMI tracking, and clinical self-screening curated by Life Care Hospital specialists."}
+                </p>
+              </div>
+
+              <div className="masthead-utility-col">
+                <div className="masthead-search-bar">
+                  <Search size={17} className="search-icon" />
+                  <input
+                    type="text"
+                    placeholder={
+                      isVi
+                        ? "Tìm bài viết: nám da, tiêm chủng, cột sống..."
+                        : "Search articles: skincare, vaccination, spine..."
+                    }
+                    value={searchTerm}
+                    onChange={this.handleSearchChange}
+                  />
+                  {searchTerm && (
+                    <button
+                      type="button"
+                      className="clear-btn"
+                      onClick={() => this.handleFilter("", selectedTopic)}
+                      aria-label={isVi ? "Xóa từ khóa" : "Clear search"}
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+                <div className="masthead-edition-note">
+                  <span>
+                    {isVi
+                      ? `${this.state.handbooks.length || 7} chuyên đề kiểm duyệt • 8 bài test miễn phí • BMI chuẩn châu Á`
+                      : `${this.state.handbooks.length || 7} doctor-reviewed guides • 8 free tests • Asian BMI`}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Clean Pill Topic Tabs (Không gắn icon thừa lên tab lọc) */}
+            <div className="masthead-tabs-bar">
+              <div className="tabs-scroll">
+                {TOPIC_FILTERS.map((topic) => (
+                  <button
+                    key={topic.key}
+                    type="button"
+                    className={`editorial-tab ${
+                      selectedTopic === topic.key ? "active" : ""
+                    }`}
+                    onClick={() => this.handleTopicChip(topic.key)}
+                  >
+                    {isVi ? topic.labelVi : topic.labelEn}
+                  </button>
+                ))}
+              </div>
+              <span className="masthead-count">
                 {isVi
-                  ? "SỐNG KHỎE CÙNG LIFE CARE • KIẾN THỨC Y KHOA CHÍNH THỐNG"
-                  : "HEALTHY LIVING • VERIFIED MEDICAL KNOWLEDGE"}
+                  ? `${filteredHandbooks.length} bài viết`
+                  : `${filteredHandbooks.length} ${
+                      filteredHandbooks.length === 1 ? "article" : "articles"
+                    }`}
               </span>
             </div>
-            <h1 className="hero-title">
-              {isVi ? (
-                <>
-                  Sống Khỏe Mỗi Ngày — <span>Chủ Động Phòng Bệnh Từ Sớm</span>
-                </>
-              ) : (
-                <>
-                  Live Healthy Every Day —{" "}
-                  <span>Proactive Preventive Care</span>
-                </>
-              )}
-            </h1>
-            <p className="hero-subtitle">
-              {isVi
-                ? "Cẩm nang y khoa được biên soạn và kiểm duyệt bởi đội ngũ bác sĩ Life Care, kết hợp công cụ theo dõi BMI và bài kiểm tra sức khỏe trực tuyến miễn phí."
-                : "Doctor-reviewed wellness articles combined with an interactive BMI calculator and free online health self-assessments."}
-            </p>
+          </div>
+        </header>
 
-            {/* Quick Search inside Hero */}
-            <div className="hero-search-wrap">
-              <div className="hero-search-bar">
-                <Search size={18} className="search-icon" />
-                <input
-                  type="text"
-                  placeholder={
-                    isVi
-                      ? "Tìm bài viết: nám da, tiêm chủng trẻ em, cột sống, nâng cơ..."
-                      : "Search articles: skincare, vaccination, scoliosis..."
-                  }
-                  value={searchTerm}
-                  onChange={this.handleSearchChange}
-                />
-                {searchTerm && (
-                  <button
-                    type="button"
-                    className="clear-btn"
-                    onClick={() => this.handleFilter("", selectedTopic)}
+        <main className="healthy-main-container">
+          {/* 2. CẨM NANG Y KHOA — LÊN NGAY TẦM MẮT ĐẦU TIÊN */}
+          <section className="handbook-articles-section">
+            {loading ? (
+              <div className="loading-wrap">
+                <div className="spinner-border text-primary" role="status" />
+                <p>
+                  {isVi
+                    ? "Đang tải danh sách bài viết sống khỏe..."
+                    : "Loading wellness articles..."}
+                </p>
+              </div>
+            ) : filteredHandbooks.length > 0 ? (
+              <>
+                {/* Featured Lead Story */}
+                {featuredArticle && (
+                  <article
+                    className="featured-article-banner"
+                    onClick={() => this.handleArticleClick(featuredArticle)}
                   >
-                    <X size={14} />
-                  </button>
+                    <div className="featured-media">
+                      <img
+                        src={featuredArticle.image}
+                        alt={featuredArticle.title}
+                        onError={(e) => {
+                          e.target.src = DEFAULT_HANDBOOK_IMAGE;
+                        }}
+                      />
+                    </div>
+                    <div className="featured-info">
+                      <div className="featured-kicker">
+                        <span className="kicker-pill">
+                          {this.getTopicLabel(featuredArticle.topicKey, isVi)}
+                        </span>
+                        <span className="kicker-muted">
+                          {isVi ? "Bài viết nổi bật" : "Featured Story"}
+                        </span>
+                      </div>
+                      <h2>{featuredArticle.title}</h2>
+                      <p>{featuredArticle.excerpt}</p>
+                      <div className="featured-meta">
+                        {featuredArticle.authorDoctorId ? (
+                          <Link
+                            to={`/detail-doctor/${featuredArticle.authorDoctorId}`}
+                            className="featured-author-link"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Stethoscope size={14} />
+                            <span>{featuredArticle.author}</span>
+                            <ArrowUpRight size={13} className="author-arrow" />
+                          </Link>
+                        ) : (
+                          <span>
+                            <Stethoscope size={14} /> {featuredArticle.author}
+                          </span>
+                        )}
+                        <span>
+                          <Eye size={14} /> {featuredArticle.views}{" "}
+                          {isVi ? "lượt xem" : "views"}
+                        </span>
+                        <span>
+                          <Clock size={14} />{" "}
+                          {isVi ? "5 phút đọc" : "5 min read"}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-read-featured"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          this.handleArticleClick(featuredArticle);
+                        }}
+                      >
+                        <span>
+                          {isVi
+                            ? "Đọc bài viết chi tiết"
+                            : "Read Full Article"}
+                        </span>
+                        <ArrowRight size={15} />
+                      </button>
+                    </div>
+                  </article>
                 )}
-              </div>
-            </div>
 
-            {/* Hero Trust Strip */}
-            <div className="hero-highlights">
-              <div className="hl-pill">
-                <CheckCircle2 size={15} />
-                <span>
+                {/* Articles Grid */}
+                {listArticles.length > 0 && (
+                  <div className="articles-grid">
+                    {listArticles.map((article) => (
+                      <article
+                        key={article.id}
+                        className="article-card"
+                        onClick={() => this.handleArticleClick(article)}
+                      >
+                        <div className="card-thumb">
+                          <img
+                            src={article.image}
+                            alt={article.title}
+                            onError={(e) => {
+                              e.target.src = DEFAULT_HANDBOOK_IMAGE;
+                            }}
+                          />
+                        </div>
+                        <div className="card-content">
+                          <span className="card-topic-text">
+                            {this.getTopicLabel(article.topicKey, isVi)}
+                          </span>
+                          <h3 className="card-title" title={article.title}>
+                            {article.title}
+                          </h3>
+                          <p className="card-excerpt">{article.excerpt}</p>
+                          <div className="card-footer">
+                            <div className="meta-left">
+                              <span>
+                                <Eye size={13} /> {article.views}
+                              </span>
+                              <span>
+                                <Clock size={13} />{" "}
+                                {isVi ? "4 phút" : "4 min"}
+                              </span>
+                            </div>
+                            <span className="read-link">
+                              {isVi ? "Đọc tiếp" : "Read more"}
+                              <ArrowRight size={14} />
+                            </span>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="empty-box">
+                <BookOpen size={40} />
+                <h4>
                   {isVi
-                    ? "100% Bác sĩ kiểm duyệt nội dung"
-                    : "100% Doctor-reviewed content"}
-                </span>
-              </div>
-              <div className="hl-pill">
-                <Calculator size={15} />
-                <span>
+                    ? "Không tìm thấy bài viết phù hợp"
+                    : "No matching articles found"}
+                </h4>
+                <p>
                   {isVi
-                    ? "Công cụ tính BMI chuẩn WHO"
-                    : "WHO-standard BMI calculator"}
-                </span>
-              </div>
-              <div className="hl-pill">
-                <ClipboardCheck size={15} />
-                <span>
-                  {isVi
-                    ? "Bài test sức khỏe miễn phí"
-                    : "Free online health self-tests"}
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 2. STICKY TOPIC FILTER BAR */}
-        <div className="healthy-filter-sticky">
-          <div className="filter-inner">
-            {TOPIC_FILTERS.map((topic) => {
-              const TopicIcon = topic.icon;
-              return (
+                    ? "Thử nhập từ khóa khác hoặc quay lại danh sách tất cả bài viết."
+                    : "Try a different keyword or view all available articles."}
+                </p>
                 <button
-                  key={topic.key}
                   type="button"
-                  className={`topic-pill ${
-                    selectedTopic === topic.key ? "active" : ""
-                  }`}
-                  onClick={() => this.handleTopicChip(topic.key)}
+                  className="btn-reset-filter"
+                  onClick={() => this.handleFilter("", "ALL")}
                 >
-                  <TopicIcon size={15} />
-                  <span>{isVi ? topic.labelVi : topic.labelEn}</span>
+                  {isVi ? "Xem tất cả bài viết" : "View All Articles"}
                 </button>
-              );
-            })}
-          </div>
-        </div>
+              </div>
+            )}
+          </section>
 
-        <div className="healthy-main-container">
-          {/* 3. CÔNG CỤ SỐNG KHỎE TƯƠNG TÁC (BMI + BÀI TEST SỨC KHỎE) */}
+          {/* 3. CÔNG CỤ THEO DÕI SỨC KHỎE (BMI + BÀI TEST) */}
           <section className="wellness-tools-section">
+            <div className="editorial-section-head">
+              <h2>
+                {isVi
+                  ? "Công cụ theo dõi & đánh giá sức khỏe"
+                  : "Health Tracking & Screening Tools"}
+              </h2>
+              <p>
+                {isVi
+                  ? "Tự kiểm tra chỉ số cơ thể theo chuẩn WHO châu Á hoặc làm bài sàng lọc nhanh miễn phí"
+                  : "Check your Asian-standard BMI or take a quick free clinical self-assessment"}
+              </p>
+            </div>
+
             <div className="tools-grid">
               {/* Tool 1: Interactive BMI Calculator */}
               <div className="tool-card bmi-card">
                 <div className="tool-header">
                   <div className="tool-icon bg-teal">
-                    <Calculator size={22} />
+                    <Calculator size={20} />
                   </div>
                   <div>
                     <span className="tool-tag">
-                      {isVi ? "CÔNG CỤ TƯƠNG TÁC" : "INTERACTIVE TOOL"}
+                      {isVi ? "TÍNH CHỈ SỐ CƠ THỂ" : "BODY MASS INDEX"}
                     </span>
                     <h3>
                       {isVi
@@ -671,12 +948,12 @@ class HandBookPage extends Component {
               {/* Tool 2: Self Health Test + Daily Healthy Checklist */}
               <div className="tool-card test-card">
                 <div className="tool-header">
-                  <div className="tool-icon bg-blue">
-                    <Stethoscope size={22} />
+                  <div className="tool-icon bg-teal">
+                    <Stethoscope size={20} />
                   </div>
                   <div>
                     <span className="tool-tag">
-                      {isVi ? "TẦM SOÁT TRỰC TUYẾN" : "ONLINE SCREENING"}
+                      {isVi ? "SÀNG LỌC TRỰC TUYẾN" : "ONLINE SCREENING"}
                     </span>
                     <h3>
                       {isVi
@@ -688,13 +965,13 @@ class HandBookPage extends Component {
 
                 <p className="test-desc">
                   {isVi
-                    ? "Thực hiện nhanh các bộ câu hỏi sàng lọc khoa học giúp nhận diện sớm nguy cơ căng thẳng, rối loạn giấc ngủ và tình trạng sức khỏe tổng thể chỉ trong 2 phút."
-                    : "Complete quick evidence-based screening quizzes to spot early signs of stress, sleep issues, and overall wellness risks in just 2 minutes."}
+                    ? "Thực hiện nhanh 8 bộ câu hỏi sàng lọc khoa học (PHQ-9, GAD-7, Tim mạch, Giấc ngủ...) giúp nhận diện sớm nguy cơ sức khỏe chỉ trong 2 phút."
+                    : "Complete 8 evidence-based screening quizzes (PHQ-9, GAD-7, Heart, Sleep...) to spot early health risks in just 2 minutes."}
                 </p>
 
                 <div className="quick-habits">
                   <div className="habit-item">
-                    <Droplets size={16} />
+                    <Droplets size={15} />
                     <span>
                       {isVi
                         ? "Uống đủ 2L nước mỗi ngày"
@@ -702,7 +979,7 @@ class HandBookPage extends Component {
                     </span>
                   </div>
                   <div className="habit-item">
-                    <Moon size={16} />
+                    <Moon size={15} />
                     <span>
                       {isVi
                         ? "Ngủ trước 23:00 (7–8 giờ)"
@@ -710,7 +987,7 @@ class HandBookPage extends Component {
                     </span>
                   </div>
                   <div className="habit-item">
-                    <HeartPulse size={16} />
+                    <HeartPulse size={15} />
                     <span>
                       {isVi
                         ? "Vận động nhẹ 30 phút/ngày"
@@ -718,7 +995,7 @@ class HandBookPage extends Component {
                     </span>
                   </div>
                   <div className="habit-item">
-                    <CalendarCheck size={16} />
+                    <CalendarCheck size={15} />
                     <span>
                       {isVi
                         ? "Khám định kỳ 6 tháng/lần"
@@ -733,7 +1010,7 @@ class HandBookPage extends Component {
                     className="btn-start-test"
                     onClick={() => this.props.navigate("/health-test")}
                   >
-                    <PlayCircle size={17} />
+                    <PlayCircle size={16} />
                     <span>
                       {isVi
                         ? "Làm bài test sức khỏe ngay"
@@ -752,222 +1029,145 @@ class HandBookPage extends Component {
             </div>
           </section>
 
-          {/* 4. CẨM NANG Y KHOA TỪ BÁC SĨ LIFE CARE */}
-          <section className="handbook-articles-section">
-            <div className="section-head-row">
-              <div>
-                <h2 className="section-heading">
-                  {isVi
-                    ? "Cẩm Nang Y Khoa Nổi Bật"
-                    : "Featured Medical Handbook"}
-                </h2>
-                <p className="section-sub">
-                  {isVi
-                    ? "Kiến thức điều trị, phòng bệnh và chăm sóc sức khỏe được kiểm duyệt chuyên môn"
-                    : "Clinically reviewed guides on treatment, prevention, and everyday healthcare"}
-                </p>
-              </div>
-              <span className="count-pill">
-                {isVi
-                  ? `${filteredHandbooks.length} bài viết`
-                  : `${filteredHandbooks.length} ${
-                      filteredHandbooks.length === 1 ? "article" : "articles"
-                    }`}
-              </span>
-            </div>
-
-            {loading ? (
-              <div className="loading-wrap">
-                <div className="spinner-border text-primary" role="status" />
-                <p>
-                  {isVi
-                    ? "Đang tải danh sách bài viết sống khỏe..."
-                    : "Loading wellness articles..."}
-                </p>
-              </div>
-            ) : filteredHandbooks.length > 0 ? (
-              <>
-                {/* Featured Article */}
-                {featuredArticle && !searchTerm && selectedTopic === "ALL" && (
-                  <div
-                    className="featured-article-banner"
-                    onClick={() => this.handleArticleClick(featuredArticle)}
-                  >
-                    <div className="featured-media">
-                      <img
-                        src={featuredArticle.image}
-                        alt={featuredArticle.title}
-                        onError={(e) => {
-                          e.target.src = DEFAULT_HANDBOOK_IMAGE;
-                        }}
-                      />
-                      <span className="media-tag">
-                        {this.getTopicLabel(featuredArticle.topicKey, isVi)}
-                      </span>
-                    </div>
-                    <div className="featured-info">
-                      <span className="hot-badge">
-                        <Star size={13} />{" "}
-                        {isVi ? "BÀI VIẾT NỔI BẬT" : "FEATURED ARTICLE"}
-                      </span>
-                      <h3>{featuredArticle.title}</h3>
-                      <p>{featuredArticle.excerpt}</p>
-                      <div className="featured-meta">
-                        <span className="d-inline-flex align-items-center gap-1">
-                          <Stethoscope size={14} /> {featuredArticle.author}
-                        </span>
-                        <span className="d-inline-flex align-items-center gap-1">
-                          <Eye size={14} /> {featuredArticle.views}{" "}
-                          {isVi ? "lượt xem" : "views"}
-                        </span>
-                        <span className="d-inline-flex align-items-center gap-1">
-                          <Clock size={14} />{" "}
-                          {isVi ? "5 phút đọc" : "5 min read"}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn-read-featured"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          this.handleArticleClick(featuredArticle);
-                        }}
-                      >
-                        <span>
-                          {isVi
-                            ? "Đọc bài viết chi tiết"
-                            : "Read Full Article"}
-                        </span>
-                        <ArrowRight size={15} />
-                      </button>
-                    </div>
+          {/* 4. 4 TRỤ CỘT SỐNG KHỎE CHỦ ĐỘNG — KẾT HỢP BENTO + ẢNH THẬT + MÀU Y TẾ TRẦM */}
+          <section className="wellness-pillars-section">
+            <div className="pillars-bento-layout">
+              <aside className="pillars-lead-panel">
+                <div className="lead-top">
+                  <span className="lead-kicker">
+                    {isVi
+                      ? "Hội đồng chuyên môn Life Care"
+                      : "Life Care Medical Council"}
+                  </span>
+                  <div className="lead-script">
+                    {isVi
+                      ? "Chủ động chăm sóc mỗi ngày"
+                      : "Proactive daily care"}
                   </div>
-                )}
+                  <h2>
+                    {isVi
+                      ? "4 nguyên tắc sống khỏe bền vững"
+                      : "4 Pillars of Sustainable Healthy Living"}
+                  </h2>
+                  <p>
+                    {isVi
+                      ? "Khuyến nghị thực hành hằng ngày từ đội ngũ chuyên gia Nội khoa, Dinh dưỡng và Y học dự phòng Bệnh viện Life Care Đà Nẵng."
+                      : "Everyday preventive practices recommended by Life Care Da Nang's Internal Medicine, Nutrition, and Preventive Care specialists."}
+                  </p>
+                </div>
 
-                {/* Articles Grid */}
-                <div className="articles-grid">
-                  {(searchTerm || selectedTopic !== "ALL"
-                    ? filteredHandbooks
-                    : remainingArticles
-                  ).map((article) => (
+                <div className="lead-metrics">
+                  <div className="lead-metric-item">
+                    <strong>{isVi ? "30 phút/ngày" : "30 mins/day"}</strong>
+                    <span>
+                      {isVi
+                        ? "Vận động & cân bằng thể chất"
+                        : "Daily movement & vitality"}
+                    </span>
+                  </div>
+                  <div className="lead-metric-item">
+                    <strong>{isVi ? "6 tháng/lần" : "Every 6 months"}</strong>
+                    <span>
+                      {isVi
+                        ? "Tầm soát sức khỏe định kỳ"
+                        : "Routine preventive check-up"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="lead-actions">
+                  <button
+                    type="button"
+                    className="btn-lead-primary"
+                    onClick={() => this.props.navigate("/general-exam")}
+                  >
+                    <span>
+                      {isVi
+                        ? "Khám tổng quát định kỳ"
+                        : "Explore Check-Up Packages"}
+                    </span>
+                    <ArrowRight size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-lead-secondary"
+                    onClick={() => this.props.navigate("/doctors")}
+                  >
+                    <span>
+                      {isVi ? "Chọn bác sĩ tư vấn" : "Browse Specialists"}
+                    </span>
+                  </button>
+                </div>
+              </aside>
+
+              <div className="pillars-grid">
+                {WELLNESS_PILLARS.map((item, idx) => {
+                  const PillarIcon = item.icon;
+                  const stepNum = String(idx + 1).padStart(2, "0");
+                  return (
                     <article
-                      key={article.id}
-                      className="article-card"
-                      onClick={() => this.handleArticleClick(article)}
+                      key={idx}
+                      className={`pillar-box theme-${item.theme}`}
                     >
-                      <div className="card-thumb">
-                        <img
-                          src={article.image}
-                          alt={article.title}
-                          onError={(e) => {
-                            e.target.src = DEFAULT_HANDBOOK_IMAGE;
-                          }}
-                        />
-                        <span className="card-topic-badge">
-                          {this.getTopicLabel(article.topicKey, isVi)}
-                        </span>
+                      <div
+                        className={`pillar-media ${item.photo ? "" : "no-photo"}`}
+                      >
+                        {item.photo ? (
+                          <img
+                            src={item.photo}
+                            alt={isVi ? item.titleVi : item.titleEn}
+                            style={{ objectPosition: item.photoPos }}
+                          />
+                        ) : (
+                          <PillarIcon
+                            size={54}
+                            strokeWidth={1.4}
+                            className="pillar-media-icon"
+                          />
+                        )}
+                        <span className="pillar-index-pill">{stepNum}</span>
                       </div>
-                      <div className="card-content">
-                        <h3 className="card-title" title={article.title}>
-                          {article.title}
-                        </h3>
-                        <p className="card-excerpt">{article.excerpt}</p>
-                        <div className="card-footer">
-                          <div className="meta-left">
-                            <span className="d-inline-flex align-items-center gap-1">
-                              <Eye size={13} /> {article.views}
-                            </span>
-                            <span className="d-inline-flex align-items-center gap-1">
-                              <Clock size={13} />{" "}
-                              {isVi ? "4 phút" : "4 min"}
-                            </span>
+
+                      <div className="pillar-body">
+                        <div className="pillar-title-row">
+                          <div className="pillar-badge">
+                            <PillarIcon size={17} strokeWidth={2} />
                           </div>
-                          <span className="read-link d-inline-flex align-items-center gap-1">
-                            {isVi ? "Đọc tiếp" : "Read more"}{" "}
-                            <ArrowRight size={14} />
-                          </span>
+                          <div>
+                            <h3>{isVi ? item.titleVi : item.titleEn}</h3>
+                            <div className="pillar-sub">
+                              {isVi ? item.subtitleVi : item.subtitleEn}
+                            </div>
+                          </div>
                         </div>
+
+                        <ul>
+                          {(isVi ? item.tipsVi : item.tipsEn).map(
+                            (tip, tIdx) => (
+                              <li key={tIdx}>
+                                <CheckCircle2 size={14} />
+                                <span>{tip}</span>
+                              </li>
+                            )
+                          )}
+                        </ul>
+
+                        <button
+                          type="button"
+                          className="pillar-cta"
+                          onClick={() => this.props.navigate(item.route)}
+                        >
+                          <span>{isVi ? item.ctaVi : item.ctaEn}</span>
+                          <ArrowRight size={14} />
+                        </button>
                       </div>
                     </article>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className="empty-box">
-                <BookOpen size={42} />
-                <h4>
-                  {isVi
-                    ? "Không tìm thấy bài viết phù hợp"
-                    : "No matching articles found"}
-                </h4>
-                <p>
-                  {isVi
-                    ? "Thử nhập từ khóa khác hoặc quay lại danh sách tất cả bài viết."
-                    : "Try a different keyword or view all available articles."}
-                </p>
-                <button
-                  type="button"
-                  className="btn-reset-filter"
-                  onClick={() => this.handleFilter("", "ALL")}
-                >
-                  {isVi ? "Xem tất cả bài viết" : "View All Articles"}
-                </button>
+                  );
+                })}
               </div>
-            )}
-          </section>
-
-          {/* 5. 4 TRỤ CỘT SỐNG KHỎE CHỦ ĐỘNG */}
-          <section className="wellness-pillars-section">
-            <div className="pillars-header">
-              <span className="sub-pill">
-                {isVi ? "NGUYÊN TẮC VÀNG MỖI NGÀY" : "DAILY GOLDEN HABITS"}
-              </span>
-              <h2>
-                {isVi
-                  ? "4 Trụ Cột Giúp Bạn Sống Khỏe Bền Vững"
-                  : "4 Pillars of Sustainable Healthy Living"}
-              </h2>
-              <p>
-                {isVi
-                  ? "Khuyến nghị thực hành hằng ngày từ các chuyên gia Nội khoa & Dinh dưỡng Bệnh viện Life Care"
-                  : "Everyday health practices recommended by Life Care's Internal Medicine & Nutrition specialists"}
-              </p>
-            </div>
-
-            <div className="pillars-grid">
-              {WELLNESS_PILLARS.map((item, idx) => {
-                const PillarIcon = item.icon;
-                return (
-                  <div key={idx} className={`pillar-box theme-${item.theme}`}>
-                    <div className={`pillar-badge icon-${item.theme}`}>
-                      <PillarIcon size={22} />
-                    </div>
-                    <h3>{isVi ? item.titleVi : item.titleEn}</h3>
-                    <div className="pillar-sub">
-                      {isVi ? item.subtitleVi : item.subtitleEn}
-                    </div>
-                    <ul>
-                      {(isVi ? item.tipsVi : item.tipsEn).map((tip, tIdx) => (
-                        <li key={tIdx}>
-                          <CheckCircle2 size={15} />
-                          <span>{tip}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <button
-                      type="button"
-                      className="pillar-cta"
-                      onClick={() => this.props.navigate(item.route)}
-                    >
-                      <span>{isVi ? item.ctaVi : item.ctaEn}</span>
-                      <ArrowRight size={15} />
-                    </button>
-                  </div>
-                );
-              })}
             </div>
           </section>
-        </div>
+        </main>
 
         <HomeFooter />
       </div>

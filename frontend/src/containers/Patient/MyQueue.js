@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Redirect, Link } from "react-router-dom";
+import { ChevronRight, Home } from "lucide-react";
 import { toast } from "react-toastify";
 import { QRCodeSVG } from "qrcode.react";
 import moment from "moment";
@@ -166,6 +167,14 @@ export default function MyQueue() {
     <div>
       <HomeHeader isShowBanner={false} />
       <div className="mq-page container py-4">
+        <nav className="mq-breadcrumb" aria-label="Breadcrumb">
+          <Link to="/home">
+            <Home size={13} />
+            <span>Trang chủ</span>
+          </Link>
+          <ChevronRight size={13} className="sep" />
+          <span className="current">Vé khám của tôi</span>
+        </nav>
         <div className="mq-top">
           <h2>Vé khám của tôi</h2>
           <span className={`mq-conn ${connected ? "on" : "off"}`}>{connected ? "Cập nhật trực tiếp" : "Đang kết nối lại…"}</span>

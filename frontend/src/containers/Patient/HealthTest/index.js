@@ -1,12 +1,18 @@
 import React, { useState } from "react";
+import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
+import { ChevronRight, Home } from "lucide-react";
 import HomeHeader from "../../HomePage/HomeHeader";
 import HomeFooter from "../../HomePage/HomeFooter";
 import TestList from "./TestList";
 import TestRunner from "./TestRunner";
 import TestResult from "./TestResult";
+import { LANGUAGE } from "../../../utils";
 import "./HealthTest.scss";
 
 const AppQuestion = () => {
+  const language = useSelector((state) => state.app.language);
+  const isVi = language !== LANGUAGE.EN;
   const [stage, setStage] = useState("list"); // list | runner | result
   const [selectedTest, setSelectedTest] = useState(null); // { id, testKey, title, recommendedSpecialty }
   const [answers, setAnswers] = useState([]);
@@ -44,6 +50,28 @@ const AppQuestion = () => {
   return (
     <div className="health-test-page">
       <HomeHeader isShowBanner={false} />
+      <div className="ht-breadcrumb-strip">
+        <div className="ht-breadcrumb-inner">
+          <nav className="ht-breadcrumb" aria-label="Breadcrumb">
+            <Link to="/home">
+              <Home size={13} />
+              <span>{isVi ? "Trang chủ" : "Home"}</span>
+            </Link>
+            <ChevronRight size={13} className="sep" />
+            <Link to="/handbook">
+              <span>{isVi ? "Sống khỏe" : "Wellness"}</span>
+            </Link>
+            <ChevronRight size={13} className="sep" />
+            <span className="current">
+              {selectedTest?.title && stage !== "list"
+                ? selectedTest.title
+                : isVi
+                ? "Đánh giá sức khỏe"
+                : "Health Assessment"}
+            </span>
+          </nav>
+        </div>
+      </div>
       <main className="health-test-main">
         {stage === "list" && <TestList onStartTest={handleStartTest} />}
         {stage === "runner" && selectedTest && (

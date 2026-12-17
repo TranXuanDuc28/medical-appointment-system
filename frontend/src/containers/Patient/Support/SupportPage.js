@@ -3,139 +3,54 @@ import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
 import { Modal } from "react-bootstrap";
 import { toast } from "react-toastify";
+import {
+  ArrowRight,
+  Building2,
+  CalendarCheck,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  CreditCard,
+  ExternalLink,
+  Headphones,
+  HelpCircle,
+  Home,
+  Info,
+  LifeBuoy,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  PlusCircle,
+  Search,
+  Send,
+  UserCog,
+  X,
+} from "lucide-react";
 import HomeHeader from "../../HomePage/HomeHeader";
 import HomeFooter from "../../HomePage/HomeFooter";
+import LoginModal from "../../Auth/LoginModal";
 import { LANGUAGE } from "../../../utils";
 import "./SupportPage.scss";
 
-const CalendarIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <rect
-      x="3"
-      y="4.5"
-      width="18"
-      height="16.5"
-      rx="2.5"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-    />
-    <path
-      d="M8 2.8V6M16 2.8V6M3.5 9.5H20.5"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    />
-    <path
-      d="M8.5 14H12.5M8.5 17H15.5"
-      stroke="#0f766e"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const CardIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <rect
-      x="2.8"
-      y="5"
-      width="18.4"
-      height="14"
-      rx="2.5"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-    />
-    <path d="M3 9.8H21" stroke="#0f766e" strokeWidth="1.8" />
-    <path
-      d="M6.8 14.8H11"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const UserIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="8" r="3.6" stroke="#0f766e" strokeWidth="1.8" />
-    <path
-      d="M5 19.5C5 16.2 8.1 14 12 14C15.9 14 19 16.2 19 19.5"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const PinIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path
-      d="M12 20.5C12 20.5 18 14.8 18 10C18 6.7 15.3 4 12 4C8.7 4 6 6.7 6 10C6 14.8 12 20.5 12 20.5Z"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-    />
-    <circle cx="12" cy="10" r="2.3" stroke="#0f766e" strokeWidth="1.8" />
-  </svg>
-);
-
-const HeadsetIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path
-      d="M4.5 13V12C4.5 7.9 7.9 4.5 12 4.5C16.1 4.5 19.5 7.9 19.5 12V13"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    />
-    <rect
-      x="3.2"
-      y="12.5"
-      width="3.6"
-      height="6"
-      rx="1.6"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-    />
-    <rect
-      x="17.2"
-      y="12.5"
-      width="3.6"
-      height="6"
-      rx="1.6"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-    />
-    <path
-      d="M19 18.5C19 20 17.5 20.8 15.5 20.8H13.5"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const QuestionCircleIcon = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="12" r="9.5" stroke="#0f766e" strokeWidth="1.8" />
-    <path
-      d="M9.6 9.4C9.9 8.2 10.9 7.5 12.1 7.5C13.5 7.5 14.5 8.4 14.5 9.6C14.5 10.8 13.4 11.4 12.6 12C12.1 12.4 12 12.8 12 13.5"
-      stroke="#0f766e"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    />
-    <circle cx="12" cy="16.5" r="1" fill="#0f766e" />
-  </svg>
-);
+const normalizeText = (value = "") =>
+  String(value)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .trim();
 
 const SUPPORT_CATEGORIES = [
   {
     key: "SCHEDULE",
-    icon: <CalendarIcon />,
+    Icon: CalendarCheck,
     titleVi: "Quản lý lịch hẹn",
-    descVi: "Đổi lịch, hủy lịch, xem lịch khám",
+    descVi: "Đổi lịch, hủy lịch, xem lịch khám & mã FastTrack",
     titleEn: "Appointments",
-    descEn: "Reschedule, cancel, view visits",
-    contactTopic: "Quản lý lịch hẹn",
+    descEn: "Reschedule, cancel, view visits & FastTrack codes",
+    contactTopicKey: "SCHEDULE",
     tipVi:
       "Mẹo nhanh: Đổi hoặc hủy lịch hoàn toàn miễn phí trước giờ khám ít nhất 2 tiếng. Cần xử lý gấp, gọi ngay 1900-2805.",
     tipEn:
@@ -157,7 +72,7 @@ const SUPPORT_CATEGORIES = [
     stepsEn: [
       {
         title: "View bookings & FastTrack check-in code",
-        desc: "Sign in and open \"Schedule\" in the top bar to review your doctor, time slot, clinic room, and confirmation code.",
+        desc: "Sign in and open \"Appointments\" in the top bar to review your doctor, time slot, clinic room, and confirmation code.",
       },
       {
         title: "Reschedule or change doctor",
@@ -171,30 +86,30 @@ const SUPPORT_CATEGORIES = [
     primaryAction: {
       labelVi: "Mở Lịch hẹn của tôi",
       labelEn: "Open My Appointments",
-      icon: "fa-calendar-check-o",
+      Icon: CalendarCheck,
       type: "schedule",
       route: "/lich-hen",
     },
     secondaryAction: {
       labelVi: "Đặt lịch khám mới",
       labelEn: "Book New Appointment",
-      icon: "fa-plus-circle",
+      Icon: PlusCircle,
       type: "route",
       route: "/specialty",
     },
   },
   {
     key: "PAYMENT",
-    icon: <CardIcon />,
-    titleVi: "Thanh toán",
-    descVi: "Hướng dẫn thanh toán và hoàn tiền",
-    titleEn: "Payments",
-    descEn: "Payment methods & refund policy",
-    contactTopic: "Thanh toán & Hoàn tiền",
+    Icon: CreditCard,
+    titleVi: "Thanh toán & BHYT",
+    descVi: "VietQR, bảo lãnh viện phí, xuất hóa đơn & hoàn tiền",
+    titleEn: "Payments & Insurance",
+    descEn: "VietQR, health insurance, e-invoices & refunds",
+    contactTopicKey: "PAYMENT",
     tipVi:
       "Life Care áp dụng Bảo hiểm Y tế (BHYT) thông tuyến toàn quốc và hỗ trợ xuất hóa đơn điện tử VAT ngay sau buổi khám.",
     tipEn:
-      "Life Care accepts nationwide Health Insurance (BHYT) and issues electronic VAT invoices right after your visit.",
+      "Life Care accepts nationwide Health Insurance and issues electronic VAT invoices right after your visit.",
     stepsVi: [
       {
         title: "Chuyển khoản VietQR tự động",
@@ -232,27 +147,27 @@ const SUPPORT_CATEGORIES = [
       },
     ],
     primaryAction: {
-      labelVi: "Xem chính sách BHYT & Bệnh viện",
-      labelEn: "Insurance & Hospital Info",
-      icon: "fa-hospital-o",
+      labelVi: "Xem chính sách BHYT & viện phí",
+      labelEn: "Insurance & Billing Policy",
+      Icon: Building2,
       type: "route",
-      route: "/medical-facility",
+      route: "/medical-facility?tab=insurance",
     },
     secondaryAction: {
       labelVi: "Gửi yêu cầu hoàn tiền / hóa đơn",
       labelEn: "Request Refund / Invoice",
-      icon: "fa-paper-plane-o",
+      Icon: Send,
       type: "contact",
     },
   },
   {
     key: "ACCOUNT",
-    icon: <UserIcon />,
-    titleVi: "Tài khoản",
-    descVi: "Đăng nhập, mật khẩu, thông tin cá nhân",
-    titleEn: "Account",
-    descEn: "Sign in, password, profile info",
-    contactTopic: "Tài khoản",
+    Icon: UserCog,
+    titleVi: "Tài khoản & Hồ sơ số",
+    descVi: "Đăng nhập, khôi phục mật khẩu, bảo mật hồ sơ khám",
+    titleEn: "Account & Digital Records",
+    descEn: "Sign in, password recovery & profile privacy",
+    contactTopicKey: "ACCOUNT",
     tipVi:
       "Mọi thông tin hồ sơ bệnh án và đơn thuốc điện tử của bạn được mã hóa và bảo mật theo tiêu chuẩn y tế.",
     tipEn:
@@ -288,29 +203,29 @@ const SUPPORT_CATEGORIES = [
     primaryAction: {
       labelVi: "Chat trực tuyến với CSKH",
       labelEn: "Chat with Support",
-      icon: "fa-comments",
+      Icon: MessageCircle,
       type: "route",
       route: "/chat-patient",
     },
     secondaryAction: {
       labelVi: "Gửi yêu cầu hỗ trợ tài khoản",
       labelEn: "Submit Account Ticket",
-      icon: "fa-life-ring",
+      Icon: LifeBuoy,
       type: "contact",
     },
   },
   {
     key: "HOSPITAL",
-    icon: <PinIcon />,
+    Icon: MapPin,
     titleVi: "Hướng dẫn tại viện",
-    descVi: "Địa chỉ, check-in, giấy tờ cần thiết",
-    titleEn: "Hospital Guide",
-    descEn: "Address, check-in, required documents",
-    contactTopic: "Hướng dẫn tại viện",
+    descVi: "Địa chỉ, check-in FastTrack & giấy tờ cần mang",
+    titleEn: "Hospital Visit Guide",
+    descEn: "Directions, FastTrack check-in & required IDs",
+    contactTopicKey: "HOSPITAL",
     tipVi:
-      "Địa chỉ: Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng • Giờ khám: 07:00 – 20:00 (Thứ 2 – CN) • Cấp cứu 24/7 • Hầm gửi xe miễn phí.",
+      "Địa chỉ: Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng • Giờ khám: 07:00 – 20:00 (Thứ 2 – Thứ 7) • Chủ nhật: 07:30 – 17:00 • Cấp cứu 24/7.",
     tipEn:
-      "Address: Hoa Hai, Ngu Hanh Son, Da Nang • Hours: 07:00 – 20:00 (Mon–Sun) • 24/7 Emergency • Free parking.",
+      "Address: Hoa Hai, Ngu Hanh Son, Da Nang • Mon–Sat: 07:00 – 20:00 • Sun: 07:30 – 17:00 • 24/7 Emergency.",
     stepsVi: [
       {
         title: "Chuẩn bị giấy tờ trước khi đến",
@@ -342,16 +257,16 @@ const SUPPORT_CATEGORIES = [
     primaryAction: {
       labelVi: "Xem chỉ đường Google Maps",
       labelEn: "Open Google Maps",
-      icon: "fa-map-marker",
+      Icon: ExternalLink,
       type: "external",
       url: "https://www.google.com/maps/search/?api=1&query=Hoa+Hai+Ngu+Hanh+Son+Da+Nang",
     },
     secondaryAction: {
       labelVi: "Xem sơ đồ & khoa phòng",
-      labelEn: "View Hospital Directory",
-      icon: "fa-building-o",
+      labelEn: "View Departments & Floors",
+      Icon: Building2,
       type: "route",
-      route: "/medical-facility",
+      route: "/medical-facility?tab=departments",
     },
   },
 ];
@@ -360,17 +275,15 @@ const SUPPORT_FAQS = [
   {
     id: 1,
     category: "SCHEDULE",
-    featured: true,
-    qVi: "Tôi có thể hủy lịch khám trước bao lâu?",
+    qVi: "Tôi có thể hủy hoặc đổi lịch khám trước bao lâu?",
     aVi: "Bạn có thể đổi hoặc hủy lịch khám hoàn toàn miễn phí trước giờ hẹn ít nhất 2 tiếng ngay trong mục Lịch hẹn hoặc gọi tổng đài 1900-2805 để được điều phối hỗ trợ nhanh.",
-    qEn: "How far in advance can I cancel an appointment?",
+    qEn: "How far in advance can I cancel or reschedule an appointment?",
     aEn: "You can reschedule or cancel free of charge at least 2 hours before your slot in My Appointments or via Hotline 1900-2805.",
   },
   {
     id: 2,
     category: "HOSPITAL",
-    featured: true,
-    qVi: "Tôi cần mang theo giấy tờ gì khi khám?",
+    qVi: "Tôi cần mang theo giấy tờ gì khi đến khám tại Bệnh viện Life Care?",
     aVi: "Khi đến Bệnh viện Đa khoa Quốc tế Life Care (Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng), bạn vui lòng mang theo CCCD gắn chip (hoặc VNeID), thẻ BHYT (nếu khám BHYT), mã Check-in FastTrack và các hồ sơ/đơn thuốc cũ gần nhất nếu có.",
     qEn: "What documents should I bring to my appointment?",
     aEn: "Please bring your ID card (or VNeID), health insurance card (if applicable), your FastTrack check-in code, and any recent prescriptions or lab reports.",
@@ -378,16 +291,14 @@ const SUPPORT_FAQS = [
   {
     id: 3,
     category: "SCHEDULE",
-    featured: true,
-    qVi: "Làm sao để xem lại lịch sử khám bệnh?",
+    qVi: "Làm sao để xem lại lịch sử khám bệnh và đơn thuốc điện tử?",
     aVi: "Sau khi đăng nhập tài khoản bệnh nhân, bạn bấm vào mục \"Lịch hẹn\" trên thanh điều hướng để xem toàn bộ lịch hẹn sắp tới, kết quả khám, chẩn đoán của bác sĩ và đơn thuốc điện tử đã lưu.",
-    qEn: "How do I view my medical appointment history?",
-    aEn: "Sign in and open \"Schedule\" in the top bar to view upcoming bookings, doctor diagnoses, and saved digital prescriptions.",
+    qEn: "How do I view my medical appointment history and prescriptions?",
+    aEn: "Sign in and open \"Appointments\" in the top bar to view upcoming bookings, doctor diagnoses, and saved digital prescriptions.",
   },
   {
     id: 4,
     category: "PAYMENT",
-    featured: false,
     qVi: "Life Care hỗ trợ những hình thức thanh toán nào?",
     aVi: "Life Care hỗ trợ thanh toán linh hoạt bằng Chuyển khoản VietQR tự động xác nhận ngay, Tiền mặt tại quầy thu ngân, thẻ ngân hàng và khấu trừ trực tiếp Bảo hiểm Y tế (BHYT) thông tuyến toàn quốc.",
     qEn: "Which payment methods does Life Care accept?",
@@ -396,8 +307,7 @@ const SUPPORT_FAQS = [
   {
     id: 5,
     category: "PAYMENT",
-    featured: false,
-    qVi: "Chính sách hoàn tiền khi hủy lịch đã thanh toán trước?",
+    qVi: "Chính sách hoàn tiền khi hủy lịch đã thanh toán trước như thế nào?",
     aVi: "Nếu bạn đã chuyển khoản trước qua VietQR và hủy lịch hợp lệ trước 2 tiếng, Life Care sẽ hoàn 100% chi phí về tài khoản ngân hàng của bạn trong vòng 1–3 ngày làm việc.",
     qEn: "What is the refund policy for prepaid cancellations?",
     aEn: "Valid cancellations made at least 2 hours in advance receive a 100% refund back to your bank account within 1–3 business days.",
@@ -405,21 +315,35 @@ const SUPPORT_FAQS = [
   {
     id: 6,
     category: "ACCOUNT",
-    featured: false,
     qVi: "Tôi quên mật khẩu hoặc muốn cập nhật số điện thoại, địa chỉ thì làm thế nào?",
-    aVi: "Bạn có thể nhấn \"Liên hệ hỗ trợ\" bên dưới hoặc nhắn trực tiếp vào mục Chat để bộ phận CSKH Life Care xác minh thông tin và cấp lại quyền truy cập nhanh chóng trong vài phút.",
+    aVi: "Bạn có thể nhấn \"Gửi yêu cầu hỗ trợ\" bên phải hoặc nhắn trực tiếp vào mục Chat để bộ phận CSKH Life Care xác minh thông tin và cấp lại quyền truy cập nhanh chóng trong vài phút.",
     qEn: "How can I reset my password or update personal details?",
-    aEn: "Click \"Contact Support\" below or reach out via Chat so our team can verify your account and update your details promptly.",
+    aEn: "Click \"Submit Support Request\" on the right or reach out via Live Chat so our team can verify your account and update your details promptly.",
   },
   {
     id: 7,
     category: "HOSPITAL",
-    featured: false,
-    qVi: "Địa chỉ Bệnh viện Life Care ở đâu và quy trình Check-in FastTrack như thế nào?",
-    aVi: "Bệnh viện tọa lạc tại Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng (có hầm đỗ xe ô tô/xe máy miễn phí). Khi đến viện, bạn chỉ cần đến Quầy Lễ tân Tầng 1 quét mã lịch hẹn để nhận số ưu tiên và vào thẳng phòng khám mà không cần xếp hàng bốc số giấy.",
-    qEn: "Where is Life Care Hospital located and how does FastTrack check-in work?",
-    aEn: "We are located in Hoa Hai, Ngu Hanh Son, Da Nang with free parking. Scan your booking code at Floor 1 Reception to receive priority room access without paper queues.",
+    qVi: "Quy trình Check-in FastTrack và theo dõi hàng đợi số diễn ra ra sao?",
+    aVi: "Khi đến Quầy Lễ tân Tầng 1, bạn chỉ cần xuất trình mã QR trong mục Vé khám hoặc đọc số điện thoại đặt lịch để nhận số thứ tự ưu tiên. Bạn có thể theo dõi số người chờ phía trước và thời gian dự kiến vào phòng trực tiếp trên mục Vé khám.",
+    qEn: "How does FastTrack check-in and live queue tracking work?",
+    aEn: "Present your QR ticket or phone number at Floor 1 Reception to enter the priority queue. You can track the number of patients ahead and estimated wait time live on the Smart Ticket page.",
   },
+];
+
+const QUICK_SEARCH_CHIPS = [
+  { vi: "Hủy lịch khám", en: "Cancel appointment" },
+  { vi: "BHYT", en: "Insurance" },
+  { vi: "VietQR", en: "VietQR" },
+  { vi: "FastTrack", en: "FastTrack" },
+  { vi: "Lịch sử khám", en: "History" },
+];
+
+const TOPIC_OPTIONS = [
+  { key: "SCHEDULE", vi: "Quản lý lịch hẹn", en: "Appointments" },
+  { key: "PAYMENT", vi: "Thanh toán & Hoàn tiền", en: "Payments & Refunds" },
+  { key: "ACCOUNT", vi: "Tài khoản & Hồ sơ số", en: "Account & Records" },
+  { key: "HOSPITAL", vi: "Hướng dẫn tại viện", en: "Hospital Visit Guide" },
+  { key: "OTHER", vi: "Vấn đề khác", en: "Other inquiry" },
 ];
 
 class SupportPage extends Component {
@@ -427,16 +351,20 @@ class SupportPage extends Component {
     super(props);
     this.state = {
       searchTerm: "",
-      activeTopicKey: null, // opens detailed Topic Guide Modal
+      faqFilterCat: "ALL",
+      activeTopicKey: null,
       modalFaqId: null,
-      expandedFaqId: null,
-      showAllFaqs: false,
+      expandedFaqId: 1,
+
+      // Login modal for protected quick actions
+      showLoginModal: false,
+      pendingRoute: null,
 
       // Contact support modal
       showContactModal: false,
       contactName: "",
       contactPhone: "",
-      contactTopic: "Quản lý lịch hẹn",
+      contactTopicKey: "SCHEDULE",
       contactMessage: "",
       isSubmitting: false,
       submittedTicket: null,
@@ -445,16 +373,27 @@ class SupportPage extends Component {
 
   componentDidMount() {
     window.scrollTo(0, 0);
-    if (this.props.patientInfo) {
-      const fullName = `${this.props.patientInfo.firstName || ""} ${
-        this.props.patientInfo.lastName || ""
-      }`.trim();
-      this.setState({
-        contactName: fullName || this.props.patientInfo.name || "",
-        contactPhone: this.props.patientInfo.phoneNumber || "",
-      });
+    this.prefillContactFromPatient();
+  }
+
+  componentDidUpdate(prevProps) {
+    if (!prevProps.patientInfo && this.props.patientInfo) {
+      this.prefillContactFromPatient();
     }
   }
+
+  prefillContactFromPatient = () => {
+    const { patientInfo } = this.props;
+    if (patientInfo) {
+      const fullName = `${patientInfo.lastName || ""} ${
+        patientInfo.firstName || ""
+      }`.trim();
+      this.setState({
+        contactName: fullName || patientInfo.name || "",
+        contactPhone: patientInfo.phoneNumber || "",
+      });
+    }
+  };
 
   handleSelectCategory = (catKey) => {
     this.setState({
@@ -477,18 +416,23 @@ class SupportPage extends Component {
         activeTopicKey: null,
         showContactModal: true,
         submittedTicket: null,
-        contactTopic: topicObj ? topicObj.contactTopic : "Quản lý lịch hẹn",
+        contactTopicKey: topicObj ? topicObj.contactTopicKey : "SCHEDULE",
       });
       return;
     }
 
     if (action.type === "schedule") {
-      if (!this.props.patientInfo) {
+      if (!(this.props.isLoggedInPatient && this.props.patientInfo)) {
         toast.info(
           isVi
-            ? "Vui lòng nhấn Đăng nhập ở góc phải màn hình để xem Lịch hẹn của bạn!"
-            : "Please sign in at the top-right corner to view your appointments!"
+            ? "Vui lòng đăng nhập để xem danh sách lịch hẹn của bạn."
+            : "Please sign in to view your appointments."
         );
+        this.setState({
+          activeTopicKey: null,
+          showLoginModal: true,
+          pendingRoute: action.route,
+        });
         return;
       }
       this.setState({ activeTopicKey: null });
@@ -502,6 +446,15 @@ class SupportPage extends Component {
     }
   };
 
+  handleLoginSuccess = () => {
+    const target = this.state.pendingRoute;
+    this.setState({ showLoginModal: false, pendingRoute: null }, () => {
+      if (target && this.props.history) {
+        this.props.history.push(target);
+      }
+    });
+  };
+
   toggleFaq = (id) => {
     this.setState((prev) => ({
       expandedFaqId: prev.expandedFaqId === id ? null : id,
@@ -510,11 +463,21 @@ class SupportPage extends Component {
 
   handleContactSubmit = (e) => {
     e.preventDefault();
-    const { contactName, contactPhone, contactMessage } = this.state;
+    const isVi = this.props.language !== LANGUAGE.EN;
+    const { contactName, contactPhone, contactMessage, contactTopicKey } =
+      this.state;
+
     if (!contactName.trim() || !contactPhone.trim() || !contactMessage.trim()) {
-      toast.warning("Vui lòng điền đầy đủ họ tên, số điện thoại và nội dung cần hỗ trợ!");
+      toast.warning(
+        isVi
+          ? "Vui lòng điền đầy đủ họ tên, số điện thoại và nội dung cần hỗ trợ!"
+          : "Please enter your full name, phone number, and inquiry details!"
+      );
       return;
     }
+
+    const topicOption =
+      TOPIC_OPTIONS.find((t) => t.key === contactTopicKey) || TOPIC_OPTIONS[0];
 
     this.setState({ isSubmitting: true });
     setTimeout(() => {
@@ -523,45 +486,50 @@ class SupportPage extends Component {
         isSubmitting: false,
         submittedTicket: {
           code,
-          name: contactName,
-          phone: contactPhone,
-          topic: this.state.contactTopic,
+          name: contactName.trim(),
+          phone: contactPhone.trim(),
+          topic: isVi ? topicOption.vi : topicOption.en,
         },
         contactMessage: "",
       });
-      toast.success("Đã gửi yêu cầu hỗ trợ thành công! Đội ngũ Life Care sẽ liên hệ sớm nhất.");
-    }, 500);
+      toast.success(
+        isVi
+          ? "Đã gửi yêu cầu hỗ trợ thành công! Đội ngũ Life Care sẽ liên hệ sớm nhất."
+          : "Support request submitted! Our Life Care team will contact you shortly."
+      );
+    }, 450);
   };
 
   render() {
     const isVi = this.props.language !== LANGUAGE.EN;
     const {
       searchTerm,
+      faqFilterCat,
       activeTopicKey,
       modalFaqId,
       expandedFaqId,
-      showAllFaqs,
+      showLoginModal,
       showContactModal,
       contactName,
       contactPhone,
-      contactTopic,
+      contactTopicKey,
       contactMessage,
       isSubmitting,
       submittedTicket,
     } = this.state;
 
-    const term = searchTerm.trim().toLowerCase();
+    const normTerm = normalizeText(searchTerm);
 
     const filteredFaqs = SUPPORT_FAQS.filter((faq) => {
-      const q = (isVi ? faq.qVi : faq.qEn).toLowerCase();
-      const a = (isVi ? faq.aVi : faq.aEn).toLowerCase();
-      return !term || q.includes(term) || a.includes(term);
+      if (faqFilterCat !== "ALL" && faq.category !== faqFilterCat) {
+        return false;
+      }
+      if (!normTerm) return true;
+      const hay = normalizeText(
+        `${faq.qVi} ${faq.aVi} ${faq.qEn} ${faq.aEn}`
+      );
+      return hay.includes(normTerm);
     });
-
-    const displayedFaqs =
-      term || showAllFaqs
-        ? filteredFaqs
-        : filteredFaqs.filter((f) => f.featured);
 
     const activeTopicObj = SUPPORT_CATEGORIES.find(
       (c) => c.key === activeTopicKey
@@ -574,34 +542,66 @@ class SupportPage extends Component {
       <div className="support-page-wrapper">
         <HomeHeader isShowBanner={false} />
 
-        <main className="support-page-main">
-          <div className="support-center-card">
-            {/* Top Header */}
-            <div className="support-card-header">
-              <div>
-                <h1>{isVi ? "Trung tâm hỗ trợ" : "Help Center"}</h1>
-                <p>
-                  {isVi
-                    ? "Life Care luôn sẵn sàng hỗ trợ bạn"
-                    : "Life Care is always ready to help you"}
-                </p>
-              </div>
-              <div className="header-q-icon" aria-hidden="true">
-                <QuestionCircleIcon />
-              </div>
+        {/* 1. HERO BANNER ĐỒNG BỘ LIFE CARE */}
+        <section className="sp-hero-banner">
+          <div className="sp-hero-inner">
+            <nav className="sp-breadcrumb" aria-label="Breadcrumb">
+              <button
+                type="button"
+                onClick={() => this.props.history.push("/home")}
+              >
+                <Home size={14} />
+                <span>{isVi ? "Trang chủ" : "Home"}</span>
+              </button>
+              <ChevronRight size={14} className="sep" />
+              <span className="current">
+                {isVi ? "Trung tâm hỗ trợ" : "Help Center"}
+              </span>
+            </nav>
+
+            <div className="sp-hero-badge">
+              <HelpCircle size={14} />
+              <span>
+                {isVi
+                  ? "TRUNG TÂM HỖ TRỢ BỆNH NHÂN · LIFE CARE"
+                  : "PATIENT HELP CENTER · LIFE CARE"}
+              </span>
             </div>
 
-            {/* Search Input */}
-            <div className="support-search-box">
-              <i className="fa fa-search search-icon"></i>
+            <h1 className="sp-hero-title">
+              {isVi ? (
+                <>
+                  Chúng tôi có thể <span>hỗ trợ gì cho bạn?</span>
+                </>
+              ) : (
+                <>
+                  How can we <span>help you today?</span>
+                </>
+              )}
+            </h1>
+
+            <p className="sp-hero-sub">
+              {isVi
+                ? "Tra cứu nhanh hướng dẫn đặt lịch, thanh toán VietQR, chính sách BHYT, check-in FastTrack hoặc kết nối trực tiếp với đội ngũ chăm sóc bệnh nhân 24/7."
+                : "Find quick guides on appointments, VietQR payments, health insurance, FastTrack check-in, or connect directly with our 24/7 patient support desk."}
+            </p>
+          </div>
+        </section>
+
+        {/* 2. MAIN CONTENT 1480px */}
+        <main className="support-page-main">
+          {/* Floating Search Bar */}
+          <section className="sp-search-card">
+            <div className="sp-search-input-wrap">
+              <Search size={18} className="search-icon" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => this.setState({ searchTerm: e.target.value })}
                 placeholder={
                   isVi
-                    ? "Tìm kiếm câu hỏi hoặc vấn đề..."
-                    : "Search questions or topics..."
+                    ? "Nhập từ khóa cần tìm (VD: hủy lịch, BHYT, hoàn tiền, VietQR, giấy tờ đi khám)..."
+                    : "Search keywords (e.g., cancel, insurance, refund, VietQR, documents)..."
                 }
               />
               {searchTerm && (
@@ -611,144 +611,330 @@ class SupportPage extends Component {
                   onClick={() => this.setState({ searchTerm: "" })}
                   aria-label="Clear search"
                 >
-                  <i className="fa fa-times"></i>
+                  <X size={15} />
                 </button>
               )}
             </div>
 
-            {/* 4 Categories Grid */}
-            <section className="support-topics-section">
-              <div className="topics-heading-row">
-                <h2>
-                  {isVi
-                    ? "Bạn cần hỗ trợ vấn đề gì?"
-                    : "What can we help you with?"}
-                </h2>
-              </div>
-
-              <div className="topics-grid-2x2">
-                {SUPPORT_CATEGORIES.map((cat) => {
-                  const isSelected = activeTopicKey === cat.key;
-                  return (
-                    <button
-                      type="button"
-                      key={cat.key}
-                      className={`topic-tile ${isSelected ? "active" : ""}`}
-                      onClick={() => this.handleSelectCategory(cat.key)}
-                    >
-                      <div className="tile-top-row">
-                        <div className="tile-icon">{cat.icon}</div>
-                        <i
-                          className="fa fa-chevron-right tile-chevron"
-                          aria-hidden="true"
-                        ></i>
-                      </div>
-                      <div className="tile-title">
-                        {isVi ? cat.titleVi : cat.titleEn}
-                      </div>
-                      <div className="tile-desc">
-                        {isVi ? cat.descVi : cat.descEn}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <hr className="support-divider" />
-
-            {/* Frequently Asked Questions */}
-            <section className="support-faq-section">
-              <div className="faq-head-row">
-                <h2>
-                  {isVi ? "Câu hỏi thường gặp" : "Frequently Asked Questions"}
-                </h2>
-                {!term && (
+            <div className="sp-quick-chips">
+              <span className="chips-label">
+                {isVi ? "Tìm nhanh:" : "Popular:"}
+              </span>
+              {QUICK_SEARCH_CHIPS.map((chip) => {
+                const label = isVi ? chip.vi : chip.en;
+                const isActive =
+                  normalizeText(searchTerm) === normalizeText(label);
+                return (
                   <button
+                    key={chip.vi}
                     type="button"
-                    className="btn-toggle-all"
+                    className={`quick-chip ${isActive ? "active" : ""}`}
                     onClick={() =>
-                      this.setState((prev) => ({
-                        showAllFaqs: !prev.showAllFaqs,
-                      }))
+                      this.setState({ searchTerm: isActive ? "" : label })
                     }
                   >
-                    {showAllFaqs
-                      ? isVi
-                        ? "Thu gọn"
-                        : "Show less"
-                      : isVi
-                      ? `Xem thêm (${SUPPORT_FAQS.length})`
-                      : `View all (${SUPPORT_FAQS.length})`}
+                    {label}
                   </button>
-                )}
-              </div>
+                );
+              })}
+            </div>
+          </section>
 
-              {displayedFaqs.length > 0 ? (
-                <div className="faq-list">
-                  {displayedFaqs.map((faq) => {
-                    const isOpen = expandedFaqId === faq.id;
+          {/* 2-COLUMN WORKSPACE */}
+          <div className="sp-two-col-layout">
+            {/* LEFT COLUMN: 4 Topics + FAQ */}
+            <div className="sp-left-col">
+              {/* 4 Categories Grid */}
+              <section className="sp-section-block">
+                <div className="sp-section-head">
+                  <div>
+                    <span className="eyebrow">
+                      {isVi ? "HƯỚNG DẪN THEO CHỦ ĐỀ" : "BROWSE BY TOPIC"}
+                    </span>
+                    <h2>
+                      {isVi
+                        ? "Bạn cần hỗ trợ vấn đề gì?"
+                        : "What can we help you with?"}
+                    </h2>
+                  </div>
+                </div>
+
+                <div className="topics-grid-2x2">
+                  {SUPPORT_CATEGORIES.map((cat) => {
+                    const Icon = cat.Icon;
+                    const stepsCount = (isVi ? cat.stepsVi : cat.stepsEn).length;
                     return (
-                      <div
-                        key={faq.id}
-                        className={`faq-row ${isOpen ? "open" : ""}`}
+                      <button
+                        type="button"
+                        key={cat.key}
+                        className="topic-tile"
+                        onClick={() => this.handleSelectCategory(cat.key)}
                       >
-                        <button
-                          type="button"
-                          className="faq-trigger"
-                          onClick={() => this.toggleFaq(faq.id)}
-                        >
-                          <span>{isVi ? faq.qVi : faq.qEn}</span>
-                          <i className="fa fa-chevron-right faq-arrow"></i>
-                        </button>
-                        {isOpen && (
-                          <div className="faq-content">
-                            <p>{isVi ? faq.aVi : faq.aEn}</p>
-                          </div>
-                        )}
-                      </div>
+                        <div className="tile-top-row">
+                          <span className="tile-icon-box">
+                            <Icon size={22} strokeWidth={1.85} />
+                          </span>
+                          <span className="tile-step-pill">
+                            {isVi
+                              ? `${stepsCount} hướng dẫn`
+                              : `${stepsCount} guides`}
+                          </span>
+                        </div>
+                        <div className="tile-title">
+                          {isVi ? cat.titleVi : cat.titleEn}
+                        </div>
+                        <div className="tile-desc">
+                          {isVi ? cat.descVi : cat.descEn}
+                        </div>
+                        <span className="tile-read-more">
+                          <span>
+                            {isVi ? "Xem hướng dẫn chi tiết" : "View guide"}
+                          </span>
+                          <ArrowRight size={14} />
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
-              ) : (
-                <div className="faq-empty">
-                  {isVi
-                    ? "Không tìm thấy câu hỏi phù hợp. Bạn có thể bấm \"Liên hệ hỗ trợ\" bên dưới để được giải đáp trực tiếp."
-                    : "No matching questions found. Please click Contact Support below."}
-                </div>
-              )}
-            </section>
+              </section>
 
-            {/* Bottom Still Need Help Box */}
-            <section className="support-contact-footer">
-              <div className="contact-title-row">
-                <HeadsetIcon />
-                <h3>
-                  {isVi ? "Bạn vẫn cần trợ giúp?" : "Still need assistance?"}
-                </h3>
+              {/* FAQ Accordion Section */}
+              <section className="sp-section-block sp-faq-card">
+                <div className="sp-faq-top">
+                  <div>
+                    <span className="eyebrow">
+                      {isVi ? "GIẢI ĐÁP NHANH" : "QUICK ANSWERS"}
+                    </span>
+                    <h2>
+                      {isVi
+                        ? "Câu hỏi thường gặp"
+                        : "Frequently Asked Questions"}
+                    </h2>
+                  </div>
+                  <span className="faq-count-pill">
+                    {isVi
+                      ? `${filteredFaqs.length} câu hỏi`
+                      : `${filteredFaqs.length} items`}
+                  </span>
+                </div>
+
+                {/* FAQ Category Tabs */}
+                <div className="sp-faq-tabs">
+                  <button
+                    type="button"
+                    className={`faq-tab ${
+                      faqFilterCat === "ALL" ? "active" : ""
+                    }`}
+                    onClick={() => this.setState({ faqFilterCat: "ALL" })}
+                  >
+                    {isVi ? "Tất cả" : "All"}
+                  </button>
+                  {SUPPORT_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.key}
+                      type="button"
+                      className={`faq-tab ${
+                        faqFilterCat === cat.key ? "active" : ""
+                      }`}
+                      onClick={() => this.setState({ faqFilterCat: cat.key })}
+                    >
+                      {isVi ? cat.titleVi : cat.titleEn}
+                    </button>
+                  ))}
+                </div>
+
+                {filteredFaqs.length > 0 ? (
+                  <div className="faq-list">
+                    {filteredFaqs.map((faq) => {
+                      const isOpen = expandedFaqId === faq.id;
+                      return (
+                        <div
+                          key={faq.id}
+                          className={`faq-row ${isOpen ? "open" : ""}`}
+                        >
+                          <button
+                            type="button"
+                            className="faq-trigger"
+                            onClick={() => this.toggleFaq(faq.id)}
+                          >
+                            <span>{isVi ? faq.qVi : faq.qEn}</span>
+                            <ChevronDown size={17} className="faq-arrow" />
+                          </button>
+                          {isOpen && (
+                            <div className="faq-content">
+                              <p>{isVi ? faq.aVi : faq.aEn}</p>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="faq-empty">
+                    <Search size={28} />
+                    <p>
+                      {isVi
+                        ? "Không tìm thấy câu hỏi phù hợp. Bạn có thể gửi yêu cầu trực tiếp để đội ngũ Life Care hỗ trợ ngay."
+                        : "No matching questions found. You can submit a request directly for prompt assistance."}
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-reset-faq"
+                      onClick={() =>
+                        this.setState({ searchTerm: "", faqFilterCat: "ALL" })
+                      }
+                    >
+                      {isVi ? "Xem tất cả câu hỏi" : "Show all questions"}
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {/* RIGHT STICKY SIDEBAR: Direct Support Channels & Hospital Info */}
+            <aside className="sp-right-col">
+              <div className="sp-sidebar-card is-highlight">
+                <div className="side-head">
+                  <span className="side-icon-badge">
+                    <Headphones size={20} />
+                  </span>
+                  <div>
+                    <h3>
+                      {isVi
+                        ? "Kênh hỗ trợ trực tiếp 24/7"
+                        : "24/7 Direct Support"}
+                    </h3>
+                    <p>
+                      {isVi
+                        ? "Đội ngũ CSKH Life Care luôn sẵn sàng đồng hành"
+                        : "Our patient care team is ready to assist you"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="side-channel-list">
+                  <a href="tel:19002805" className="side-channel-item">
+                    <span className="ch-icon">
+                      <Phone size={17} />
+                    </span>
+                    <span className="ch-text">
+                      <small>{isVi ? "Tổng đài 24/7" : "24/7 Hotline"}</small>
+                      <strong>1900-2805</strong>
+                    </span>
+                    <ChevronRight size={15} className="ch-arrow" />
+                  </a>
+
+                  <button
+                    type="button"
+                    className="side-channel-item"
+                    onClick={() => this.props.history.push("/chat-patient")}
+                  >
+                    <span className="ch-icon">
+                      <MessageCircle size={17} />
+                    </span>
+                    <span className="ch-text">
+                      <small>
+                        {isVi ? "Tư vấn trực tuyến" : "Live Messaging"}
+                      </small>
+                      <strong>
+                        {isVi ? "Chat cùng bác sĩ & CSKH" : "Live Chat Support"}
+                      </strong>
+                    </span>
+                    <ChevronRight size={15} className="ch-arrow" />
+                  </button>
+
+                  <a
+                    href="mailto:support@lifecare.vn"
+                    className="side-channel-item"
+                  >
+                    <span className="ch-icon">
+                      <Mail size={17} />
+                    </span>
+                    <span className="ch-text">
+                      <small>{isVi ? "Email hỗ trợ" : "Support Email"}</small>
+                      <strong>support@lifecare.vn</strong>
+                    </span>
+                    <ChevronRight size={15} className="ch-arrow" />
+                  </a>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-contact-support-main"
+                  onClick={() =>
+                    this.setState({
+                      showContactModal: true,
+                      submittedTicket: null,
+                    })
+                  }
+                >
+                  <Send size={15} />
+                  <span>
+                    {isVi ? "Gửi yêu cầu hỗ trợ" : "Submit Support Request"}
+                  </span>
+                </button>
               </div>
-              <p className="contact-sub">
-                {isVi
-                  ? "Liên hệ đội ngũ hỗ trợ của Life Care để được giải đáp."
-                  : "Reach out to the Life Care support team for direct assistance."}
-              </p>
-              <button
-                type="button"
-                className="btn-contact-support-main"
-                onClick={() =>
-                  this.setState({
-                    showContactModal: true,
-                    submittedTicket: null,
-                  })
-                }
-              >
-                {isVi ? "Liên hệ hỗ trợ" : "Contact Support"}
-              </button>
-            </section>
+
+              <div className="sp-sidebar-card">
+                <h4 className="info-card-title">
+                  {isVi
+                    ? "Tiếp đón tại Bệnh viện Life Care"
+                    : "Life Care Hospital Reception"}
+                </h4>
+
+                <div className="hospital-info-rows">
+                  <div className="h-info-row">
+                    <MapPin size={16} />
+                    <span>
+                      {isVi
+                        ? "Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng"
+                        : "Hoa Hai, Ngu Hanh Son, Da Nang"}
+                    </span>
+                  </div>
+                  <div className="h-info-row">
+                    <Clock size={16} />
+                    <div>
+                      <div>
+                        {isVi
+                          ? "Thứ 2 – Thứ 7: 07:00 – 20:00"
+                          : "Mon – Sat: 07:00 – 20:00"}
+                      </div>
+                      <div>
+                        {isVi
+                          ? "Chủ nhật: 07:30 – 17:00 · Cấp cứu 24/7"
+                          : "Sunday: 07:30 – 17:00 · 24/7 ER"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="hospital-info-actions">
+                  <a
+                    href="https://www.google.com/maps/search/?api=1&query=Hoa+Hai+Ngu+Hanh+Son+Da+Nang"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-side-outline"
+                  >
+                    <ExternalLink size={14} />
+                    <span>{isVi ? "Mở bản đồ" : "Google Maps"}</span>
+                  </a>
+                  <button
+                    type="button"
+                    className="btn-side-outline"
+                    onClick={() =>
+                      this.props.history.push("/medical-facility?tab=process")
+                    }
+                  >
+                    <Building2 size={14} />
+                    <span>{isVi ? "Quy trình tại viện" : "Visit Guide"}</span>
+                  </button>
+                </div>
+              </div>
+            </aside>
           </div>
         </main>
 
-        {/* Topic Detailed Guide Modal (Kiểu 1) */}
+        {/* Topic Detailed Guide Modal */}
         <Modal
           show={Boolean(activeTopicObj)}
           onHide={() => this.setState({ activeTopicKey: null })}
@@ -761,7 +947,7 @@ class SupportPage extends Component {
               <div className="topic-modal-header">
                 <div className="topic-modal-title-wrap">
                   <div className="topic-modal-icon-badge">
-                    {activeTopicObj.icon}
+                    <activeTopicObj.Icon size={22} />
                   </div>
                   <div>
                     <h3>
@@ -778,12 +964,11 @@ class SupportPage extends Component {
                   onClick={() => this.setState({ activeTopicKey: null })}
                   aria-label="Close"
                 >
-                  <i className="fa fa-times"></i>
+                  <X size={18} />
                 </button>
               </div>
 
               <div className="topic-modal-body">
-                {/* Step-by-step guide */}
                 <div className="guide-section-label">
                   {isVi ? "Hướng dẫn chi tiết" : "Step-by-step guide"}
                 </div>
@@ -801,21 +986,17 @@ class SupportPage extends Component {
                   )}
                 </div>
 
-                {/* Highlight Tip */}
                 <div className="guide-tip-box">
-                  <i className="fa fa-info-circle" aria-hidden="true"></i>
+                  <Info size={17} />
                   <span>
                     {isVi ? activeTopicObj.tipVi : activeTopicObj.tipEn}
                   </span>
                 </div>
 
-                {/* Related FAQs inside Modal */}
                 {activeTopicFaqs.length > 0 && (
                   <div className="modal-related-faqs">
                     <div className="guide-section-label">
-                      {isVi
-                        ? "Câu hỏi liên quan"
-                        : "Related questions"}
+                      {isVi ? "Câu hỏi liên quan" : "Related questions"}
                     </div>
                     <div className="modal-faq-list">
                       {activeTopicFaqs.map((faq) => {
@@ -836,7 +1017,7 @@ class SupportPage extends Component {
                               }
                             >
                               <span>{isVi ? faq.qVi : faq.qEn}</span>
-                              <i className="fa fa-chevron-right"></i>
+                              <ChevronDown size={16} />
                             </button>
                             {isOpen && (
                               <div className="modal-faq-answer">
@@ -850,7 +1031,6 @@ class SupportPage extends Component {
                   </div>
                 )}
 
-                {/* Quick Action Buttons */}
                 <div className="topic-modal-actions">
                   <button
                     type="button"
@@ -862,13 +1042,12 @@ class SupportPage extends Component {
                       )
                     }
                   >
-                    <i
-                      className={`fa ${activeTopicObj.primaryAction.icon}`}
-                      aria-hidden="true"
-                    ></i>
-                    {isVi
-                      ? activeTopicObj.primaryAction.labelVi
-                      : activeTopicObj.primaryAction.labelEn}
+                    <activeTopicObj.primaryAction.Icon size={16} />
+                    <span>
+                      {isVi
+                        ? activeTopicObj.primaryAction.labelVi
+                        : activeTopicObj.primaryAction.labelEn}
+                    </span>
                   </button>
 
                   <button
@@ -881,13 +1060,12 @@ class SupportPage extends Component {
                       )
                     }
                   >
-                    <i
-                      className={`fa ${activeTopicObj.secondaryAction.icon}`}
-                      aria-hidden="true"
-                    ></i>
-                    {isVi
-                      ? activeTopicObj.secondaryAction.labelVi
-                      : activeTopicObj.secondaryAction.labelEn}
+                    <activeTopicObj.secondaryAction.Icon size={16} />
+                    <span>
+                      {isVi
+                        ? activeTopicObj.secondaryAction.labelVi
+                        : activeTopicObj.secondaryAction.labelEn}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -895,7 +1073,7 @@ class SupportPage extends Component {
           )}
         </Modal>
 
-        {/* Contact Support Modal */}
+        {/* Contact Support Modal (100% VI/EN) */}
         <Modal
           show={showContactModal}
           onHide={() => this.setState({ showContactModal: false })}
@@ -904,7 +1082,9 @@ class SupportPage extends Component {
         >
           <div className="contact-modal-header">
             <div>
-              <h3>{isVi ? "Liên hệ hỗ trợ Life Care" : "Contact Life Care"}</h3>
+              <h3>
+                {isVi ? "Liên hệ hỗ trợ Life Care" : "Contact Life Care Support"}
+              </h3>
               <p>
                 {isVi
                   ? "Hotline 24/7: 1900-2805 • Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng"
@@ -915,8 +1095,9 @@ class SupportPage extends Component {
               type="button"
               className="btn-close-x"
               onClick={() => this.setState({ showContactModal: false })}
+              aria-label="Close"
             >
-              <i className="fa fa-times"></i>
+              <X size={18} />
             </button>
           </div>
 
@@ -924,27 +1105,44 @@ class SupportPage extends Component {
             {submittedTicket ? (
               <div className="ticket-success">
                 <div className="ok-circle">
-                  <i className="fa fa-check"></i>
+                  <Check size={28} />
                 </div>
-                <h4>Đã tiếp nhận yêu cầu hỗ trợ!</h4>
+                <h4>
+                  {isVi
+                    ? "Đã tiếp nhận yêu cầu hỗ trợ!"
+                    : "Support Request Received!"}
+                </h4>
                 <p>
-                  Mã yêu cầu của bạn là <strong>{submittedTicket.code}</strong>.
-                  Nhân viên CSKH Life Care sẽ liên hệ số{" "}
-                  <strong>{submittedTicket.phone}</strong> trong ít phút.
+                  {isVi ? (
+                    <>
+                      Mã yêu cầu của bạn là{" "}
+                      <strong>{submittedTicket.code}</strong>. Nhân viên CSKH
+                      Life Care sẽ liên hệ số{" "}
+                      <strong>{submittedTicket.phone}</strong> trong ít phút.
+                    </>
+                  ) : (
+                    <>
+                      Your reference ticket is{" "}
+                      <strong>{submittedTicket.code}</strong>. Our Life Care
+                      support team will call{" "}
+                      <strong>{submittedTicket.phone}</strong> shortly.
+                    </>
+                  )}
                 </p>
                 <button
                   type="button"
                   className="btn-close-ok"
                   onClick={() => this.setState({ showContactModal: false })}
                 >
-                  Đóng
+                  {isVi ? "Đóng" : "Close"}
                 </button>
               </div>
             ) : (
               <>
                 <div className="quick-channels">
                   <a href="tel:19002805" className="channel-chip">
-                    <i className="fa fa-phone"></i> Gọi 1900-2805
+                    <Phone size={14} />
+                    <span>{isVi ? "Gọi 1900-2805" : "Call 1900-2805"}</span>
                   </a>
                   <button
                     type="button"
@@ -954,10 +1152,12 @@ class SupportPage extends Component {
                       this.props.history.push("/chat-patient");
                     }}
                   >
-                    <i className="fa fa-comments"></i> Chat trực tuyến
+                    <MessageCircle size={14} />
+                    <span>{isVi ? "Chat trực tuyến" : "Live Chat"}</span>
                   </button>
                   <a href="mailto:support@lifecare.vn" className="channel-chip">
-                    <i className="fa fa-envelope"></i> support@lifecare.vn
+                    <Mail size={14} />
+                    <span>support@lifecare.vn</span>
                   </a>
                 </div>
 
@@ -967,10 +1167,12 @@ class SupportPage extends Component {
                 >
                   <div className="form-row-2">
                     <div className="f-group">
-                      <label>Họ và tên *</label>
+                      <label>{isVi ? "Họ và tên *" : "Full Name *"}</label>
                       <input
                         type="text"
-                        placeholder="Nhập họ tên của bạn"
+                        placeholder={
+                          isVi ? "Nhập họ tên của bạn" : "Enter your full name"
+                        }
                         value={contactName}
                         onChange={(e) =>
                           this.setState({ contactName: e.target.value })
@@ -979,10 +1181,14 @@ class SupportPage extends Component {
                       />
                     </div>
                     <div className="f-group">
-                      <label>Số điện thoại *</label>
+                      <label>
+                        {isVi ? "Số điện thoại *" : "Phone Number *"}
+                      </label>
                       <input
                         type="tel"
-                        placeholder="Nhập SĐT liên hệ"
+                        placeholder={
+                          isVi ? "Nhập SĐT liên hệ" : "Enter contact phone"
+                        }
                         value={contactPhone}
                         onChange={(e) =>
                           this.setState({ contactPhone: e.target.value })
@@ -993,30 +1199,34 @@ class SupportPage extends Component {
                   </div>
 
                   <div className="f-group">
-                    <label>Chủ đề cần hỗ trợ</label>
+                    <label>
+                      {isVi ? "Chủ đề cần hỗ trợ" : "Support Topic"}
+                    </label>
                     <select
-                      value={contactTopic}
+                      value={contactTopicKey}
                       onChange={(e) =>
-                        this.setState({ contactTopic: e.target.value })
+                        this.setState({ contactTopicKey: e.target.value })
                       }
                     >
-                      <option value="Quản lý lịch hẹn">Quản lý lịch hẹn</option>
-                      <option value="Thanh toán & Hoàn tiền">
-                        Thanh toán &amp; Hoàn tiền
-                      </option>
-                      <option value="Tài khoản">Tài khoản</option>
-                      <option value="Hướng dẫn tại viện">
-                        Hướng dẫn tại viện
-                      </option>
-                      <option value="Khác">Vấn đề khác</option>
+                      {TOPIC_OPTIONS.map((opt) => (
+                        <option key={opt.key} value={opt.key}>
+                          {isVi ? opt.vi : opt.en}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
                   <div className="f-group">
-                    <label>Nội dung chi tiết *</label>
+                    <label>
+                      {isVi ? "Nội dung chi tiết *" : "Details *"}
+                    </label>
                     <textarea
                       rows="3"
-                      placeholder="Mô tả vấn đề bạn đang gặp phải để Life Care hỗ trợ nhanh nhất..."
+                      placeholder={
+                        isVi
+                          ? "Mô tả vấn đề bạn đang gặp phải để Life Care hỗ trợ nhanh nhất..."
+                          : "Describe your issue so our team can assist you promptly..."
+                      }
                       value={contactMessage}
                       onChange={(e) =>
                         this.setState({ contactMessage: e.target.value })
@@ -1030,13 +1240,31 @@ class SupportPage extends Component {
                     className="btn-submit-req"
                     disabled={isSubmitting}
                   >
-                    {isSubmitting ? "Đang gửi..." : "Gửi yêu cầu hỗ trợ"}
+                    <Send size={15} />
+                    <span>
+                      {isSubmitting
+                        ? isVi
+                          ? "Đang gửi..."
+                          : "Submitting..."
+                        : isVi
+                        ? "Gửi yêu cầu hỗ trợ"
+                        : "Submit Request"}
+                    </span>
                   </button>
                 </form>
               </>
             )}
           </div>
         </Modal>
+
+        {showLoginModal && (
+          <LoginModal
+            onClose={() =>
+              this.setState({ showLoginModal: false, pendingRoute: null })
+            }
+            onLoginSuccess={this.handleLoginSuccess}
+          />
+        )}
 
         <HomeFooter />
       </div>
@@ -1046,6 +1274,7 @@ class SupportPage extends Component {
 
 const mapStateToProps = (state) => ({
   language: state.app.language,
+  isLoggedInPatient: state.patient.isLoggedInPatient,
   patientInfo: state.patient.patientInfo,
 });
 

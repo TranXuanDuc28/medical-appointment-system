@@ -1,95 +1,114 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
+import { toast } from "react-toastify";
 import {
   ArrowRight,
-  CalendarCheck,
-  CheckCircle2,
-  CreditCard,
-  QrCode,
+  ChevronRight,
+  Clock,
+  ShieldCheck,
   Stethoscope,
-  Ticket,
   Zap,
 } from "lucide-react";
 import { LANGUAGE } from "../../../utils";
+import LoginModal from "../../Auth/LoginModal";
+import patientBookingHero from "../../../assets/images/process/patient-booking-hero.jpg";
+import step1BookingImg from "../../../assets/images/process/step1-booking.png";
+import step2QrPassImg from "../../../assets/images/process/step2-qr-pass.png";
+import step3KioskImg from "../../../assets/images/process/step3-kiosk.png";
+import step4VietqrImg from "../../../assets/images/process/step4-vietqr.png";
 import "./SmartBookingProcess.scss";
 
 class SmartBookingProcess extends Component {
   state = {
     activeStep: 0,
+    showLoginModal: false,
+    pendingRoute: null,
   };
 
-  handleNavigate = (route) => {
+  handleNavigate = (route, requiresAuth = false) => {
+    const isVi = this.props.language !== LANGUAGE.EN;
+    if (
+      requiresAuth &&
+      !(this.props.isLoggedInPatient && this.props.patientInfo)
+    ) {
+      toast.info(
+        isVi
+          ? "Vui lòng đăng nhập để xem lịch hẹn và mã Check-in FastTrack của bạn."
+          : "Please sign in to view your appointments and FastTrack check-in code."
+      );
+      this.setState({ showLoginModal: true, pendingRoute: route });
+      return;
+    }
     if (this.props.history) {
       this.props.history.push(route);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
+  handleCloseLogin = () => {
+    this.setState({ showLoginModal: false, pendingRoute: null });
+  };
+
+  handleLoginSuccess = () => {
+    const target = this.state.pendingRoute;
+    this.setState({ showLoginModal: false, pendingRoute: null }, () => {
+      if (target && this.props.history) {
+        this.props.history.push(target);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+  };
+
   render() {
     const isVi = this.props.language !== LANGUAGE.EN;
-    const { activeStep } = this.state;
+    const { activeStep, showLoginModal } = this.state;
 
     const steps = [
       {
         num: "01",
-        tone: "teal",
-        Icon: CalendarCheck,
+        image: step1BookingImg,
         title: isVi ? "Đặt lịch trực tuyến 30 giây" : "30-Second Online Booking",
         desc: isVi
           ? "Chọn chuyên khoa, bác sĩ mong muốn hoặc nhờ Trợ lý AI Life Care gợi ý khoa phù hợp và đặt ngay khung giờ trống thực tế."
-          : "Pick a specialty or doctor—or ask Life Care AI Assistant—and book a real-time available slot effortlessly.",
-        highlight: isVi
-          ? "Lịch trống thời gian thực • 0đ phí đặt"
-          : "Real-time slots • Zero booking fee",
-        ctaLabel: isVi ? "Chọn bác sĩ ngay" : "Choose a doctor",
+          : "Pick a specialty or doctor—or ask Life Care AI Assistant—and reserve a live available time slot effortlessly.",
+        ctaLabel: isVi ? "Lịch trống thời gian thực" : "Live available slots",
         route: "/doctors",
       },
       {
         num: "02",
-        tone: "blue",
-        Icon: Ticket,
+        image: step2QrPassImg,
         title: isVi ? "Nhận mã ưu tiên FastTrack" : "Instant FastTrack Pass",
         desc: isVi
           ? "Hệ thống tự động gửi phiếu hẹn kèm mã Check-in ưu tiên qua Email & mục Lịch hẹn, đồng thời nhắc giờ khám tự động."
-          : "Receive an instant confirmation and FastTrack priority check-in code via Email and App with automatic reminders.",
-        highlight: isVi
-          ? "Xác nhận tức thì • Nhắc lịch tự động"
-          : "Instant confirm • Auto reminders",
-        ctaLabel: isVi ? "Xem lịch hẹn" : "View appointments",
+          : "Receive an instant confirmation and FastTrack QR pass via Email and App with automatic visit reminders.",
+        ctaLabel: isVi ? "Xác nhận tức thì" : "View my bookings",
         route: "/lich-hen",
+        requiresAuth: true,
       },
       {
         num: "03",
-        tone: "indigo",
-        Icon: QrCode,
+        image: step3KioskImg,
         title: isVi
           ? "Check-in QR & Hàng đợi thông minh"
           : "QR Check-in & Live Queue",
         desc: isVi
           ? "Đến quầy tiếp đón quét mã trong 5 giây, không bốc số giấy. Theo dõi số thứ tự và phòng khám trực tiếp theo thời gian thực."
-          : "Scan your check-in code at reception in 5 seconds—no paper tickets. Track your live queue number and room.",
-        highlight: isVi
-          ? "Vào thẳng phòng khám • Không xếp hàng"
-          : "Direct room access • Skip the line",
-        ctaLabel: isVi ? "Xem quy trình tại viện" : "View hospital process",
+          : "Scan your QR code at reception in 5 seconds—no paper tickets. Track your live queue number and room.",
+        ctaLabel: isVi ? "Theo dõi dễ dàng" : "Hospital care workflow",
         route: "/medical-facility?tab=process",
       },
       {
         num: "04",
-        tone: "emerald",
-        Icon: CreditCard,
+        image: step4VietqrImg,
         title: isVi
           ? "Thanh toán VietQR & Hồ sơ số"
           : "VietQR Pay & Digital Records",
         desc: isVi
           ? "Bác sĩ kết luận bệnh và kê đơn điện tử rõ ràng. Thanh toán viện phí / BHYT nhanh bằng mã VietQR, lưu trọn lịch sử khám online."
-          : "Receive digital prescriptions, pay seamlessly via VietQR or health insurance, and keep all medical history online.",
-        highlight: isVi
-          ? "Quét mã VietQR • Hỗ trợ BHYT 100%"
-          : "VietQR supported • Insurance ready",
-        ctaLabel: isVi ? "Xem gói khám" : "Check-up packages",
-        route: "/medical-facility?tab=packages",
+          : "Receive digital prescriptions, pay smoothly via VietQR or insurance, and store your complete history online.",
+        ctaLabel: isVi ? "Quét mã VietQR & BHYT" : "VietQR & Insurance",
+        route: "/medical-facility?tab=insurance",
       },
     ];
 
@@ -97,36 +116,50 @@ class SmartBookingProcess extends Component {
 
     return (
       <section className="smart-process-section">
-        <div className="smart-process-inner">
-          {/* Header */}
-          <div className="process-header">
-            <span className="process-eyebrow">
-              <Zap size={13} />
-              <span>
-                {isVi
-                  ? "QUY TRÌNH KHÁM THÔNG MINH • FASTTRACK"
-                  : "SMART CARE WORKFLOW • FASTTRACK"}
-              </span>
-            </span>
-            <h2>
-              {isVi ? (
-                <>
-                  Khám chữa bệnh nhẹ nhàng chỉ với{" "}
-                  <span>4 bước đơn giản</span>
-                </>
-              ) : (
-                <>
-                  Effortless hospital visits in <span>4 simple steps</span>
-                </>
-              )}
-            </h2>
-            <p>
-              {isVi
-                ? "Ứng dụng đặt lịch thời gian thực, hàng đợi thông minh và thanh toán VietQR giúp bạn tiết kiệm đến 70% thời gian chờ đợi tại Bệnh viện Life Care."
-                : "Real-time booking, smart queue tracking, and instant VietQR payment save up to 70% waiting time at Life Care Hospital."}
-            </p>
+        {/* Top Editorial Campaign Band with Real Patient Lifestyle Photo */}
+        <div className="process-hero-band">
+          <div className="process-hero-brand-accent" aria-hidden="true" />
+          <div className="process-hero-photo-stage" aria-hidden="true">
+            <img
+              src={patientBookingHero}
+              alt=""
+              className="process-hero-photo-img"
+            />
           </div>
+          <div className="process-hero-overlay" aria-hidden="true" />
+          <div className="smart-process-inner process-hero-inner">
+            <div className="process-header">
+              <div className="process-script-wrap">
+                <span className="process-script-tagline">
+                  {isVi ? "Đơn giản hơn, nhanh hơn" : "Simpler, faster care"}
+                </span>
+              </div>
+              <h2>
+                {isVi ? (
+                  <>
+                    Khám chữa bệnh nhẹ nhàng
+                    <br />
+                    chỉ với <span>4 bước</span> đơn giản
+                  </>
+                ) : (
+                  <>
+                    Effortless hospital visits
+                    <br />
+                    in just <span>4 simple steps</span>
+                  </>
+                )}
+              </h2>
+              <p>
+                {isVi
+                  ? "Ứng dụng đặt lịch thời gian thực, hàng đợi thông minh và thanh toán VietQR giúp bạn tiết kiệm đến 70% thời gian chờ đợi tại Bệnh viện Life Care."
+                  : "Real-time booking, smart queue tracking, and instant VietQR payment save up to 70% waiting time at Life Care Hospital."}
+              </p>
+            </div>
+          </div>
+        </div>
 
+        {/* Stepper + 4 Illustrated Cards + Bottom CTA Strip */}
+        <div className="smart-process-inner process-body-inner">
           {/* Connected Stepper 01 — 02 — 03 — 04 (Desktop) */}
           <div className="process-stepper" aria-hidden="true">
             <div className="stepper-line-bg">
@@ -156,70 +189,76 @@ class SmartBookingProcess extends Component {
             </div>
           </div>
 
-          {/* 4 Step Cards */}
+          {/* 4 Illustrated Step Cards */}
           <div className="process-steps-grid">
             {steps.map((step, idx) => {
               const isActive = idx === activeStep;
-              const StepIcon = step.Icon;
               return (
-                <div
+                <article
                   key={step.num}
                   className={`process-step-card ${isActive ? "is-active" : ""}`}
                   onMouseEnter={() => this.setState({ activeStep: idx })}
                   onClick={() => this.setState({ activeStep: idx })}
                 >
                   <div className="step-card-top">
-                    <div className={`step-icon-badge icon-${step.tone}`}>
-                      <StepIcon
-                        size={24}
-                        color="#ffffff"
-                        fill="rgba(255, 255, 255, 0.22)"
-                        strokeWidth={1.9}
-                      />
+                    <div className="step-card-head-text">
+                      <span className="step-num-pill">{step.num}</span>
+                      <h3 className="step-title">{step.title}</h3>
                     </div>
-                    <span className="step-watermark">{step.num}</span>
+                    <div className="step-3d-visual">
+                      <img src={step.image} alt={step.title} />
+                    </div>
                   </div>
 
-                  <h3 className="step-title">{step.title}</h3>
                   <p className="step-desc">{step.desc}</p>
-
-                  <div className="step-highlight-chip">
-                    <CheckCircle2 size={14} />
-                    <span>{step.highlight}</span>
-                  </div>
 
                   <button
                     type="button"
-                    className="step-action-link"
+                    className="step-action-pill"
                     onClick={(e) => {
                       e.stopPropagation();
-                      this.handleNavigate(step.route);
+                      this.handleNavigate(step.route, step.requiresAuth);
                     }}
                   >
-                    <span>{step.ctaLabel}</span>
                     <ArrowRight size={14} />
+                    <span>{step.ctaLabel}</span>
                   </button>
-                </div>
+                </article>
               );
             })}
           </div>
 
-          {/* Brand Medical Teal CTA Strip with Crisp White Primary Button */}
+          {/* Bottom Deep Medical Teal CTA Strip */}
           <div className="process-bottom-cta">
             <div className="cta-highlights">
               <div className="hl-item">
-                <strong>-70%</strong>
-                <span>{isVi ? "Thời gian chờ đợi" : "Waiting time"}</span>
+                <span className="hl-icon">
+                  <Zap size={28} strokeWidth={1.75} />
+                </span>
+                <div className="hl-text">
+                  <strong>-70%</strong>
+                  <span>{isVi ? "Thời gian chờ đợi" : "Waiting time"}</span>
+                </div>
               </div>
               <div className="hl-sep" aria-hidden="true"></div>
               <div className="hl-item">
-                <strong>{isVi ? "~5 giây" : "~5 sec"}</strong>
-                <span>{isVi ? "Check-in tại quầy" : "Counter check-in"}</span>
+                <span className="hl-icon">
+                  <Clock size={28} strokeWidth={1.75} />
+                </span>
+                <div className="hl-text">
+                  <strong>{isVi ? "~5 giây" : "~5 sec"}</strong>
+                  <span>{isVi ? "Check-in tại quầy" : "Counter check-in"}</span>
+                </div>
               </div>
               <div className="hl-sep" aria-hidden="true"></div>
               <div className="hl-item">
-                <strong>24/7</strong>
-                <span>{isVi ? "Đặt lịch & Hỗ trợ" : "Booking & Support"}</span>
+                <span className="hl-icon">
+                  <ShieldCheck size={28} strokeWidth={1.75} />
+                </span>
+                <div className="hl-text">
+                  <strong>24/7</strong>
+                  <span>{isVi ? "Đặt lịch & Hỗ trợ" : "Booking & Support"}</span>
+                </div>
               </div>
             </div>
 
@@ -229,18 +268,15 @@ class SmartBookingProcess extends Component {
                 className="btn-start-booking"
                 onClick={() => this.handleNavigate("/doctors")}
               >
-                <CalendarCheck size={16} />
                 <span>
                   {isVi ? "Bắt đầu đặt lịch ngay" : "Start Booking Now"}
                 </span>
-                <ArrowRight size={15} />
+                <ChevronRight size={17} />
               </button>
               <button
                 type="button"
                 className="btn-explore-specialty"
-                onClick={() =>
-                  this.handleNavigate("/medical-facility?tab=departments")
-                }
+                onClick={() => this.handleNavigate("/specialty")}
               >
                 <Stethoscope size={15} />
                 <span>{isVi ? "Xem chuyên khoa" : "Browse Specialties"}</span>
@@ -248,6 +284,13 @@ class SmartBookingProcess extends Component {
             </div>
           </div>
         </div>
+
+        {showLoginModal && (
+          <LoginModal
+            onClose={this.handleCloseLogin}
+            onLoginSuccess={this.handleLoginSuccess}
+          />
+        )}
       </section>
     );
   }
@@ -255,6 +298,8 @@ class SmartBookingProcess extends Component {
 
 const mapStateToProps = (state) => ({
   language: state.app.language,
+  isLoggedInPatient: state.patient.isLoggedInPatient,
+  patientInfo: state.patient.patientInfo,
 });
 
 export default withRouter(connect(mapStateToProps)(SmartBookingProcess));

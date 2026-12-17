@@ -170,6 +170,11 @@ export default function ChatWorkspace({
               <ChatMessageList
                 messages={chat.messages}
                 currentUserId={currentUser?.id}
+                selectedPeer={selectedPeer}
+                peerMeta={peerSubMeta()}
+                isPeerOnline={isPeerOnline}
+                isGuest={isGuest}
+                onLoginClick={onLoginClick}
                 isLoadingMsgs={chat.isLoadingMsgs}
                 isLoadingMore={chat.isLoadingMore}
                 hasMore={chat.hasMore}

@@ -2,15 +2,17 @@
 
 .smart-process-section {
   width: 100%;
-  padding: 64px 0;
-  background: #f1f5f9;
-  border-top: 1px solid #e2e8f0;
-  border-bottom: 1px solid #e2e8f0;
+  background: #f2faf8;
+  border-top: 1px solid #e2eeeb;
+  border-bottom: 1px solid #e2eeeb;
+  padding-bottom: 68px;
+  position: relative;
+  overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
 
   @include respond-to(md) {
-    padding: 46px 0;
+    padding-bottom: 48px;
   }
 
   .smart-process-inner {
@@ -18,73 +20,212 @@
     margin: 0 auto;
     padding: 0 24px;
 
-    @include respond-to(md) {
+    @media (max-width: 600px) {
       padding: 0 16px;
     }
   }
 
-  /* HEADER */
-  .process-header {
-    text-align: center;
-    max-width: 880px;
-    margin: 0 auto 32px;
+  /* 1. EDITORIAL TOP HERO BAND WITH FULL-FRAME PATIENT + PHONE PHOTO */
+  .process-hero-band {
+    position: relative;
+    min-height: 332px;
+    padding: 52px 0 60px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
 
-    .process-eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      color: #0f766e;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      padding: 6px 15px;
-      border-radius: 999px;
-      margin-bottom: 14px;
+    @media (max-width: 1100px) {
+      min-height: 270px;
+      padding: 42px 0 46px;
+    }
 
-      svg {
-        color: #0d9488;
+    @media (max-width: 900px) {
+      min-height: auto;
+      padding: 36px 0 34px;
+    }
+
+    /* Mảng cong nhẹ tạo chiều sâu tinh tế ở góc trên-phải (không tách rời khỏi bố cục) */
+    .process-hero-brand-accent {
+      position: absolute;
+      top: -80px;
+      right: -60px;
+      width: 320px;
+      height: 320px;
+      background: radial-gradient(
+        circle at 70% 30%,
+        rgba(45, 212, 191, 0.16) 0%,
+        rgba(45, 212, 191, 0) 70%
+      );
+      border-radius: 50%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Khung ảnh điều dưỡng hướng dẫn khách hàng thao tác điện thoại - hòa mềm cả 3 cạnh trái/phải/đáy */
+    .process-hero-photo-stage {
+      position: absolute;
+      top: 0;
+      right: max(24px, calc((100% - 1480px) / 2 + 24px));
+      bottom: 6px;
+      width: min(740px, 52vw);
+      z-index: 1;
+      pointer-events: none;
+      border-bottom-left-radius: 150px 48px;
+      border-bottom-right-radius: 120px 54px;
+      overflow: hidden;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+            90deg,
+            #f2faf8 0%,
+            rgba(242, 250, 248, 0.9) 14%,
+            rgba(242, 250, 248, 0.25) 28%,
+            rgba(242, 250, 248, 0) 40%
+          ),
+          linear-gradient(
+            270deg,
+            #f2faf8 0%,
+            rgba(242, 250, 248, 0.55) 5%,
+            rgba(242, 250, 248, 0) 13%
+          ),
+          linear-gradient(
+            180deg,
+            rgba(242, 250, 248, 0) 82%,
+            #f2faf8 100%
+          );
+      }
+
+      @media (max-width: 960px) {
+        width: 100%;
+        right: 0;
+        bottom: 0;
+        border-radius: 0;
+        opacity: 0.18;
+      }
+
+      .process-hero-photo-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 86% 24%;
+        display: block;
       }
     }
 
-    h2 {
-      font-size: 31px;
-      font-weight: 800;
-      color: #0f172a;
-      margin: 0 0 10px;
-      line-height: 1.28;
-      letter-spacing: -0.02em;
+    /* Làm mềm nhẹ chân dải hero */
+    .process-hero-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(242, 250, 248, 0) 84%,
+        #f2faf8 100%
+      );
 
-      span {
-        color: #0f766e;
-      }
-
-      @include respond-to(md) {
-        font-size: 25px;
-      }
-      @include respond-to(xs) {
-        font-size: 21px;
+      @media (max-width: 960px) {
+        background: rgba(242, 250, 248, 0.78);
       }
     }
 
-    p {
-      font-size: 15px;
-      line-height: 1.65;
-      color: #475569;
-      margin: 0 auto;
-      max-width: 720px;
+    .process-hero-inner {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+    }
 
-      @include respond-to(xs) {
-        font-size: 14px;
+    .process-header {
+      text-align: left;
+      max-width: 680px;
+
+      .process-script-wrap {
+        margin-bottom: 12px;
+
+        .process-script-tagline {
+          display: inline-block;
+          font-family: "Dancing Script", "Segoe Script", "Brush Script MT",
+            cursive;
+          font-size: 29px;
+          font-weight: 700;
+          color: #0d9488;
+          line-height: 1.15;
+          position: relative;
+          padding-bottom: 6px;
+
+          &::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: -12px;
+            bottom: 0;
+            height: 3px;
+            border-radius: 999px;
+            background: rgba(20, 184, 166, 0.5);
+            transform: rotate(-1.2deg);
+          }
+
+          @media (max-width: 600px) {
+            font-size: 23px;
+          }
+        }
+      }
+
+      h2 {
+        font-size: 46px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 16px;
+        line-height: 1.15;
+        letter-spacing: -0.028em;
+
+        span {
+          color: #0d9488;
+        }
+
+        @include respond-to(lg) {
+          font-size: 38px;
+        }
+        @include respond-to(md) {
+          font-size: 32px;
+        }
+        @include respond-to(xs) {
+          font-size: 26px;
+        }
+      }
+
+      p {
+        font-size: 16px;
+        line-height: 1.62;
+        color: #334155;
+        margin: 0;
+        max-width: 590px;
+
+        @include respond-to(xs) {
+          font-size: 14.5px;
+        }
       }
     }
   }
 
-  /* CONNECTED STEPPER 01 — 02 — 03 — 04 */
+  .process-body-inner {
+    position: relative;
+    z-index: 4;
+    margin-top: -16px;
+
+    @media (max-width: 900px) {
+      margin-top: 0;
+    }
+  }
+
+  /* 2. CONNECTED STEPPER 01 — 02 — 03 — 04 */
   .process-stepper {
     position: relative;
-    margin-bottom: 24px;
+    margin-bottom: 42px;
 
     @include respond-to(lg) {
       display: none;
@@ -96,64 +237,63 @@
       left: 12.5%;
       right: 12.5%;
       height: 2px;
-      background: #cbd5e1;
+      background: #c8e3dc;
       transform: translateY(-50%);
-      z-index: 1;
-      border-radius: 2px;
+      border-radius: 999px;
       overflow: hidden;
 
       .stepper-line-fill {
         height: 100%;
-        background: #0f766e;
-        transition: width 0.3s ease;
+        background: #0d9488;
+        border-radius: 999px;
+        transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
       }
     }
 
     .stepper-nodes {
-      position: relative;
-      z-index: 2;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      justify-items: center;
+      position: relative;
+      z-index: 2;
 
       .stepper-node {
-        width: 36px;
-        height: 36px;
+        margin: 0 auto;
+        width: 42px;
+        height: 42px;
         border-radius: 50%;
+        border: 1.5px solid #8dd1c5;
         background: #ffffff;
-        border: 2px solid #cbd5e1;
-        color: #64748b;
-        font-size: 13px;
+        color: #0f766e;
+        font-size: 14px;
         font-weight: 800;
-        display: inline-flex;
+        cursor: pointer;
+        display: flex;
         align-items: center;
         justify-content: center;
-        cursor: pointer;
+        box-shadow: 0 3px 10px rgba(15, 118, 110, 0.08);
         transition: all 0.22s ease;
 
         &:hover {
           border-color: #0d9488;
-          color: #0f766e;
         }
 
         &.is-done {
-          background: #ccfbf1;
           border-color: #0d9488;
+          background: #e6f6f3;
           color: #0f766e;
         }
 
         &.is-active {
-          background: #0f766e;
-          border-color: #0f766e;
+          border-color: #0d9488;
+          background: #0d9488;
           color: #ffffff;
-          box-shadow: 0 0 0 5px rgba(15, 118, 110, 0.14);
-          transform: scale(1.06);
+          box-shadow: 0 0 0 5px rgba(13, 148, 136, 0.16);
         }
       }
     }
   }
 
-  /* 4-STEP GRID */
+  /* 3. 4 ILLUSTRATED STEP CARDS (3D BREAK-OUT ABOVE TOP EDGE + FLOATING ICON HOVER) */
   .process-steps-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -162,43 +302,265 @@
 
     @include respond-to(lg) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      gap: 44px 16px;
+      padding-top: 28px;
     }
 
     @include respond-to(xs) {
       grid-template-columns: 1fr;
-      gap: 14px;
+      gap: 42px;
     }
 
     .process-step-card {
       background: #ffffff;
-      border-radius: 16px;
-      border: 1px solid #e2e8f0;
-      padding: 22px 22px 20px;
+      border: 1px solid #dcece8;
+      border-radius: 22px;
+      padding: 20px 22px 22px 24px;
       display: flex;
       flex-direction: column;
-      cursor: pointer;
       position: relative;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
-        0 6px 18px rgba(15, 23, 42, 0.04);
-      transition: transform 0.22s ease, border-color 0.22s ease,
-        box-shadow 0.22s ease;
+      overflow: visible;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(15, 23, 42, 0.045);
+      transition: border-color 0.24s ease, box-shadow 0.24s ease;
 
-      &.is-active,
-      &:hover {
-        transform: translateY(-4px);
-        border-color: #5eead4;
-        box-shadow: 0 16px 32px -10px rgba(15, 23, 42, 0.11);
+      &:hover,
+      &.is-active {
+        border-color: #6ee7b7;
+        box-shadow: 0 12px 28px -10px rgba(15, 118, 110, 0.13);
 
-        .step-icon-badge {
-          transform: scale(1.06) rotate(-3deg);
+        .step-num-pill {
+          background: #0d9488;
+          color: #ffffff;
+          border-color: #0d9488;
         }
 
-        .step-watermark {
-          color: #99f6e4;
+        .step-3d-visual img {
+          transform: translateY(-10px) scale(1.08) rotate(-2deg);
+          filter: drop-shadow(0 20px 20px rgba(15, 118, 110, 0.22));
+        }
+      }
+
+      .step-card-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+
+        .step-card-head-text {
+          flex: 1;
+          min-width: 0;
+          padding-top: 2px;
+
+          .step-num-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 38px;
+            height: 28px;
+            padding: 0 10px;
+            margin-bottom: 12px;
+            border-radius: 999px;
+            background: #e9f6f3;
+            border: 1px solid #cceae4;
+            color: #0f766e;
+            font-size: 13.5px;
+            font-weight: 800;
+            transition: all 0.2s ease;
+          }
+
+          .step-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0;
+            line-height: 1.3;
+            letter-spacing: -0.015em;
+          }
         }
 
-        .step-action-link {
+        .step-3d-visual {
+          width: 122px;
+          height: 122px;
+          margin: -54px -6px -10px 0;
+          position: relative;
+          z-index: 3;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+
+          @media (max-width: 1320px) {
+            width: 106px;
+            height: 106px;
+            margin: -46px -4px -8px 0;
+          }
+
+          img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            filter: drop-shadow(0 12px 14px rgba(15, 23, 42, 0.14));
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+        }
+      }
+
+      .step-desc {
+        font-size: 14px;
+        line-height: 1.62;
+        color: #475569;
+        margin: 0 0 18px;
+        flex: 1;
+      }
+
+      .step-action-pill {
+        width: fit-content;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #eaf7f4;
+        border: 1px solid #d3ebe5;
+        color: #0f766e;
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        svg {
+          flex-shrink: 0;
+          transition: transform 0.18s ease;
+        }
+
+        &:hover {
+          background: #0f766e;
+          color: #ffffff;
+          border-color: #0f766e;
+
+          svg {
+            transform: translateX(3px);
+          }
+        }
+      }
+    }
+  }
+
+  /* 4. BOTTOM SOLID MEDICAL TEAL CTA BAR */
+  .process-bottom-cta {
+    background: #0f766e;
+    border-radius: 20px;
+    padding: 24px 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    box-shadow: 0 14px 30px -10px rgba(15, 118, 110, 0.34);
+
+    @include respond-to(md) {
+      padding: 20px 22px;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .cta-highlights {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      flex-wrap: wrap;
+
+      @include respond-to(md) {
+        justify-content: space-around;
+        gap: 18px;
+      }
+
+      .hl-item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+
+        .hl-icon {
+          color: rgba(255, 255, 255, 0.92);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .hl-text {
+          display: flex;
+          flex-direction: column;
+
+          strong {
+            font-size: 24px;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.12;
+            letter-spacing: -0.02em;
+          }
+
+          span {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.86);
+            margin-top: 3px;
+            font-weight: 500;
+          }
+        }
+      }
+
+      .hl-sep {
+        width: 1px;
+        height: 40px;
+        background: rgba(255, 255, 255, 0.22);
+
+        @include respond-to(sm) {
+          display: none;
+        }
+      }
+    }
+
+    .cta-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+
+      @include respond-to(md) {
+        width: 100%;
+
+        button {
+          flex: 1;
+          justify-content: center;
+        }
+      }
+
+      .btn-start-booking {
+        background: #ffffff;
+        color: #0f172a;
+        border: none;
+        border-radius: 999px;
+        padding: 13px 28px;
+        font-size: 14.5px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 5px 16px rgba(15, 23, 42, 0.16);
+        transition: all 0.18s ease;
+
+        svg {
+          color: #0f766e;
+          transition: transform 0.18s ease;
+        }
+
+        &:hover {
+          background: #f0fdfa;
           color: #0f766e;
 
           svg {
@@ -207,241 +569,23 @@
         }
       }
 
-      .step-card-top {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        margin-bottom: 14px;
-
-        .step-icon-badge {
-          width: 52px;
-          height: 52px;
-          border-radius: 15px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          position: relative;
-          transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-
-          &::after {
-            content: "";
-            position: absolute;
-            inset: 1.5px;
-            border-radius: 13.5px;
-            border: 1px solid rgba(255, 255, 255, 0.32);
-            pointer-events: none;
-          }
-
-          &.icon-teal {
-            background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
-            box-shadow: 0 8px 18px -5px rgba(13, 148, 136, 0.45);
-          }
-
-          &.icon-blue {
-            background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
-            box-shadow: 0 8px 18px -5px rgba(2, 132, 199, 0.42);
-          }
-
-          &.icon-indigo {
-            background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
-            box-shadow: 0 8px 18px -5px rgba(79, 70, 229, 0.38);
-          }
-
-          &.icon-emerald {
-            background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
-            box-shadow: 0 8px 18px -5px rgba(245, 158, 11, 0.42);
-          }
-        }
-
-        .step-watermark {
-          font-size: 34px;
-          font-weight: 900;
-          line-height: 1;
-          letter-spacing: -0.04em;
-          color: #e2e8f0;
-          user-select: none;
-          transition: color 0.22s ease;
-        }
-      }
-
-      .step-title {
-        font-size: 16.5px;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 0 0 8px;
-        line-height: 1.38;
-      }
-
-      .step-desc {
-        font-size: 13.5px;
-        line-height: 1.62;
-        color: #64748b;
-        margin: 0 0 16px;
-        flex: 1;
-      }
-
-      .step-highlight-chip {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 9px;
-        padding: 8px 11px;
-        font-size: 12.5px;
-        font-weight: 600;
-        color: #334155;
-        margin-bottom: 14px;
-
-        svg {
-          color: #0d9488;
-          flex-shrink: 0;
-        }
-      }
-
-      .step-action-link {
-        background: none;
-        border: none;
-        padding: 2px 0 0;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 13.5px;
+      .btn-explore-specialty {
+        background: transparent;
+        color: #ffffff;
+        border: 1.5px solid rgba(255, 255, 255, 0.6);
+        border-radius: 999px;
+        padding: 12px 24px;
+        font-size: 14.5px;
         font-weight: 700;
-        color: #0369a1;
         cursor: pointer;
-        align-self: flex-start;
-        transition: color 0.18s ease;
-
-        svg {
-          transition: transform 0.18s ease;
-        }
-      }
-    }
-  }
-
-  /* HOSPITAL BRAND TEAL CTA BAR WITH CRISP WHITE BUTTON */
-  .process-bottom-cta {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(120deg, #0f766e 0%, #0c5f7a 100%);
-    border-radius: 16px;
-    padding: 24px 30px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    flex-wrap: wrap;
-    box-shadow: 0 12px 28px -10px rgba(12, 95, 122, 0.35);
-
-    &::after {
-      content: "";
-      position: absolute;
-      right: -60px;
-      top: -60px;
-      width: 240px;
-      height: 240px;
-      border-radius: 50%;
-      background: radial-gradient(
-        circle,
-        rgba(255, 255, 255, 0.1) 0%,
-        rgba(255, 255, 255, 0) 70%
-      );
-      pointer-events: none;
-    }
-
-    @include respond-to(md) {
-      flex-direction: column;
-      align-items: flex-start;
-      padding: 22px;
-    }
-
-    .cta-highlights {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      gap: 28px;
-      flex-wrap: wrap;
-
-      .hl-item {
-        display: flex;
-        flex-direction: column;
-
-        strong {
-          font-size: 23px;
-          font-weight: 800;
-          color: #ffffff;
-          line-height: 1.18;
-          letter-spacing: -0.015em;
-        }
-
-        span {
-          font-size: 13px;
-          color: rgba(255, 255, 255, 0.82);
-          font-weight: 500;
-          margin-top: 3px;
-        }
-      }
-
-      .hl-sep {
-        width: 1px;
-        height: 34px;
-        background: rgba(255, 255, 255, 0.22);
-
-        @include respond-to(xs) {
-          display: none;
-        }
-      }
-    }
-
-    .cta-actions {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-
-      .btn-start-booking {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: #ffffff;
-        color: #0f766e;
-        border: none;
-        padding: 12px 22px;
-        border-radius: 10px;
-        font-size: 14px;
-        font-weight: 700;
-        cursor: pointer;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
         transition: all 0.18s ease;
 
         &:hover {
-          background: #f0fdfa;
-          transform: translateY(-1px);
-          box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
-        }
-      }
-
-      .btn-explore-specialty {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        background: rgba(255, 255, 255, 0.1);
-        color: #ffffff;
-        border: 1px solid rgba(255, 255, 255, 0.36);
-        padding: 11px 18px;
-        border-radius: 10px;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.18s ease;
-
-        &:hover {
-          background: rgba(255, 255, 255, 0.2);
-          border-color: rgba(255, 255, 255, 0.65);
+          background: rgba(255, 255, 255, 0.14);
+          border-color: #ffffff;
         }
       }
     }

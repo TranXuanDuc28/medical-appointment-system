@@ -6,16 +6,23 @@ import {
   FileText,
   Info,
   Loader2,
+  LogIn,
   MessageCircle,
   Send,
+  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import ChatAvatar from "./ChatAvatar";
-import { formatDateGroup } from "./chatUtils";
+import { formatDateGroup, getDisplayName } from "./chatUtils";
 
 export default function ChatMessageList({
   messages,
   currentUserId,
+  selectedPeer = null,
+  peerMeta = "",
+  isPeerOnline = false,
+  isGuest = false,
+  onLoginClick = null,
   isLoadingMsgs,
   isLoadingMore,
   hasMore,
@@ -79,27 +86,98 @@ export default function ChatMessageList({
         </div>
       ) : messages.length === 0 ? (
         <div className="cw-msgs-empty">
-          <div className="cw-empty-icon">
-            <MessageCircle size={26} />
-          </div>
-          <p className="cw-empty-desc">{t.noMessagesYet}</p>
-          {quickReplies.length > 0 && onQuickSend && (
-            <div className="cw-empty-quick-wrap">
-              <div className="cw-empty-quick-title">{t.emptyQuickTitle}</div>
-              <div className="cw-empty-quick-list">
-                {quickReplies.map((qr, idx) => (
+          {!compact && selectedPeer ? (
+            <div
+              key={selectedPeer.id || selectedPeer.email || "peer"}
+              className="cw-empty-card"
+            >
+              <div className="cw-empty-card-top">
+                <div className="cw-empty-avatar-wrap">
+                  <ChatAvatar
+                    user={selectedPeer}
+                    size="lg"
+                    isOnline={isPeerOnline}
+                  />
+                </div>
+                <div className="cw-empty-card-intro">
+                  <div className="cw-empty-script">{t.emptyWelcomeEyebrow}</div>
+                  <h3>
+                    {t.emptyWelcomeHeading(getDisplayName(selectedPeer))}
+                  </h3>
+                  {peerMeta && (
+                    <span className="cw-empty-role-pill">{peerMeta}</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="cw-empty-card-body">
+                <p className="cw-empty-sub">{t.emptyWelcomeSub}</p>
+
+                {isGuest && onLoginClick && (
                   <button
-                    key={idx}
                     type="button"
-                    className="cw-empty-quick-btn"
-                    onClick={() => onQuickSend(qr)}
+                    className="cw-empty-login-btn"
+                    onClick={onLoginClick}
                   >
-                    <span>{qr}</span>
-                    <Send size={13} />
+                    <LogIn size={15} />
+                    <span>{t.emptyLoginCta}</span>
                   </button>
-                ))}
+                )}
+
+                {quickReplies.length > 0 && onQuickSend && (
+                  <div className="cw-empty-quick-wrap is-card-grid">
+                    <div className="cw-empty-quick-title">
+                      {t.emptyQuickTitle}
+                    </div>
+                    <div className="cw-empty-quick-grid">
+                      {quickReplies.map((qr, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          className="cw-empty-quick-btn"
+                          onClick={() => onQuickSend(qr)}
+                        >
+                          <span>{qr}</span>
+                          <Send size={13} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="cw-empty-trust-note">
+                  <ShieldCheck size={14} />
+                  <span>{t.emptyPrivacyNote}</span>
+                </div>
               </div>
             </div>
+          ) : (
+            <>
+              <div className="cw-empty-icon">
+                <MessageCircle size={26} />
+              </div>
+              <p className="cw-empty-desc">{t.noMessagesYet}</p>
+              {quickReplies.length > 0 && onQuickSend && (
+                <div className="cw-empty-quick-wrap">
+                  <div className="cw-empty-quick-title">
+                    {t.emptyQuickTitle}
+                  </div>
+                  <div className="cw-empty-quick-list">
+                    {quickReplies.map((qr, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        className="cw-empty-quick-btn"
+                        onClick={() => onQuickSend(qr)}
+                      >
+                        <span>{qr}</span>
+                        <Send size={13} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       ) : (

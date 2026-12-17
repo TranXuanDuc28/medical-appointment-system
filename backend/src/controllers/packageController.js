@@ -528,14 +528,6 @@ let getFilterOptions = async (req, res) => {
     }
 };
 
-const FACILITY_TO_DOCTORS = {
-    21: [2, 8],        // Doctor Check -> BS Ngô Thị Mỹ Lành, BS Ngô Văn Bảo
-    22: [22, 27],      // PK BV ĐH Y Dược 1 -> PGS.TS Lê Thị Tuyết Lan, GS.TS Hà Văn Quyết
-    23: [26, 21, 25],  // Thu Cúc TCI -> BSCKII Trần Thị Minh Hằng, PGS.TS Nguyễn Văn Doanh, ThS.BS Đỗ Thị Tú Anh
-    24: [17, 24],      // BV Nam học & Hiếm muộn -> ThS.BS Nguyễn Trung Nhật, BS Nguyễn Tuấn Việt
-    25: [28],          // BV Đa khoa Hồng Phát -> GS.TS Vũ Văn Hòe
-};
-
 const TIME_SLOTS_DEF = [
     { key: "T1", label: "08:00 - 09:00" },
     { key: "T2", label: "09:00 - 10:00" },
@@ -549,21 +541,16 @@ const TIME_SLOTS_DEF = [
 
 let getPackageBookingSlots = async (req, res) => {
     try {
-        let { facilityId, date, doctorId } = req.query;
+        let { date, doctorId, specialtyId } = req.query;
         let lang = req.query.lang || 'vi';
 
-        if (!facilityId) {
-            facilityId = 22; // default PK ĐH Y Dược 1
-        }
         if (!date) {
             date = new Date(Date.now() + 86400000).setHours(0, 0, 0, 0).toString();
         }
 
-        // 1. Get candidate doctors for facility
-        let candidateDoctorIds = FACILITY_TO_DOCTORS[facilityId] || [22, 27];
-
+        // 1. Lấy danh sách bác sĩ thật đang hoạt động trong DB (ưu tiên đúng chuyên khoa nếu có)
         let rawDoctors = await db.User.findAll({
-            where: { id: { [Op.in]: candidateDoctorIds } },
+            where: { roleId: 'R2' },
             attributes: ['id', 'firstName', 'lastName'],
             include: [
                 {
@@ -594,19 +581,35 @@ let getPackageBookingSlots = async (req, res) => {
                     ]
                 }
             ],
+            order: [['id', 'ASC']],
             raw: false
         });
 
         let availableDoctors = rawDoctors.map(d => {
             let pos = d.positionData ? (lang === 'vi' ? d.positionData.valueVi : d.positionData.valueEn) : '';
-            let specialty = d.doctorProfile?.doctorSpecialty?.specialtyData?.[0]?.name || 'Nội tổng quát';
+            let cleanPos = pos && pos !== 'None' && pos !== 'Không' ? pos : '';
+            let specId = d.doctorProfile?.specialtyId || null;
+            let specialty =
+                d.doctorProfile?.doctorSpecialty?.specialtyData?.[0]?.name ||
+                (lang === 'en' ? 'General Internal Medicine' : 'Nội tổng quát');
             return {
                 id: d.id,
-                name: `${pos ? pos + ' ' : ''}${d.lastName} ${d.firstName}`.trim(),
-                position: pos,
+                name: `${cleanPos ? cleanPos + ' ' : ''}${d.lastName || ''} ${d.firstName || ''}`.trim(),
+                position: cleanPos,
+                specialtyId: specId,
                 specialty: specialty
             };
         });
+
+        // Ưu tiên đưa bác sĩ đúng chuyên khoa của gói lên đầu danh sách điều phối
+        if (specialtyId && availableDoctors.length > 0) {
+            const targetSpecId = Number(specialtyId);
+            availableDoctors.sort((a, b) => {
+                const aMatch = Number(a.specialtyId) === targetSpecId ? 0 : 1;
+                const bMatch = Number(b.specialtyId) === targetSpecId ? 0 : 1;
+                return aMatch - bMatch || a.id - b.id;
+            });
+        }
 
         // Ngày API là chuỗi ms; DB lưu DATE
         const workDate = msToDate(date);
@@ -616,6 +619,19 @@ let getPackageBookingSlots = async (req, res) => {
         let slots = [];
 
         for (let slotDef of TIME_SLOTS_DEF) {
+            if (availableDoctors.length === 0) {
+                slots.push({
+                    key: slotDef.key,
+                    label: slotDef.label,
+                    isFull: false,
+                    bookedCount: 0,
+                    maxCount: MAX_PER_DOCTOR,
+                    availableSeats: MAX_PER_DOCTOR,
+                    assignedDoctor: null
+                });
+                continue;
+            }
+
             if (doctorId && doctorId !== 'auto') {
                 // Patient explicitly selected a specific doctor
                 let targetDoc = availableDoctors.find(d => String(d.id) === String(doctorId)) || availableDoctors[0];
@@ -639,9 +655,15 @@ let getPackageBookingSlots = async (req, res) => {
                     assignedDoctor: targetDoc
                 });
             } else {
-                // Auto / Load-balanced assignment
+                // Auto / Load-balanced assignment (ưu tiên nhóm bác sĩ cùng chuyên khoa trước nếu có)
+                let pool = availableDoctors;
+                if (specialtyId) {
+                    const matched = availableDoctors.filter(d => Number(d.specialtyId) === Number(specialtyId));
+                    if (matched.length > 0) pool = matched;
+                }
+
                 let doctorLoads = [];
-                for (let doc of availableDoctors) {
+                for (let doc of pool) {
                     let bookedCount = await db.Appointment.count({
                         where: {
                             doctorId: doc.id,

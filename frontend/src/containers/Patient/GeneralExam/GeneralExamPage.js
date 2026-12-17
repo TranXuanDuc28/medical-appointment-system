@@ -5,34 +5,57 @@ import { Modal } from "react-bootstrap";
 import { toast } from "react-toastify";
 import moment from "moment";
 import "moment/locale/vi";
+import {
+  Activity,
+  AlertCircle,
+  ArrowRight,
+  Baby,
+  Bone,
+  Building2,
+  Calendar,
+  CalendarCheck,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  HeartHandshake,
+  HeartPulse,
+  Home,
+  Info,
+  Loader2,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Pill,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Star,
+  Stethoscope,
+  Tag,
+  UserCheck,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 
 import HomeHeader from "../../HomePage/HomeHeader";
+import HomeFooter from "../../HomePage/HomeFooter";
 import DatePicker from "../../../components/Input/DatePicker";
 import {
   getFeaturedPackages,
   getAllPackages,
-  searchPackages,
-  getFilterOptions as getPackageFilterOptions,
   getPackageBookingSlots,
 } from "../../../services/packageService";
 import {
   getFeaturedFacilities,
   getAllFacilities,
-  searchFacilities,
-  getFilterOptions as getFacilityFilterOptions,
 } from "../../../services/facilityService";
 import { postPatientBookAppointment } from "../../../services/doctorServices";
+import { LANGUAGE } from "../../../utils";
 
 import "./GeneralExamPage.scss";
-
-// Mapping facilityId to known doctor in doctor_infor
-const FACILITY_DOCTOR_MAP = {
-  21: { id: 2, name: "BS Ngô Thị Mỹ Lành" },
-  22: { id: 22, name: "PGS.TS Lê Thị Tuyết Lan" },
-  23: { id: 26, name: "BSCKII Trần Thị Minh Hằng" },
-  24: { id: 17, name: "ThS.BS Nguyễn Trung Nhật" },
-  25: { id: 28, name: "GS.TS Vũ Văn Hòe" },
-};
 
 const TIME_SLOTS = [
   { key: "T1", label: "08:00 - 09:00" },
@@ -45,49 +68,83 @@ const TIME_SLOTS = [
   { key: "T8", label: "16:00 - 17:00" },
 ];
 
-const DEFAULT_PACKAGE_IMAGE =
-  "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=600&q=80";
-const DEFAULT_FACILITY_LOGO =
-  "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=200&q=80";
+const CATEGORY_EN_MAP = {
+  "Tổng quát": "General",
+  "Tầm soát ung thư": "Cancer Screening",
+  "Tim mạch": "Cardiology",
+  "Tiêu hóa": "Digestive",
+  "Phụ nữ": "Women's Health",
+  "Nam giới": "Men's Health",
+  "Nhi khoa": "Pediatrics",
+  "Cơ xương khớp": "Orthopedics",
+};
+
+const normalizeText = (value = "") =>
+  String(value)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .trim();
+
+const getPackageVisual = (category = "", name = "") => {
+  const hay = normalizeText(`${category} ${name}`);
+  if (hay.includes("ung thu") || hay.includes("cancer") || hay.includes("nang cao")) {
+    return { Icon: ShieldCheck, tone: "tone-rose" };
+  }
+  if (hay.includes("tim mach") || hay.includes("dot quy") || hay.includes("cardio")) {
+    return { Icon: HeartPulse, tone: "tone-crimson" };
+  }
+  if (hay.includes("tieu hoa") || hay.includes("noi soi") || hay.includes("digestive")) {
+    return { Icon: Pill, tone: "tone-emerald" };
+  }
+  if (hay.includes("phu nu") || hay.includes("hon nhan") || hay.includes("women")) {
+    return { Icon: HeartHandshake, tone: "tone-pink" };
+  }
+  if (hay.includes("nam gioi") || hay.includes("men")) {
+    return { Icon: Activity, tone: "tone-blue" };
+  }
+  if (hay.includes("nhi") || hay.includes("tre em") || hay.includes("pediatric")) {
+    return { Icon: Baby, tone: "tone-amber" };
+  }
+  if (hay.includes("xuong") || hay.includes("cot song") || hay.includes("orthopedic")) {
+    return { Icon: Bone, tone: "tone-sky" };
+  }
+  return { Icon: Stethoscope, tone: "tone-teal" };
+};
 
 class GeneralExamPage extends Component {
   constructor(props) {
     super(props);
-    moment.locale("vi");
+    const isEn = props.language === LANGUAGE.EN;
+    moment.locale(isEn ? "en" : "vi");
+
+    const params = new URLSearchParams(window.location.search);
+    const initialKeyword = params.get("q") || "";
+    const initialCategory = params.get("category") || "";
+    const initialPackageId = params.get("packageId") || "";
+
     this.state = {
       packages: [],
-      facilities: [],
+      hospitalInfo: null,
       loading: true,
       error: null,
-      searchMode: false,
-      searchResults: {
-        packages: [],
-        facilities: [],
-      },
-      filters: {
-        keyword: "",
-        category: "",
-        gender: "",
-        minPrice: "",
-        maxPrice: "",
-      },
-      filterOptions: {
-        categories: [],
-        priceRange: { min: 0, max: 0 },
-      },
-      selectedCategoryChip: "",
+      pendingPackageId: initialPackageId,
 
-      // Modals
+      filters: {
+        keyword: initialKeyword,
+        category: initialCategory,
+        gender: "",
+        sortBy: "featured", // featured | price_asc | price_desc | duration_asc
+      },
+
+      // Package Detail & Booking Modal
       isOpenPackageModal: false,
       selectedPackage: null,
       modalActiveTab: "detail", // 'detail' | 'booking'
 
-      isOpenFacilityModal: false,
-      selectedFacility: null,
-      facilityPackages: [],
-
       // Booking Form State
-      bookingDate: new Date(Date.now() + 86400000), // Default tomorrow
+      bookingDate: new Date(Date.now() + 86400000),
       selectedTimeSlot: "T1",
       patientName: "",
       patientPhone: "",
@@ -97,7 +154,7 @@ class GeneralExamPage extends Component {
       patientNote: "",
       isSubmittingBooking: false,
 
-      // Hybrid Model: Doctor Pool & Capacity Slot Management
+      // Real-time Doctor Pool & Capacity Slot Management
       availableDoctors: [],
       selectedDoctorId: "auto",
       slots: [],
@@ -107,176 +164,153 @@ class GeneralExamPage extends Component {
 
   componentDidMount() {
     this.fetchData();
-    this.fetchFilterOptions();
   }
 
-  fetchData = async () => {
+  componentDidUpdate(prevProps) {
+    if (prevProps.language !== this.props.language) {
+      moment.locale(this.props.language === LANGUAGE.EN ? "en" : "vi");
+      this.fetchData(true);
+    }
+
+    const prevSearch = prevProps.location?.search || "";
+    const currSearch = this.props.location?.search || "";
+    if (prevSearch !== currSearch) {
+      const params = new URLSearchParams(currSearch);
+      const q = params.get("q") || "";
+      const category = params.get("category") || "";
+      const pkgId = params.get("packageId") || "";
+      this.setState(
+        (prev) => ({
+          filters: {
+            ...prev.filters,
+            keyword: q,
+            category: category || prev.filters.category,
+          },
+        }),
+        () => {
+          if (pkgId) {
+            const match = this.state.packages.find(
+              (p) => String(p.id) === String(pkgId)
+            );
+            if (match) this.handlePackageClick(match);
+          }
+        }
+      );
+    }
+  }
+
+  fetchData = async (silent = false) => {
+    const lang = this.props.language === LANGUAGE.EN ? "en" : "vi";
     try {
-      this.setState({ loading: true });
+      if (!silent) {
+        this.setState({ loading: true, error: null });
+      }
 
       const [packagesResponse, facilitiesResponse] = await Promise.all([
-        getAllPackages().catch(() => getFeaturedPackages()),
+        getAllPackages(lang).catch(() => getFeaturedPackages(lang)),
         getAllFacilities().catch(() => getFeaturedFacilities()),
       ]);
 
-      // Deduplicate facilities by name if any duplicates exist
-      const rawFacilities = facilitiesResponse.data || [];
-      const seenNames = new Set();
-      const uniqueFacilities = rawFacilities.filter((f) => {
-        if (!f || !f.name) return false;
-        if (seenNames.has(f.name.trim())) return false;
-        seenNames.add(f.name.trim());
-        return true;
-      });
+      const rawPackages = Array.isArray(packagesResponse?.data)
+        ? packagesResponse.data
+        : [];
+      const rawFacilities = Array.isArray(facilitiesResponse?.data)
+        ? facilitiesResponse.data
+        : [];
+      const hospitalInfo = rawFacilities[0] || null;
 
-      this.setState({
-        packages: packagesResponse.data || [],
-        facilities: uniqueFacilities,
-        loading: false,
-      });
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      this.setState({
-        error: "Có lỗi xảy ra khi tải dữ liệu gói khám",
-        loading: false,
-      });
-    }
-  };
-
-  fetchFilterOptions = async () => {
-    try {
-      const packageFilters = await getPackageFilterOptions();
-      if (packageFilters && packageFilters.data) {
-        this.setState({
-          filterOptions: {
-            categories: packageFilters.data.categories || [],
-            priceRange: packageFilters.data.priceRange || { min: 0, max: 0 },
-          },
-        });
-      }
-    } catch (error) {
-      console.error("Error fetching filter options:", error);
-    }
-  };
-
-  handleSearch = async () => {
-    const { filters } = this.state;
-
-    try {
-      this.setState({ loading: true, searchMode: true });
-
-      const searchParams = {
-        ...filters,
-        limit: 20,
-      };
-
-      Object.keys(searchParams).forEach((key) => {
-        if (!searchParams[key] || searchParams[key] === "") {
-          delete searchParams[key];
-        }
-      });
-
-      const [packagesResponse, facilitiesResponse] = await Promise.all([
-        searchPackages(searchParams),
-        searchFacilities(searchParams),
-      ]);
-
-      const rawFacilities =
-        facilitiesResponse.data?.facilities || facilitiesResponse.data || [];
-      const seenNames = new Set();
-      const uniqueFacilities = rawFacilities.filter((f) => {
-        if (!f || !f.name) return false;
-        if (seenNames.has(f.name.trim())) return false;
-        seenNames.add(f.name.trim());
-        return true;
-      });
-
-      this.setState({
-        searchResults: {
-          packages:
-            packagesResponse.data?.packages || packagesResponse.data || [],
-          facilities: uniqueFacilities,
+      this.setState(
+        (prev) => {
+          const updatedSelected = prev.selectedPackage
+            ? rawPackages.find((p) => p.id === prev.selectedPackage.id) ||
+              prev.selectedPackage
+            : null;
+          return {
+            packages: rawPackages,
+            hospitalInfo,
+            selectedPackage: updatedSelected,
+            loading: false,
+            error: null,
+          };
         },
-        loading: false,
-      });
+        () => {
+          if (this.state.pendingPackageId) {
+            const match = rawPackages.find(
+              (p) => String(p.id) === String(this.state.pendingPackageId)
+            );
+            this.setState({ pendingPackageId: "" });
+            if (match) {
+              this.handlePackageClick(match);
+            }
+          }
+          if (this.state.isOpenPackageModal && this.state.selectedPackage) {
+            this.fetchBookingSlots(
+              this.state.selectedPackage.facilityId,
+              this.state.bookingDate,
+              this.state.selectedDoctorId,
+              this.state.selectedPackage.specialtyId
+            );
+          }
+        }
+      );
     } catch (error) {
-      console.error("Error searching:", error);
+      console.error("Error fetching general exam packages:", error);
       this.setState({
-        error: "Có lỗi xảy ra khi tìm kiếm",
+        error:
+          lang === "en"
+            ? "Unable to load health check-up packages right now. Please try again."
+            : "Có lỗi xảy ra khi tải danh sách gói khám. Vui lòng thử lại sau.",
         loading: false,
       });
     }
   };
 
   handleFilterChange = (field, value) => {
-    this.setState(
-      (prevState) => ({
-        filters: {
-          ...prevState.filters,
-          [field]: value,
-        },
-        selectedCategoryChip: field === "category" ? value : prevState.selectedCategoryChip,
-      }),
-      () => {
-        // Trigger search automatically when dropdown filters change
-        if (field !== "keyword") {
-          this.handleSearch();
-        }
-      }
-    );
+    this.setState((prev) => ({
+      filters: {
+        ...prev.filters,
+        [field]: value,
+      },
+    }));
   };
 
   handleCategoryChipClick = (category) => {
-    const newCategory = this.state.selectedCategoryChip === category ? "" : category;
-    this.setState(
-      (prevState) => ({
-        selectedCategoryChip: newCategory,
-        filters: {
-          ...prevState.filters,
-          category: newCategory,
-        },
-      }),
-      () => {
-        this.handleSearch();
-      }
-    );
+    this.setState((prev) => ({
+      filters: {
+        ...prev.filters,
+        category: prev.filters.category === category ? "" : category,
+      },
+    }));
   };
 
   handleResetFilters = () => {
-    this.setState(
-      {
-        filters: {
-          keyword: "",
-          category: "",
-          gender: "",
-          minPrice: "",
-          maxPrice: "",
-        },
-        selectedCategoryChip: "",
-        searchMode: false,
+    this.setState({
+      filters: {
+        keyword: "",
+        category: "",
+        gender: "",
+        sortBy: "featured",
       },
-      () => {
-        this.fetchData();
-      }
-    );
+    });
   };
 
-  // Fetch real-time available doctors & capacity slots (Hybrid Model)
-  fetchBookingSlots = async (facilityId, date, doctorId) => {
+  fetchBookingSlots = async (facilityId, date, doctorId, specialtyId = null) => {
+    const lang = this.props.language === LANGUAGE.EN ? "en" : "vi";
     try {
       this.setState({ loadingSlots: true });
       const dateTimestamp = new Date(date).setHours(0, 0, 0, 0).toString();
       const res = await getPackageBookingSlots(
         facilityId,
         dateTimestamp,
-        doctorId || "auto"
+        doctorId || "auto",
+        lang,
+        specialtyId
       );
 
       if (res && res.errCode === 0 && res.data) {
         const slots = res.data.slots || [];
         const availableDoctors = res.data.availableDoctors || [];
 
-        // Check if current slot is full; if so, select first non-full slot
         let currentSlot = slots.find((s) => s.key === this.state.selectedTimeSlot);
         let nextSelectedSlot = this.state.selectedTimeSlot;
         if (!currentSlot || currentSlot.isFull) {
@@ -299,8 +333,7 @@ class GeneralExamPage extends Component {
     }
   };
 
-  // Click Package -> Open Package Modal
-  handlePackageClick = (pkg) => {
+  handlePackageClick = (pkg, initialTab = "detail") => {
     const { patientInfo, userInfo } = this.props;
     let name = "";
     let phone = "";
@@ -330,19 +363,20 @@ class GeneralExamPage extends Component {
     this.setState(
       {
         selectedPackage: pkg,
-        modalActiveTab: "detail",
+        modalActiveTab: initialTab,
         isOpenPackageModal: true,
         patientName: name,
         patientPhone: phone,
         patientEmail: email,
         patientAddress: address,
         patientGender: gender,
+        patientNote: "",
         bookingDate: tomorrow,
         selectedDoctorId: "auto",
         selectedTimeSlot: "T1",
       },
       () => {
-        this.fetchBookingSlots(pkg.facilityId, tomorrow, "auto");
+        this.fetchBookingSlots(pkg.facilityId, tomorrow, "auto", pkg.specialtyId);
       }
     );
   };
@@ -354,7 +388,8 @@ class GeneralExamPage extends Component {
         this.fetchBookingSlots(
           this.state.selectedPackage.facilityId,
           newDate,
-          this.state.selectedDoctorId
+          this.state.selectedDoctorId,
+          this.state.selectedPackage.specialtyId
         );
       }
     });
@@ -367,28 +402,15 @@ class GeneralExamPage extends Component {
         this.fetchBookingSlots(
           this.state.selectedPackage.facilityId,
           this.state.bookingDate,
-          doctorId
+          doctorId,
+          this.state.selectedPackage.specialtyId
         );
       }
     });
   };
 
-  // Click Facility -> mở cửa sổ thông tin cơ sở kèm các gói khám (danh bạ cơ sở y tế; không còn trang chi tiết phòng khám)
-  handleFacilityClick = (facility) => {
-    if (!facility) return;
-
-    const facilityPackages = this.state.packages.filter(
-      (p) => p.facilityId === facility.id
-    );
-
-    this.setState({
-      selectedFacility: facility,
-      facilityPackages: facilityPackages,
-      isOpenFacilityModal: true,
-    });
-  };
-
   handleConfirmBooking = async () => {
+    const isVi = this.props.language !== LANGUAGE.EN;
     const {
       selectedPackage,
       bookingDate,
@@ -405,33 +427,54 @@ class GeneralExamPage extends Component {
     } = this.state;
 
     if (!patientName.trim()) {
-      toast.error("Vui lòng nhập họ và tên bệnh nhân!");
+      toast.error(
+        isVi
+          ? "Vui lòng nhập họ và tên bệnh nhân!"
+          : "Please enter the patient's full name!"
+      );
       return;
     }
     if (!patientPhone.trim()) {
-      toast.error("Vui lòng nhập số điện thoại liên hệ!");
+      toast.error(
+        isVi
+          ? "Vui lòng nhập số điện thoại liên hệ!"
+          : "Please enter a contact phone number!"
+      );
       return;
     }
     if (!patientEmail.trim()) {
-      toast.error("Vui lòng nhập email nhận thông tin đặt lịch!");
+      toast.error(
+        isVi
+          ? "Vui lòng nhập email nhận thông tin đặt lịch!"
+          : "Please enter an email address for confirmation!"
+      );
       return;
     }
     if (!patientAddress.trim()) {
-      toast.error("Vui lòng nhập địa chỉ liên hệ!");
+      toast.error(
+        isVi
+          ? "Vui lòng nhập địa chỉ liên hệ!"
+          : "Please enter a contact address!"
+      );
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(patientEmail.trim())) {
-      toast.error("Email không hợp lệ. Vui lòng kiểm tra lại!");
+      toast.error(
+        isVi
+          ? "Email không hợp lệ. Vui lòng kiểm tra lại!"
+          : "Invalid email address. Please check and try again!"
+      );
       return;
     }
 
-    // Identify assigned doctor from real-time slot or selected doctor
     const currentSlot = slots.find((s) => s.key === selectedTimeSlot);
     if (currentSlot && currentSlot.isFull) {
       toast.error(
-        "Khung giờ này đã kín chỗ tiếp nhận. Vui lòng chọn khung giờ khác!"
+        isVi
+          ? "Khung giờ này đã kín chỗ tiếp nhận. Vui lòng chọn khung giờ khác!"
+          : "This time slot is full. Please choose another slot!"
       );
       return;
     }
@@ -439,16 +482,17 @@ class GeneralExamPage extends Component {
     const doctorToAssign =
       currentSlot?.assignedDoctor ||
       availableDoctors.find((d) => String(d.id) === String(selectedDoctorId)) ||
-      availableDoctors[0] ||
-      FACILITY_DOCTOR_MAP[selectedPackage.facilityId] || {
-        id: 22,
-        name: "PGS.TS Lê Thị Tuyết Lan",
+      availableDoctors[0] || {
+        id: 1,
+        name: isVi ? "Bác sĩ Lê Minh Khoa" : "Dr. Le Minh Khoa",
       };
 
     const slotLabel = currentSlot?.label || "08:00 - 09:00";
     const dateObj = bookingDate || new Date();
     const dateTimestamp = new Date(dateObj).setHours(0, 0, 0, 0).toString();
-    const formattedDate = moment(dateObj).format("dddd - DD/MM/YYYY");
+    const formattedDate = moment(dateObj)
+      .locale(isVi ? "vi" : "en")
+      .format("dddd - DD/MM/YYYY");
     const timeString = `${slotLabel} (${formattedDate})`;
 
     this.setState({ isSubmittingBooking: true });
@@ -459,7 +503,7 @@ class GeneralExamPage extends Component {
         phoneNumber: patientPhone.trim(),
         email: patientEmail.trim(),
         address: patientAddress.trim(),
-        reason: `[Gói khám: ${selectedPackage.name}]${
+        reason: `[${isVi ? "Gói khám" : "Package"}: ${selectedPackage.name}]${
           patientNote ? ` - ${patientNote.trim()}` : ""
         }`,
         birthday: new Date().getTime(),
@@ -467,15 +511,17 @@ class GeneralExamPage extends Component {
         selectedGender: patientGender,
         doctorId: doctorToAssign.id,
         timeType: selectedTimeSlot,
-        language: this.props.language || "vi",
-        timeString: timeString,
+        language: isVi ? "vi" : "en",
+        timeString,
         doctorName: `${doctorToAssign.name} - ${selectedPackage.name}`,
         patientId: this.props.patientInfo?.id || this.props.userInfo?.id,
       });
 
       if (res && res.errCode === 0) {
         toast.success(
-          "Đặt lịch gói khám thành công! Vui lòng kiểm tra email để xác nhận lịch khám."
+          isVi
+            ? "Đặt lịch gói khám thành công! Vui lòng kiểm tra email để xác nhận lịch khám."
+            : "Package appointment booked successfully! Please check your email for confirmation."
         );
         this.setState({
           isOpenPackageModal: false,
@@ -483,29 +529,53 @@ class GeneralExamPage extends Component {
         });
       } else {
         toast.error(
-          res?.errMessage || "Đặt lịch thất bại. Vui lòng thử lại sau!"
+          res?.errMessage ||
+            (isVi
+              ? "Đặt lịch thất bại. Vui lòng thử lại sau!"
+              : "Booking failed. Please try again later!")
         );
         this.setState({ isSubmittingBooking: false });
       }
     } catch (error) {
       console.error("Booking error:", error);
-      toast.error("Có lỗi xảy ra khi đặt lịch. Vui lòng thử lại!");
+      toast.error(
+        isVi
+          ? "Có lỗi xảy ra khi đặt lịch. Vui lòng thử lại!"
+          : "An error occurred while booking. Please try again!"
+      );
       this.setState({ isSubmittingBooking: false });
     }
   };
 
   formatPrice = (price) => {
-    if (!price || price === 0) {
-      return "Liên hệ";
+    const isVi = this.props.language !== LANGUAGE.EN;
+    if (!price || Number(price) === 0) {
+      return isVi ? "Liên hệ" : "Contact us";
     }
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
       currency: "VND",
-    }).format(price);
+    }).format(Number(price));
+  };
+
+  getCategoryLabel = (rawCat) => {
+    if (!rawCat) return "";
+    if (this.props.language === LANGUAGE.EN) {
+      return CATEGORY_EN_MAP[rawCat] || rawCat;
+    }
+    return rawCat;
+  };
+
+  getGenderLabel = (gender) => {
+    const isVi = this.props.language !== LANGUAGE.EN;
+    if (gender === "female") return isVi ? "Dành cho Nữ" : "Women";
+    if (gender === "male") return isVi ? "Dành cho Nam" : "Men";
+    return isVi ? "Nam & Nữ" : "All genders";
   };
 
   parseJsonArray = (jsonString) => {
     if (!jsonString) return [];
+    if (Array.isArray(jsonString)) return jsonString;
     try {
       const parsed = JSON.parse(jsonString);
       return Array.isArray(parsed) ? parsed : [];
@@ -514,121 +584,160 @@ class GeneralExamPage extends Component {
     }
   };
 
-  getImageUrl = (imagePath, defaultImage) => {
-    if (!imagePath) return defaultImage;
-    if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
-      return imagePath;
+  getFilteredPackages = () => {
+    const { packages, filters } = this.state;
+    const kw = normalizeText(filters.keyword);
+
+    const filtered = packages.filter((pkg) => {
+      if (filters.category && pkg.category !== filters.category) {
+        return false;
+      }
+      if (filters.gender) {
+        if (filters.gender === "both") {
+          if (pkg.gender !== "both") return false;
+        } else if (pkg.gender !== filters.gender && pkg.gender !== "both") {
+          return false;
+        }
+      }
+      if (kw) {
+        const services = this.parseJsonArray(pkg.includedServices).join(" ");
+        const hay = normalizeText(
+          `${pkg.name || ""} ${pkg.description || ""} ${pkg.category || ""} ${
+            CATEGORY_EN_MAP[pkg.category] || ""
+          } ${pkg.itemsSummary || ""} ${pkg.badge || ""} ${services}`
+        );
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+
+    const sorted = [...filtered];
+    if (filters.sortBy === "price_asc") {
+      sorted.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    } else if (filters.sortBy === "price_desc") {
+      sorted.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    } else if (filters.sortBy === "duration_asc") {
+      sorted.sort(
+        (a, b) => Number(a.duration || 999) - Number(b.duration || 999)
+      );
     }
-    const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
-    return `${backendUrl}${imagePath.startsWith("/") ? "" : "/"}${imagePath}`;
+    return sorted;
   };
 
   renderPackageCard = (pkg) => {
+    const isVi = this.props.language !== LANGUAGE.EN;
+    const { Icon, tone } = getPackageVisual(pkg.category, pkg.name);
+    const services = this.parseJsonArray(pkg.includedServices);
+    const hasDiscount =
+      pkg.originalPrice && Number(pkg.originalPrice) > Number(pkg.price);
+    const discountPct = hasDiscount
+      ? Math.round(
+          ((Number(pkg.originalPrice) - Number(pkg.price)) /
+            Number(pkg.originalPrice)) *
+            100
+        )
+      : 0;
+
     return (
-      <div key={pkg.id} className="col-lg-3 col-md-6 col-12 mb-4">
-        <div
-          className="package-card"
-          onClick={() => this.handlePackageClick(pkg)}
-        >
-          <div className="package-img-wrapper">
-            <img
-              src={this.getImageUrl(pkg.image, DEFAULT_PACKAGE_IMAGE)}
-              alt={pkg.name}
-              className="package-img"
-              onError={(e) => {
-                e.target.src = DEFAULT_PACKAGE_IMAGE;
-              }}
+      <article
+        key={pkg.id}
+        className="pkg-card"
+        onClick={() => this.handlePackageClick(pkg, "detail")}
+      >
+        <div className="pkg-card-top">
+          <div className={`pkg-icon-tile ${tone}`}>
+            <Icon
+              size={24}
+              color="#ffffff"
+              fill="rgba(255, 255, 255, 0.22)"
+              strokeWidth={1.9}
             />
-            {pkg.category && (
-              <span className="badge-category">{pkg.category}</span>
-            )}
-            <span className="badge-gender">
-              {pkg.gender === "female"
-                ? "Dành cho Nữ"
-                : pkg.gender === "male"
-                ? "Dành cho Nam"
-                : "Nam & Nữ"}
+          </div>
+
+          <div className="pkg-top-badges">
+            {pkg.badge && <span className="pkg-highlight-pill">{pkg.badge}</span>}
+            <span className="pkg-gender-pill">{this.getGenderLabel(pkg.gender)}</span>
+          </div>
+        </div>
+
+        <div className="pkg-category-eyebrow">
+          {this.getCategoryLabel(pkg.category)}
+        </div>
+
+        <h3 className="pkg-name" title={pkg.name}>
+          {pkg.name}
+        </h3>
+
+        {pkg.description && <p className="pkg-desc">{pkg.description}</p>}
+
+        <div className="pkg-meta-chips">
+          {pkg.duration && (
+            <span className="meta-chip">
+              <Clock size={13} />
+              <span>
+                {pkg.duration} {isVi ? "phút" : "min"}
+              </span>
             </span>
-          </div>
+          )}
+          {pkg.ageRange && (
+            <span className="meta-chip">
+              <Users size={13} />
+              <span>
+                {pkg.ageRange} {isVi ? "tuổi" : "yrs"}
+              </span>
+            </span>
+          )}
+          {(pkg.itemsSummary || services.length > 0) && (
+            <span className="meta-chip is-accent">
+              <ClipboardList size={13} />
+              <span>
+                {pkg.itemsSummary ||
+                  (isVi
+                    ? `${services.length} hạng mục`
+                    : `${services.length} items`)}
+              </span>
+            </span>
+          )}
+        </div>
 
-          <div className="package-card-body">
-            <div className="package-facility">
-              <i className="fa fa-hospital-o"></i>
-              <span>{pkg.facilityData?.name || "Cơ sở uy tín"}</span>
+        <div className="pkg-card-footer">
+          <div className="pkg-price-wrap">
+            <div className="price-top-row">
+              <span className="price-label">
+                {isVi ? "Giá trọn gói" : "All-inclusive"}
+              </span>
+              {discountPct > 0 && (
+                <span className="discount-tag">-{discountPct}%</span>
+              )}
             </div>
-
-            <h3 className="package-name" title={pkg.name}>
-              {pkg.name}
-            </h3>
-
-            <div className="package-meta">
-              {pkg.duration && (
-                <span>
-                  <i className="fa fa-clock-o"></i>
-                  {pkg.duration} phút
+            <div className="price-values">
+              <span className="pkg-price">{this.formatPrice(pkg.price)}</span>
+              {hasDiscount && (
+                <span className="pkg-original-price">
+                  {this.formatPrice(pkg.originalPrice)}
                 </span>
               )}
-              {pkg.ageRange && (
-                <span>
-                  <i className="fa fa-user-circle-o"></i>
-                  {pkg.ageRange} tuổi
-                </span>
-              )}
-            </div>
-
-            <div className="package-card-footer">
-              <div>
-                <div className="price-label">Giá trọn gói</div>
-                <div className="package-price">{this.formatPrice(pkg.price)}</div>
-              </div>
-              <button
-                className="btn-view-detail"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  this.handlePackageClick(pkg);
-                }}
-              >
-                Đặt lịch <i className="fa fa-arrow-right"></i>
-              </button>
             </div>
           </div>
-        </div>
-      </div>
-    );
-  };
 
-  renderFacilityCard = (facility) => {
-    return (
-      <div key={facility.id} className="col-lg-2 col-md-4 col-sm-6 col-12 mb-4">
-        <div
-          className="facility-card"
-          onClick={() => this.handleFacilityClick(facility)}
-        >
-          <div className="facility-logo-wrap">
-            <img
-              src={this.getImageUrl(facility.logo, DEFAULT_FACILITY_LOGO)}
-              alt={facility.name}
-              onError={(e) => {
-                e.target.src = DEFAULT_FACILITY_LOGO;
-              }}
-            />
-          </div>
-          <h4 className="facility-name" title={facility.name}>
-            {facility.name}
-          </h4>
-          <p className="facility-address">
-            {facility.address || facility.description || "TP. Hồ Chí Minh / Hà Nội"}
-          </p>
-          <div className="facility-rating">
-            <i className="fa fa-star"></i>
-            <span>{facility.rating || "4.8"}</span>
-          </div>
+          <button
+            type="button"
+            className="btn-book-pkg"
+            onClick={(e) => {
+              e.stopPropagation();
+              this.handlePackageClick(pkg, "detail");
+            }}
+          >
+            <span>{isVi ? "Đặt lịch" : "Book"}</span>
+            <ArrowRight size={14} />
+          </button>
         </div>
-      </div>
+      </article>
     );
   };
 
   renderPackageModal = () => {
+    const isVi = this.props.language !== LANGUAGE.EN;
     const {
       isOpenPackageModal,
       selectedPackage,
@@ -646,26 +755,50 @@ class GeneralExamPage extends Component {
       selectedDoctorId,
       slots,
       loadingSlots,
+      hospitalInfo,
     } = this.state;
 
     if (!selectedPackage) return null;
 
-    const includedServices = this.parseJsonArray(selectedPackage.includedServices);
-    
-    // Calculate doctor banner display name according to Hybrid model
+    const { Icon, tone } = getPackageVisual(
+      selectedPackage.category,
+      selectedPackage.name
+    );
+    const includedServices = this.parseJsonArray(
+      selectedPackage.includedServices
+    );
+    const hospitalName =
+      selectedPackage.facilityData?.name ||
+      hospitalInfo?.name ||
+      (isVi
+        ? "Bệnh viện Đa khoa Quốc tế Life Care"
+        : "Life Care International Hospital");
+
     let doctorBannerName = "";
     if (selectedDoctorId === "auto") {
-      const currentAssignedDoc = slots.find((s) => s.key === selectedTimeSlot)?.assignedDoctor;
+      const currentAssignedDoc = slots.find(
+        (s) => s.key === selectedTimeSlot
+      )?.assignedDoctor;
       if (currentAssignedDoc) {
-        doctorBannerName = `${currentAssignedDoc.name} (Tự động điều phối)`;
-      } else if (availableDoctors && availableDoctors.length > 0) {
-        doctorBannerName = `Tự động phân công (${availableDoctors.length} bác sĩ trực ca)`;
+        doctorBannerName = isVi
+          ? `${currentAssignedDoc.name} (Tự động điều phối)`
+          : `${currentAssignedDoc.name} (Auto-assigned)`;
+      } else if (availableDoctors.length > 0) {
+        doctorBannerName = isVi
+          ? `Tự động phân công (${availableDoctors.length} bác sĩ trực ca)`
+          : `Auto-assigned (${availableDoctors.length} on-duty doctors)`;
       } else {
-        doctorBannerName = (FACILITY_DOCTOR_MAP[selectedPackage.facilityId] || { name: "Bác sĩ phụ trách" }).name;
+        doctorBannerName = isVi
+          ? "Bác sĩ chuyên khoa trực ca"
+          : "On-duty specialist physician";
       }
     } else {
-      const chosenDoc = availableDoctors.find((d) => String(d.id) === String(selectedDoctorId));
-      doctorBannerName = chosenDoc ? chosenDoc.name : "Bác sĩ phụ trách";
+      const chosenDoc = availableDoctors.find(
+        (d) => String(d.id) === String(selectedDoctorId)
+      );
+      doctorBannerName =
+        chosenDoc?.name ||
+        (isVi ? "Bác sĩ phụ trách" : "Assigned physician");
     }
 
     const displayedSlots =
@@ -677,6 +810,10 @@ class GeneralExamPage extends Component {
             isFull: false,
           }));
 
+    const hasDiscount =
+      selectedPackage.originalPrice &&
+      Number(selectedPackage.originalPrice) > Number(selectedPackage.price);
+
     return (
       <Modal
         show={isOpenPackageModal}
@@ -687,14 +824,16 @@ class GeneralExamPage extends Component {
       >
         <div className="modal-header">
           <div className="modal-title">
-            <i className="fa fa-stethoscope"></i>
+            <Stethoscope size={20} />
             <span>{selectedPackage.name}</span>
           </div>
           <button
+            type="button"
             className="close-btn"
+            aria-label="Close"
             onClick={() => this.setState({ isOpenPackageModal: false })}
           >
-            <i className="fa fa-times"></i>
+            <X size={18} />
           </button>
         </div>
 
@@ -702,68 +841,85 @@ class GeneralExamPage extends Component {
           {/* Tabs */}
           <div className="modal-tabs">
             <button
+              type="button"
               className={`tab-btn ${modalActiveTab === "detail" ? "active" : ""}`}
               onClick={() => this.setState({ modalActiveTab: "detail" })}
             >
-              <i className="fa fa-info-circle me-1"></i> Thông tin gói khám
+              <Info size={15} />
+              <span>{isVi ? "Thông tin gói khám" : "Package Details"}</span>
             </button>
             <button
-              className={`tab-btn ${modalActiveTab === "booking" ? "active" : ""}`}
+              type="button"
+              className={`tab-btn ${
+                modalActiveTab === "booking" ? "active" : ""
+              }`}
               onClick={() => this.setState({ modalActiveTab: "booking" })}
             >
-              <i className="fa fa-calendar-check-o me-1"></i> Đặt lịch khám ngay
+              <CalendarCheck size={15} />
+              <span>{isVi ? "Đặt lịch khám ngay" : "Book Now"}</span>
             </button>
           </div>
 
           {modalActiveTab === "detail" ? (
-            /* TAB 1: Chi tiết gói */
             <div>
               <div className="package-detail-header">
-                <img
-                  src={this.getImageUrl(
-                    selectedPackage.image,
-                    DEFAULT_PACKAGE_IMAGE
+                <div className={`modal-pkg-visual ${tone}`}>
+                  <Icon
+                    size={36}
+                    color="#ffffff"
+                    fill="rgba(255, 255, 255, 0.22)"
+                    strokeWidth={1.8}
+                  />
+                  {selectedPackage.badge && (
+                    <span className="visual-badge">{selectedPackage.badge}</span>
                   )}
-                  alt={selectedPackage.name}
-                  className="modal-pkg-img"
-                  onError={(e) => {
-                    e.target.src = DEFAULT_PACKAGE_IMAGE;
-                  }}
-                />
+                </div>
+
                 <div className="modal-pkg-info">
                   <div className="info-facility">
-                    <i className="fa fa-hospital-o me-1"></i>
-                    {selectedPackage.facilityData?.name || "Cơ sở y tế uy tín"}
+                    <Building2 size={14} />
+                    <span>{hospitalName}</span>
                   </div>
                   <h3 className="info-name">{selectedPackage.name}</h3>
-                  <div className="info-price">
-                    {this.formatPrice(selectedPackage.price)}
+
+                  <div className="info-price-row">
+                    <span className="info-price">
+                      {this.formatPrice(selectedPackage.price)}
+                    </span>
+                    {hasDiscount && (
+                      <span className="info-original-price">
+                        {this.formatPrice(selectedPackage.originalPrice)}
+                      </span>
+                    )}
                   </div>
+
                   <div className="info-tags">
                     {selectedPackage.category && (
                       <span className="info-tag">
-                        <i className="fa fa-tag me-1"></i>
-                        {selectedPackage.category}
+                        <Tag size={12} />
+                        <span>
+                          {this.getCategoryLabel(selectedPackage.category)}
+                        </span>
                       </span>
                     )}
                     {selectedPackage.duration && (
                       <span className="info-tag">
-                        <i className="fa fa-clock-o me-1"></i>
-                        {selectedPackage.duration} phút
+                        <Clock size={12} />
+                        <span>
+                          {selectedPackage.duration} {isVi ? "phút" : "min"}
+                        </span>
                       </span>
                     )}
                     <span className="info-tag">
-                      <i className="fa fa-venus-mars me-1"></i>
-                      {selectedPackage.gender === "female"
-                        ? "Nữ"
-                        : selectedPackage.gender === "male"
-                        ? "Nam"
-                        : "Cả nam và nữ"}
+                      <Users size={12} />
+                      <span>{this.getGenderLabel(selectedPackage.gender)}</span>
                     </span>
                     {selectedPackage.ageRange && (
                       <span className="info-tag">
-                        <i className="fa fa-user-o me-1"></i>
-                        {selectedPackage.ageRange} tuổi
+                        <UserCheck size={12} />
+                        <span>
+                          {selectedPackage.ageRange} {isVi ? "tuổi" : "yrs"}
+                        </span>
                       </span>
                     )}
                   </div>
@@ -771,25 +927,31 @@ class GeneralExamPage extends Component {
               </div>
 
               {selectedPackage.description && (
-                <div className="mb-4">
-                  <h5 className="fw-bold text-dark mb-2" style={{ fontSize: "15px" }}>
-                    Mô tả gói khám
-                  </h5>
-                  <p className="text-muted" style={{ fontSize: "14px", lineHeight: 1.6 }}>
+                <div className="modal-section-block">
+                  <h5>{isVi ? "Mô tả gói khám" : "Overview"}</h5>
+                  <p className="modal-desc-text">
                     {selectedPackage.description}
                   </p>
                 </div>
               )}
 
               {includedServices.length > 0 && (
-                <div className="mb-4">
-                  <h5 className="fw-bold text-dark mb-2" style={{ fontSize: "15px" }}>
-                    Danh mục dịch vụ bao gồm ({includedServices.length} hạng mục)
+                <div className="modal-section-block">
+                  <h5>
+                    {isVi
+                      ? `Danh mục dịch vụ bao gồm (${
+                          selectedPackage.itemsSummary ||
+                          `${includedServices.length} hạng mục`
+                        })`
+                      : `Included Services (${
+                          selectedPackage.itemsSummary ||
+                          `${includedServices.length} items`
+                        })`}
                   </h5>
                   <ul className="service-list">
                     {includedServices.map((service, idx) => (
                       <li key={idx}>
-                        <i className="fa fa-check-circle"></i>
+                        <CheckCircle2 size={16} />
                         <span>{service}</span>
                       </li>
                     ))}
@@ -797,32 +959,32 @@ class GeneralExamPage extends Component {
                 </div>
               )}
 
-              {selectedPackage.requirements && (
-                <div className="requirement-box mb-3">
+              {(selectedPackage.requirements || selectedPackage.notes) && (
+                <div className="requirement-box">
                   <div className="req-title">
-                    <i className="fa fa-exclamation-circle"></i>
-                    Lưu ý trước khi đi khám:
+                    <AlertCircle size={16} />
+                    <span>
+                      {isVi
+                        ? "Lưu ý chuẩn bị trước khi đi khám"
+                        : "Preparation Notes Before Your Visit"}
+                    </span>
                   </div>
-                  <div>{selectedPackage.requirements}</div>
-                </div>
-              )}
-
-              {selectedPackage.notes && (
-                <div className="text-muted small">
-                  <i className="fa fa-info-circle me-1"></i>
-                  <strong>Ghi chú:</strong> {selectedPackage.notes}
+                  {selectedPackage.requirements && (
+                    <div>{selectedPackage.requirements}</div>
+                  )}
+                  {selectedPackage.notes && <div>{selectedPackage.notes}</div>}
                 </div>
               )}
             </div>
           ) : (
-            /* TAB 2: Đặt lịch khám */
             <div>
               <div className="booking-summary-banner">
                 <div>
                   <div className="banner-title">{selectedPackage.name}</div>
                   <div className="banner-sub">
-                    Bác sĩ: <strong>{doctorBannerName}</strong> | Cơ sở:{" "}
-                    <strong>{selectedPackage.facilityData?.name || "Trung tâm Y tế"}</strong>
+                    {isVi ? "Bác sĩ: " : "Doctor: "}
+                    <strong>{doctorBannerName}</strong> ·{" "}
+                    <strong>{hospitalName}</strong>
                   </div>
                 </div>
                 <div className="banner-price">
@@ -830,17 +992,22 @@ class GeneralExamPage extends Component {
                 </div>
               </div>
 
-              {/* Step 1: Chọn bác sĩ, ngày và khung giờ */}
+              {/* Step 1: Doctor, date & slot */}
               <div className="mb-4">
                 <div className="form-section-label">
-                  <i className="fa fa-calendar text-primary"></i>
-                  <span>1. Chọn bác sĩ, ngày và khung giờ khám</span>
+                  <Calendar size={16} />
+                  <span>
+                    {isVi
+                      ? "1. Chọn bác sĩ, ngày và khung giờ khám"
+                      : "1. Select Doctor, Date & Time Slot"}
+                  </span>
                 </div>
 
-                {/* Bác sĩ phụ trách / Phân công ca */}
                 <div className="mb-3">
                   <label className="form-label small fw-bold text-muted">
-                    Bác sĩ tiếp nhận ca khám
+                    {isVi
+                      ? "Bác sĩ tiếp nhận ca khám"
+                      : "Attending Physician"}
                   </label>
                   <select
                     className="form-select modal-form-control"
@@ -848,37 +1015,39 @@ class GeneralExamPage extends Component {
                     onChange={this.handleDoctorSelectChange}
                   >
                     <option value="auto">
-                      ✨ Cơ sở y tế tự phân công bác sĩ trực ca (Tối ưu nhất - Giảm tải chờ đợi)
+                      {isVi
+                        ? "Bệnh viện tự phân công bác sĩ đúng chuyên khoa (Khuyên dùng - giảm chờ đợi)"
+                        : "Auto-assign on-duty specialist (Recommended - shortest wait)"}
                     </option>
-                    {availableDoctors &&
-                      availableDoctors.map((doc) => (
-                        <option key={doc.id} value={doc.id}>
-                          👨‍⚕️ {doc.name} {doc.specialty ? `— Chuyên khoa: ${doc.specialty}` : ""}
-                        </option>
-                      ))}
+                    {availableDoctors.map((doc) => (
+                      <option key={doc.id} value={doc.id}>
+                        {doc.name}
+                        {doc.specialty
+                          ? isVi
+                            ? ` — ${doc.specialty}`
+                            : ` — ${doc.specialty}`
+                          : ""}
+                      </option>
+                    ))}
                   </select>
-                  <div
-                    className="form-text text-muted"
-                    style={{ fontSize: "12px", marginTop: "4px" }}
-                  >
-                    {selectedDoctorId === "auto" ? (
-                      <span>
-                        <i className="fa fa-info-circle text-info me-1"></i>
-                        Hệ thống sẽ tự động gán bác sĩ có lịch trống tối ưu tại cơ sở để đảm bảo bạn được khám đúng giờ.
-                      </span>
-                    ) : (
-                      <span>
-                        <i className="fa fa-user-md text-success me-1"></i>
-                        Bạn đã chọn đích danh bác sĩ. Khung giờ hiển thị bên dưới tương ứng với số ca tiếp nhận của bác sĩ này.
-                      </span>
-                    )}
+                  <div className="modal-field-hint">
+                    <Info size={13} />
+                    <span>
+                      {selectedDoctorId === "auto"
+                        ? isVi
+                          ? "Hệ thống tự động chọn bác sĩ còn nhiều chỗ trống nhất trong chuyên khoa tương ứng."
+                          : "Automatically assigns the specialist with the best availability for your package."
+                        : isVi
+                        ? "Khung giờ bên dưới hiển thị đúng số chỗ còn trống của bác sĩ bạn đã chọn."
+                        : "Time slots below reflect live availability for your selected physician."}
+                    </span>
                   </div>
                 </div>
 
                 <div className="row g-3">
                   <div className="col-md-5">
                     <label className="form-label small fw-bold text-muted">
-                      Ngày khám
+                      {isVi ? "Ngày khám" : "Appointment Date"}
                     </label>
                     <DatePicker
                       onChange={this.handleBookingDateChange}
@@ -890,11 +1059,14 @@ class GeneralExamPage extends Component {
                   <div className="col-md-7">
                     <div className="d-flex justify-content-between align-items-center mb-1">
                       <label className="form-label small fw-bold text-muted mb-0">
-                        Khung giờ còn chỗ
+                        {isVi ? "Khung giờ còn chỗ" : "Available Time Slots"}
                       </label>
                       {loadingSlots && (
-                        <span className="small text-primary">
-                          <i className="fa fa-spinner fa-spin me-1"></i> Đang kiểm tra...
+                        <span className="slot-loading-hint">
+                          <Loader2 size={13} className="ge-spin" />
+                          <span>
+                            {isVi ? "Đang kiểm tra..." : "Checking..."}
+                          </span>
                         </span>
                       )}
                     </div>
@@ -918,11 +1090,21 @@ class GeneralExamPage extends Component {
                             <span className="slot-time">{slot.label}</span>
                             {isFull ? (
                               <span className="slot-badge full">
-                                Đã kín chỗ
+                                {isVi ? "Đã kín chỗ" : "Full"}
                               </span>
                             ) : (
                               <span className="slot-badge available">
-                                Còn {slot.availableSeats != null ? slot.availableSeats : 3} chỗ
+                                {isVi
+                                  ? `Còn ${
+                                      slot.availableSeats != null
+                                        ? slot.availableSeats
+                                        : 3
+                                    } chỗ`
+                                  : `${
+                                      slot.availableSeats != null
+                                        ? slot.availableSeats
+                                        : 3
+                                    } left`}
                               </span>
                             )}
                           </button>
@@ -933,21 +1115,28 @@ class GeneralExamPage extends Component {
                 </div>
               </div>
 
-              {/* Step 2: Thông tin bệnh nhân */}
+              {/* Step 2: Patient Info */}
               <div>
                 <div className="form-section-label">
-                  <i className="fa fa-user-plus text-primary"></i>
-                  <span>2. Thông tin bệnh nhân đặt lịch</span>
+                  <UserPlus size={16} />
+                  <span>
+                    {isVi
+                      ? "2. Thông tin bệnh nhân đặt lịch"
+                      : "2. Patient Information"}
+                  </span>
                 </div>
                 <div className="row g-3">
                   <div className="col-md-6">
                     <label className="form-label small fw-bold text-muted">
-                      Họ và tên bệnh nhân <span className="text-danger">*</span>
+                      {isVi ? "Họ và tên bệnh nhân" : "Full Name"}{" "}
+                      <span className="text-danger">*</span>
                     </label>
                     <input
                       type="text"
                       className="form-control modal-form-control"
-                      placeholder="Ví dụ: Nguyễn Văn A"
+                      placeholder={
+                        isVi ? "Ví dụ: Nguyễn Văn An" : "e.g., Nguyen Van An"
+                      }
                       value={patientName}
                       onChange={(e) =>
                         this.setState({ patientName: e.target.value })
@@ -956,12 +1145,15 @@ class GeneralExamPage extends Component {
                   </div>
                   <div className="col-md-6">
                     <label className="form-label small fw-bold text-muted">
-                      Số điện thoại <span className="text-danger">*</span>
+                      {isVi ? "Số điện thoại" : "Phone Number"}{" "}
+                      <span className="text-danger">*</span>
                     </label>
                     <input
                       type="text"
                       className="form-control modal-form-control"
-                      placeholder="Ví dụ: 0912345678"
+                      placeholder={
+                        isVi ? "Ví dụ: 0912345678" : "e.g., 0912345678"
+                      }
                       value={patientPhone}
                       onChange={(e) =>
                         this.setState({ patientPhone: e.target.value })
@@ -970,12 +1162,17 @@ class GeneralExamPage extends Component {
                   </div>
                   <div className="col-md-6">
                     <label className="form-label small fw-bold text-muted">
-                      Địa chỉ Email <span className="text-danger">*</span>
+                      {isVi ? "Địa chỉ Email" : "Email Address"}{" "}
+                      <span className="text-danger">*</span>
                     </label>
                     <input
                       type="email"
                       className="form-control modal-form-control"
-                      placeholder="Email nhận mã xác nhận và kết quả"
+                      placeholder={
+                        isVi
+                          ? "Email nhận mã xác nhận và kết quả"
+                          : "Email for booking confirmation & results"
+                      }
                       value={patientEmail}
                       onChange={(e) =>
                         this.setState({ patientEmail: e.target.value })
@@ -984,7 +1181,7 @@ class GeneralExamPage extends Component {
                   </div>
                   <div className="col-md-6">
                     <label className="form-label small fw-bold text-muted">
-                      Giới tính
+                      {isVi ? "Giới tính" : "Gender"}
                     </label>
                     <select
                       className="form-select modal-form-control"
@@ -993,19 +1190,24 @@ class GeneralExamPage extends Component {
                         this.setState({ patientGender: e.target.value })
                       }
                     >
-                      <option value="M">Nam</option>
-                      <option value="F">Nữ</option>
-                      <option value="O">Khác</option>
+                      <option value="M">{isVi ? "Nam" : "Male"}</option>
+                      <option value="F">{isVi ? "Nữ" : "Female"}</option>
+                      <option value="O">{isVi ? "Khác" : "Other"}</option>
                     </select>
                   </div>
                   <div className="col-12">
                     <label className="form-label small fw-bold text-muted">
-                      Địa chỉ liên hệ <span className="text-danger">*</span>
+                      {isVi ? "Địa chỉ liên hệ" : "Address"}{" "}
+                      <span className="text-danger">*</span>
                     </label>
                     <input
                       type="text"
                       className="form-control modal-form-control"
-                      placeholder="Quận/Huyện, Tỉnh/Thành phố"
+                      placeholder={
+                        isVi
+                          ? "Quận/Huyện, Tỉnh/Thành phố"
+                          : "District, City / Province"
+                      }
                       value={patientAddress}
                       onChange={(e) =>
                         this.setState({ patientAddress: e.target.value })
@@ -1014,12 +1216,18 @@ class GeneralExamPage extends Component {
                   </div>
                   <div className="col-12">
                     <label className="form-label small fw-bold text-muted">
-                      Lý do khám / Triệu chứng hiện tại (nếu có)
+                      {isVi
+                        ? "Lý do khám / Lưu ý thêm (không bắt buộc)"
+                        : "Symptoms / Additional Notes (optional)"}
                     </label>
                     <textarea
                       className="form-control modal-form-control"
                       rows="2"
-                      placeholder="Mô tả tóm tắt tình trạng sức khỏe hoặc yêu cầu thêm..."
+                      placeholder={
+                        isVi
+                          ? "Mô tả tóm tắt tiền sử bệnh hoặc yêu cầu đặc biệt..."
+                          : "Brief medical history or special requests..."
+                      }
                       value={patientNote}
                       onChange={(e) =>
                         this.setState({ patientNote: e.target.value })
@@ -1038,7 +1246,7 @@ class GeneralExamPage extends Component {
             className="btn-secondary-custom"
             onClick={() => this.setState({ isOpenPackageModal: false })}
           >
-            Đóng
+            {isVi ? "Đóng" : "Close"}
           </button>
           {modalActiveTab === "detail" ? (
             <button
@@ -1046,8 +1254,10 @@ class GeneralExamPage extends Component {
               className="btn-primary-custom"
               onClick={() => this.setState({ modalActiveTab: "booking" })}
             >
-              <span>Đặt lịch khám gói này</span>
-              <i className="fa fa-arrow-right"></i>
+              <span>
+                {isVi ? "Đặt lịch khám gói này" : "Proceed to Booking"}
+              </span>
+              <ArrowRight size={15} />
             </button>
           ) : (
             <button
@@ -1058,13 +1268,13 @@ class GeneralExamPage extends Component {
             >
               {isSubmittingBooking ? (
                 <>
-                  <span className="spinner-border spinner-border-sm me-2"></span>
-                  Đang xử lý...
+                  <Loader2 size={15} className="ge-spin" />
+                  <span>{isVi ? "Đang xử lý..." : "Submitting..."}</span>
                 </>
               ) : (
                 <>
-                  <i className="fa fa-check"></i>
-                  <span>Xác nhận đặt lịch</span>
+                  <Check size={15} />
+                  <span>{isVi ? "Xác nhận đặt lịch" : "Confirm Booking"}</span>
                 </>
               )}
             </button>
@@ -1074,414 +1284,436 @@ class GeneralExamPage extends Component {
     );
   };
 
-  renderFacilityModal = () => {
-    const { isOpenFacilityModal, selectedFacility, facilityPackages } =
-      this.state;
-
-    if (!selectedFacility) return null;
-
-    return (
-      <Modal
-        show={isOpenFacilityModal}
-        onHide={() => this.setState({ isOpenFacilityModal: false })}
-        className="general-modal"
-        centered
-        size="lg"
-      >
-        <div className="modal-header">
-          <div className="modal-title">
-            <i className="fa fa-hospital-o"></i>
-            <span>Thông tin cơ sở y tế</span>
-          </div>
-          <button
-            className="close-btn"
-            onClick={() => this.setState({ isOpenFacilityModal: false })}
-          >
-            <i className="fa fa-times"></i>
-          </button>
-        </div>
-
-        <div className="modal-body">
-          <div className="d-flex align-items-center gap-3 mb-4">
-            <div
-              style={{
-                width: "80px",
-                height: "80px",
-                borderRadius: "16px",
-                border: "1px solid #e2e8f0",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "#f8fafc",
-                padding: "8px",
-              }}
-            >
-              <img
-                src={this.getImageUrl(
-                  selectedFacility.logo,
-                  DEFAULT_FACILITY_LOGO
-                )}
-                alt={selectedFacility.name}
-                style={{
-                  maxWidth: "100%",
-                  maxHeight: "100%",
-                  objectFit: "contain",
-                }}
-                onError={(e) => {
-                  e.target.src = DEFAULT_FACILITY_LOGO;
-                }}
-              />
-            </div>
-            <div>
-              <h4 className="fw-bold text-dark mb-1">
-                {selectedFacility.name}
-              </h4>
-              <p className="text-muted small mb-1">
-                <i className="fa fa-map-marker text-danger me-1"></i>
-                {selectedFacility.address || "Việt Nam"}
-              </p>
-              {selectedFacility.phone && (
-                <p className="text-muted small mb-0">
-                  <i className="fa fa-phone text-primary me-1"></i>
-                  Hotline: {selectedFacility.phone}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {selectedFacility.description && (
-            <div className="mb-4">
-              <h6 className="fw-bold text-dark mb-2">Giới thiệu</h6>
-              <p className="text-muted small" style={{ lineHeight: 1.6 }}>
-                {selectedFacility.description}
-              </p>
-            </div>
-          )}
-
-          {/* Packages of this facility */}
-          <div>
-            <h6 className="fw-bold text-dark mb-3">
-              Các gói khám tại cơ sở này ({facilityPackages.length})
-            </h6>
-            {facilityPackages.length > 0 ? (
-              <div className="row g-3">
-                {facilityPackages.map((pkg) => (
-                  <div key={pkg.id} className="col-md-6 col-12">
-                    <div
-                      className="p-3 border rounded-3 d-flex align-items-center justify-content-between"
-                      style={{
-                        background: "#f8fafc",
-                        cursor: "pointer",
-                        transition: "all 0.2s",
-                      }}
-                      onClick={() => {
-                        this.setState({
-                          isOpenFacilityModal: false,
-                          selectedPackage: pkg,
-                          modalActiveTab: "detail",
-                          isOpenPackageModal: true,
-                        });
-                      }}
-                    >
-                      <div>
-                        <div
-                          className="fw-bold text-dark mb-1"
-                          style={{ fontSize: "13.5px" }}
-                        >
-                          {pkg.name}
-                        </div>
-                        <div className="text-danger fw-bold small">
-                          {this.formatPrice(pkg.price)}
-                        </div>
-                      </div>
-                      <button className="btn btn-sm btn-outline-primary rounded-pill">
-                        Chi tiết
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-muted small fst-italic">
-                Hiện tại chưa có gói khám nào liên kết với cơ sở này.
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="modal-footer">
-          <button
-            type="button"
-            className="btn-secondary-custom"
-            onClick={() => this.setState({ isOpenFacilityModal: false })}
-          >
-            Đóng
-          </button>
-        </div>
-      </Modal>
-    );
-  };
-
   render() {
-    const {
-      packages,
-      facilities,
-      loading,
-      error,
-      filters,
-      filterOptions,
-      searchMode,
-      searchResults,
-      selectedCategoryChip,
-    } = this.state;
+    const isVi = this.props.language !== LANGUAGE.EN;
+    const { packages, hospitalInfo, loading, error, filters } = this.state;
 
-    if (loading) {
-      return (
-        <div className="general-exam-page">
-          <HomeHeader isShowBanner={false} />
-          <div className="container py-5 text-center">
-            <div
-              className="spinner-border text-primary"
-              style={{ width: "3rem", height: "3rem" }}
-              role="status"
-            >
-              <span className="visually-hidden">Loading...</span>
-            </div>
-            <p className="mt-3 text-muted fw-semibold">
-              Đang tải danh sách gói khám & cơ sở y tế...
-            </p>
-          </div>
-        </div>
-      );
-    }
+    const displayedPackages = this.getFilteredPackages();
+    const categories = Array.from(
+      new Set(packages.map((p) => p.category).filter(Boolean))
+    );
+    const hasActiveFilter = Boolean(
+      filters.keyword ||
+        filters.category ||
+        filters.gender ||
+        filters.sortBy !== "featured"
+    );
 
-    if (error) {
-      return (
-        <div className="general-exam-page">
-          <HomeHeader isShowBanner={false} />
-          <div className="container py-5">
-            <div className="alert alert-danger shadow-sm" role="alert">
-              <i className="fa fa-exclamation-triangle me-2"></i>
-              {error}
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    const displayedPackages = searchMode
-      ? searchResults.packages
-      : packages;
-    const displayedFacilities = searchMode
-      ? searchResults.facilities
-      : facilities;
+    const hospitalName =
+      hospitalInfo?.name ||
+      (isVi
+        ? "Bệnh viện Đa khoa Quốc tế Life Care"
+        : "Life Care International Hospital");
+    const hospitalAddress =
+      hospitalInfo?.address ||
+      (isVi
+        ? "Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng"
+        : "Hoa Hai, Ngu Hanh Son, Da Nang");
+    const hospitalPhone = hospitalInfo?.phone || "1900-2805";
+    const hospitalRating = hospitalInfo?.rating || "4.9";
 
     return (
       <div className="general-exam-page">
         <HomeHeader isShowBanner={false} />
 
-        <div className="container">
-          {/* Breadcrumb */}
-          <div className="custom-breadcrumb">
-            <ol className="breadcrumb">
-              <li className="breadcrumb-item">
-                <a
-                  href="/"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    this.props.navigate("/home");
-                  }}
-                >
-                  <i className="fa fa-home"></i> Trang chủ
-                </a>
-              </li>
-              <li className="breadcrumb-item active">Khám tổng quát</li>
-            </ol>
-          </div>
+        {/* 1. HERO BANNER ĐỒNG BỘ LIFE CARE */}
+        <section className="ge-hero-banner">
+          <div className="ge-hero-inner">
+            <nav className="ge-breadcrumb" aria-label="Breadcrumb">
+              <button
+                type="button"
+                onClick={() => this.props.navigate("/home")}
+              >
+                <Home size={14} />
+                <span>{isVi ? "Trang chủ" : "Home"}</span>
+              </button>
+              <ChevronRight size={14} className="sep" />
+              <span className="current">
+                {isVi ? "Gói khám tổng quát" : "Health Check-Up Packages"}
+              </span>
+            </nav>
 
-          {/* Hero Section */}
-          <div className="hero-section">
-            <div className="hero-badge">
-              <i className="fa fa-shield"></i>
-              Bảo vệ sức khỏe chủ động
+            <div className="ge-hero-badge">
+              <ShieldCheck size={14} />
+              <span>
+                {isVi
+                  ? "KHÁM TỔNG QUÁT · BỆNH VIỆN ĐA KHOA QUỐC TẾ LIFE CARE"
+                  : "HEALTH SCREENING · LIFE CARE INTERNATIONAL HOSPITAL"}
+              </span>
             </div>
-            <h1 className="hero-title">Gói Khám Sức Khỏe Toàn Diện</h1>
-            <p className="hero-desc">
-              Lựa chọn các gói khám tổng quát chất lượng cao từ các bệnh viện và
-              phòng khám hàng đầu, với lịch hẹn nhanh chóng và bảng giá minh bạch.
+
+            <h1 className="ge-hero-title">
+              {isVi ? (
+                <>
+                  Gói Khám Sức Khỏe <span>Toàn Diện &amp; Minh Bạch</span>
+                </>
+              ) : (
+                <>
+                  Comprehensive <span>Health Check-Up Packages</span>
+                </>
+              )}
+            </h1>
+
+            <p className="ge-hero-sub">
+              {isVi
+                ? "Chủ động tầm soát sức khỏe định kỳ với quy trình khép kín trong 1 buổi tại Life Care — bác sĩ chuyên khoa trực tiếp đọc kết quả và bảng giá trọn gói không phát sinh."
+                : "Proactive preventive screening in a single streamlined visit at Life Care — specialist physicians review every result with transparent all-inclusive pricing."}
             </p>
-          </div>
 
-          {/* Search & Filter Panel (Replaced ugly yellow box with modern medical cyan UI) */}
-          <div className="filter-panel">
-            <div className="row g-3">
-              <div className="col-lg-5 col-md-12">
-                <div className="search-input-group">
-                  <i className="fa fa-search search-icon"></i>
-                  <input
-                    type="text"
-                    className="form-control search-control"
-                    placeholder="Tìm gói khám, bệnh viện, phòng khám..."
-                    value={filters.keyword}
-                    onChange={(e) =>
-                      this.handleFilterChange("keyword", e.target.value)
-                    }
-                    onKeyPress={(e) =>
-                      e.key === "Enter" && this.handleSearch()
-                    }
-                  />
-                </div>
+            <div className="ge-hero-metrics">
+              <div className="metric-pill">
+                <ClipboardList size={15} />
+                <span>
+                  {isVi
+                    ? `${packages.length || 8} gói khám chuẩn y khoa`
+                    : `${packages.length || 8} clinical check-up packages`}
+                </span>
               </div>
-
-              <div className="col-lg-3 col-md-4 col-sm-6">
-                <select
-                  className="form-select filter-select"
-                  value={filters.category}
-                  onChange={(e) =>
-                    this.handleFilterChange("category", e.target.value)
-                  }
-                >
-                  <option value="">Tất cả danh mục</option>
-                  {filterOptions.categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
+              <div className="metric-pill">
+                <Clock size={15} />
+                <span>
+                  {isVi
+                    ? "Khám khép kín · Trả kết quả trong ngày"
+                    : "Same-day diagnostic results"}
+                </span>
               </div>
-
-              <div className="col-lg-2 col-md-4 col-sm-6">
-                <select
-                  className="form-select filter-select"
-                  value={filters.gender}
-                  onChange={(e) =>
-                    this.handleFilterChange("gender", e.target.value)
-                  }
-                >
-                  <option value="">Giới tính</option>
-                  <option value="male">Nam</option>
-                  <option value="female">Nữ</option>
-                  <option value="both">Cả hai</option>
-                </select>
-              </div>
-
-              <div className="col-lg-2 col-md-4 col-12">
-                <div className="filter-actions">
-                  <button
-                    className="btn-search"
-                    type="button"
-                    onClick={this.handleSearch}
-                  >
-                    <i className="fa fa-filter"></i>
-                    Lọc
-                  </button>
-                  <button
-                    className="btn-reset"
-                    type="button"
-                    title="Xóa bộ lọc"
-                    onClick={this.handleResetFilters}
-                  >
-                    <i className="fa fa-refresh"></i>
-                  </button>
-                </div>
+              <div className="metric-pill">
+                <ShieldCheck size={15} />
+                <span>
+                  {isVi
+                    ? "Đặt lịch 0đ · Hỗ trợ BHYT & bảo lãnh"
+                    : "Free booking · Insurance supported"}
+                </span>
               </div>
             </div>
+          </div>
+        </section>
 
-            {/* Quick Category Chips */}
-            {filterOptions.categories.length > 0 && (
-              <div className="quick-categories">
-                <span className="quick-label">
-                  <i className="fa fa-tags me-1"></i> Danh mục:
+        {/* 2. MAIN CONTENT (1480px) */}
+        <main className="ge-main">
+          {/* Floating Filter & Sort Panel */}
+          <section className="ge-filter-panel">
+            <div className="ge-filter-row">
+              <div className="ge-search-box">
+                <Search size={17} className="search-icon" />
+                <input
+                  type="text"
+                  placeholder={
+                    isVi
+                      ? "Tìm tên gói khám, xét nghiệm, nội soi, tầm soát ung thư..."
+                      : "Search packages, lab tests, endoscopy, cancer screening..."
+                  }
+                  value={filters.keyword}
+                  onChange={(e) =>
+                    this.handleFilterChange("keyword", e.target.value)
+                  }
+                />
+                {filters.keyword && (
+                  <button
+                    type="button"
+                    className="btn-clear-search"
+                    aria-label="Clear search"
+                    onClick={() => this.handleFilterChange("keyword", "")}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+
+              <select
+                className="ge-select"
+                value={filters.gender}
+                onChange={(e) =>
+                  this.handleFilterChange("gender", e.target.value)
+                }
+              >
+                <option value="">
+                  {isVi ? "Tất cả đối tượng" : "All genders"}
+                </option>
+                <option value="both">
+                  {isVi ? "Dùng chung Nam & Nữ" : "Unisex (Men & Women)"}
+                </option>
+                <option value="female">
+                  {isVi ? "Dành cho Nữ" : "Women"}
+                </option>
+                <option value="male">{isVi ? "Dành cho Nam" : "Men"}</option>
+              </select>
+
+              <select
+                className="ge-select"
+                value={filters.sortBy}
+                onChange={(e) =>
+                  this.handleFilterChange("sortBy", e.target.value)
+                }
+              >
+                <option value="featured">
+                  {isVi ? "Sắp xếp: Nổi bật" : "Sort: Featured"}
+                </option>
+                <option value="price_asc">
+                  {isVi ? "Giá: Thấp đến Cao" : "Price: Low to High"}
+                </option>
+                <option value="price_desc">
+                  {isVi ? "Giá: Cao đến Thấp" : "Price: High to Low"}
+                </option>
+                <option value="duration_asc">
+                  {isVi ? "Thời gian khám nhanh nhất" : "Shortest Duration"}
+                </option>
+              </select>
+
+              <button
+                type="button"
+                className={`ge-reset-btn ${hasActiveFilter ? "is-active" : ""}`}
+                title={isVi ? "Đặt lại bộ lọc" : "Reset filters"}
+                disabled={!hasActiveFilter}
+                onClick={this.handleResetFilters}
+              >
+                <RotateCcw size={15} />
+                <span>{isVi ? "Đặt lại" : "Reset"}</span>
+              </button>
+            </div>
+
+            {categories.length > 0 && (
+              <div className="ge-category-chips">
+                <span className="chips-label">
+                  <Tag size={13} />
+                  <span>{isVi ? "Danh mục:" : "Category:"}</span>
                 </span>
-                <span
+                <button
+                  type="button"
                   className={`cat-chip ${
-                    selectedCategoryChip === "" ? "active" : ""
+                    filters.category === "" ? "active" : ""
                   }`}
                   onClick={() => this.handleCategoryChipClick("")}
                 >
-                  Tất cả
-                </span>
-                {filterOptions.categories.map((cat) => (
-                  <span
+                  {isVi ? `Tất cả (${packages.length})` : `All (${packages.length})`}
+                </button>
+                {categories.map((cat) => (
+                  <button
                     key={cat}
+                    type="button"
                     className={`cat-chip ${
-                      selectedCategoryChip === cat ? "active" : ""
+                      filters.category === cat ? "active" : ""
                     }`}
                     onClick={() => this.handleCategoryChipClick(cat)}
                   >
-                    {cat}
-                  </span>
+                    {this.getCategoryLabel(cat)}
+                  </button>
                 ))}
               </div>
             )}
+          </section>
+
+          {/* Packages List Header */}
+          <div className="ge-section-head">
+            <div>
+              <span className="section-eyebrow">
+                {isVi ? "BẢNG GIÁ NIÊM YẾT TRỌN GÓI" : "TRANSPARENT PRICING"}
+              </span>
+              <h2>
+                {hasActiveFilter
+                  ? isVi
+                    ? "Gói khám phù hợp với bộ lọc"
+                    : "Matching Check-Up Packages"
+                  : isVi
+                  ? "Danh sách gói khám sức khỏe"
+                  : "All Health Check-Up Packages"}
+              </h2>
+            </div>
+            <span className="ge-count-pill">
+              {isVi
+                ? `Hiển thị ${displayedPackages.length} / ${packages.length} gói khám`
+                : `Showing ${displayedPackages.length} of ${packages.length} packages`}
+            </span>
           </div>
 
-          {/* Section: Danh sách gói khám */}
-          <div className="mb-5">
-            <div className="section-header">
-              <div className="section-title-wrap">
-                <div className="section-badge">Gói khám được chọn lọc</div>
-                <h2 className="section-title">
-                  {searchMode ? "Kết quả tìm kiếm gói khám" : "Gói khám nổi bật"}
-                </h2>
+          {/* Packages Grid / States */}
+          {loading ? (
+            <div className="ge-state-box">
+              <Loader2 size={32} className="ge-spin" />
+              <p>
+                {isVi
+                  ? "Đang tải danh sách gói khám sức khỏe..."
+                  : "Loading health check-up packages..."}
+              </p>
+            </div>
+          ) : error ? (
+            <div className="ge-state-box is-error">
+              <AlertCircle size={32} />
+              <h3>{isVi ? "Không thể tải dữ liệu" : "Failed to load data"}</h3>
+              <p>{error}</p>
+              <button
+                type="button"
+                className="btn-state-primary"
+                onClick={() => this.fetchData()}
+              >
+                <RotateCcw size={15} />
+                <span>{isVi ? "Thử lại" : "Retry"}</span>
+              </button>
+            </div>
+          ) : displayedPackages.length > 0 ? (
+            <div className="ge-packages-grid">
+              {displayedPackages.map((pkg) => this.renderPackageCard(pkg))}
+            </div>
+          ) : (
+            <div className="ge-state-box">
+              <Search size={34} />
+              <h3>
+                {isVi
+                  ? "Không tìm thấy gói khám phù hợp"
+                  : "No matching packages found"}
+              </h3>
+              <p>
+                {isVi
+                  ? "Hãy thử từ khóa khác hoặc đặt lại bộ lọc để xem toàn bộ 8 gói khám tại Life Care."
+                  : "Try another keyword or reset your filters to view all Life Care check-up packages."}
+              </p>
+              <button
+                type="button"
+                className="btn-state-primary"
+                onClick={this.handleResetFilters}
+              >
+                <RotateCcw size={15} />
+                <span>{isVi ? "Xem tất cả gói khám" : "Show all packages"}</span>
+              </button>
+            </div>
+          )}
+
+          {/* 3. TRUNG TÂM KHÁM TỔNG QUÁT LIFE CARE & HƯỚNG DẪN CHUẨN BỊ */}
+          <section className="ge-center-card">
+            <div className="center-left">
+              <div className="center-eyebrow">
+                <Building2 size={14} />
+                <span>
+                  {isVi
+                    ? "TRUNG TÂM KHÁM TỔNG QUÁT LIFE CARE"
+                    : "LIFE CARE HEALTH SCREENING CENTER"}
+                </span>
               </div>
-              <div className="result-count">
-                Hiển thị {displayedPackages.length} gói khám
+
+              <h3>{hospitalName}</h3>
+
+              <div className="center-meta-row">
+                <span>
+                  <MapPin size={14} />
+                  {hospitalAddress}
+                </span>
+                <span>
+                  <Phone size={14} />
+                  Hotline: <strong>{hospitalPhone}</strong>
+                </span>
+                <span className="rating-chip">
+                  <Star size={13} fill="#f59e0b" color="#f59e0b" />
+                  <strong>{hospitalRating}</strong> / 5
+                </span>
+              </div>
+
+              <div className="prep-steps-grid">
+                <div className="prep-step">
+                  <span className="step-num">01</span>
+                  <div>
+                    <strong>
+                      {isVi ? "Nhịn ăn 8 tiếng trước khám" : "Fast for 8 hours"}
+                    </strong>
+                    <p>
+                      {isVi
+                        ? "Chỉ uống nước lọc trước khi lấy mẫu máu buổi sáng để chỉ số đường huyết và mỡ máu chính xác."
+                        : "Drink plain water only before morning blood draws for accurate glucose and lipid panels."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="prep-step">
+                  <span className="step-num">02</span>
+                  <div>
+                    <strong>
+                      {isVi ? "Mang CCCD / BHYT & hồ sơ cũ" : "Bring ID & prior records"}
+                    </strong>
+                    <p>
+                      {isVi
+                        ? "Hỗ trợ check-in ưu tiên tại Quầy Lễ tân Tầng 1 và đối chiếu kết quả xét nghiệm cũ nếu có."
+                        : "Priority FastTrack check-in at Floor 1 Reception; bring prior lab reports for comparison."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="prep-step">
+                  <span className="step-num">03</span>
+                  <div>
+                    <strong>
+                      {isVi ? "Khép kín 1 buổi · Đọc kết quả trực tiếp" : "Single-visit review"}
+                    </strong>
+                    <p>
+                      {isVi
+                        ? "Điều dưỡng hướng dẫn từng trạm xét nghiệm và bác sĩ chuyên khoa tư vấn chi tiết ngay trong ngày."
+                        : "Dedicated nursing guidance between stations with same-day specialist consultation."}
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {displayedPackages.length > 0 ? (
-              <div className="row g-4">
-                {displayedPackages.map((pkg) => this.renderPackageCard(pkg))}
-              </div>
-            ) : (
-              <div className="empty-state">
-                <i className="fa fa-search empty-icon"></i>
-                <h4 className="empty-title">Không tìm thấy gói khám phù hợp</h4>
-                <p className="empty-desc">
-                  Thử tìm kiếm với từ khóa khác hoặc bấm nút làm mới bộ lọc để
-                  xem tất cả các gói khám.
+            <div className="center-right">
+              <div className="guidance-box">
+                <span className="guidance-eyebrow">
+                  {isVi ? "CHƯA CHỌN ĐƯỢC GÓI?" : "NEED HELP CHOOSING?"}
+                </span>
+                <h4>
+                  {isVi
+                    ? "Cần bác sĩ tư vấn chọn gói phù hợp độ tuổi?"
+                    : "Not sure which package fits your age & needs?"}
+                </h4>
+                <p>
+                  {isVi
+                    ? "Làm bài đánh giá sức khỏe miễn phí trong 2 phút hoặc nhắn trực tiếp với bác sĩ Nội tổng quát Life Care."
+                    : "Take a 2-minute free health assessment or message a Life Care General Medicine doctor directly."}
                 </p>
-                <button
-                  className="btn btn-outline-primary rounded-pill px-4"
-                  onClick={this.handleResetFilters}
-                >
-                  <i className="fa fa-refresh me-2"></i>Làm mới bộ lọc
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Section: Cơ sở y tế triển khai */}
-          <div className="mb-5">
-            <div className="section-header">
-              <div className="section-title-wrap">
-                <div className="section-badge">Hệ thống liên kết</div>
-                <h2 className="section-title">Cơ sở y tế triển khai</h2>
-              </div>
-              <div className="result-count">
-                {displayedFacilities.length} cơ sở
+                <div className="guidance-actions">
+                  <button
+                    type="button"
+                    className="btn-guide-primary"
+                    onClick={() =>
+                      this.props.navigate("/chat-patient?doctorId=1")
+                    }
+                  >
+                    <MessageCircle size={15} />
+                    <span>
+                      {isVi ? "Chat bác sĩ tư vấn" : "Chat with a Doctor"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-guide-outline"
+                    onClick={() => this.props.navigate("/health-test")}
+                  >
+                    <ClipboardList size={15} />
+                    <span>
+                      {isVi ? "Làm bài test sức khỏe" : "Take Health Test"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-guide-link"
+                    onClick={() =>
+                      this.props.navigate("/medical-facility?tab=process")
+                    }
+                  >
+                    <span>
+                      {isVi
+                        ? "Xem quy trình & chính sách BHYT tại viện"
+                        : "View Hospital Process & Insurance"}
+                    </span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
               </div>
             </div>
-
-            {displayedFacilities.length > 0 ? (
-              <div className="row g-4">
-                {displayedFacilities.map((f) => this.renderFacilityCard(f))}
-              </div>
-            ) : (
-              <div className="empty-state">
-                <i className="fa fa-hospital-o empty-icon"></i>
-                <h4 className="empty-title">Chưa có cơ sở y tế phù hợp</h4>
-              </div>
-            )}
-          </div>
-        </div>
+          </section>
+        </main>
 
         {/* Package Detail & Booking Modal */}
         {this.renderPackageModal()}
 
-        {/* Facility Info Modal */}
-        {this.renderFacilityModal()}
+        <HomeFooter />
       </div>
     );
   }

@@ -2,13 +2,19 @@ import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
 import {
+  Building2,
   CalendarCheck,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  HeartPulse,
   HelpCircle,
   LogOut,
   Menu,
   MessageCircle,
   Search,
+  ShieldCheck,
+  Star,
   Ticket,
   User,
   X,
@@ -22,8 +28,10 @@ import * as actions from "../../store/actions";
 import { postLogout } from "../../services/userServices";
 import { disconnectSocket } from "../../socket";
 import lifeCareLogo from "../../assets/images/lifecare-logo.svg";
-import heroBanner1 from "../../assets/images/banner/lifecare-hero-1.jpg";
-import heroBanner3 from "../../assets/images/banner/lifecare-hero-3.jpg";
+import heroHospitalExterior from "../../assets/images/banner/lifecare-hospital-exterior.jpg";
+import heroReceptionLobby from "../../assets/images/banner/lifecare-reception-lobby.jpg";
+import heroConsultationReal from "../../assets/images/banner/lifecare-consultation-real.jpg";
+import heroDoctorsTeamReal from "../../assets/images/banner/lifecare-doctors-team-real.jpg";
 
 const getAccountInitials = (firstName = "", lastName = "", name = "") => {
   const full = `${firstName} ${lastName}`.trim() || String(name || "").trim();
@@ -80,7 +88,7 @@ class HomeHeader extends Component {
       this.startMetricsCountUp();
       this.bannerTimer = setInterval(() => {
         this.setState((prev) => ({
-          activeBannerIndex: (prev.activeBannerIndex + 1) % 2,
+          activeBannerIndex: (prev.activeBannerIndex + 1) % 4,
         }));
       }, 4500);
     }
@@ -267,22 +275,44 @@ class HomeHeader extends Component {
 
     const banners = [
       {
-        img: heroBanner1,
-        alt: "Life Care — Khám chuyên khoa cùng bác sĩ tận tâm",
-        tag: isVi ? "Life Care • Khám Chuyên Khoa" : "Life Care • Specialists",
+        img: heroHospitalExterior,
+        alt: "Bệnh viện Đa khoa Quốc tế Life Care — Toàn cảnh khuôn viên bệnh viện",
+        tag: isVi ? "Life Care • Toàn Cảnh Bệnh Viện" : "Life Care • Hospital Campus",
         title: isVi
-          ? "Thăm khám tận tâm cùng đội ngũ bác sĩ đầu ngành"
-          : "Compassionate care with top specialist doctors",
-        route: "/doctors",
+          ? "Bệnh viện Đa khoa Quốc tế Life Care — Không gian y tế xanh chuẩn quốc tế"
+          : "Life Care International Hospital — Modern green medical campus",
+        route: "/medical-facility",
+        objectPosition: "center 38%",
       },
       {
-        img: heroBanner3,
-        alt: "Life Care — Trung tâm chẩn đoán công nghệ cao",
-        tag: isVi ? "Life Care • Công Nghệ Cao" : "Life Care • High-Tech Care",
+        img: heroReceptionLobby,
+        alt: "Life Care — Đại sảnh lễ tân & khu vực tiếp đón FastTrack",
+        tag: isVi ? "Life Care • Sảnh Lễ Tân FastTrack" : "Life Care • FastTrack Lobby",
         title: isVi
-          ? "Hệ thống MRI 3.0T & chẩn đoán hiện đại chuẩn quốc tế"
-          : "Modern 3.0T MRI & international-standard diagnostics",
-        route: "/medical-facility",
+          ? "Khu vực tiếp đón hiện đại, check-in QR nhanh chóng không cần chờ đợi"
+          : "Welcoming reception lobby with 5-second QR FastTrack check-in",
+        route: "/medical-facility?tab=process",
+        objectPosition: "center 52%",
+      },
+      {
+        img: heroConsultationReal,
+        alt: "Life Care — Bác sĩ chuyên khoa tư vấn trực tiếp cùng người bệnh",
+        tag: isVi ? "Life Care • Khám Chuyên Khoa" : "Life Care • Specialists",
+        title: isVi
+          ? "Thăm khám tận tâm cùng đội ngũ bác sĩ chuyên khoa giàu kinh nghiệm"
+          : "Compassionate consultation with experienced specialist doctors",
+        route: "/doctors",
+        objectPosition: "center 22%",
+      },
+      {
+        img: heroDoctorsTeamReal,
+        alt: "Life Care — Đội ngũ bác sĩ chuyên khoa tại Bệnh viện Đa khoa Quốc tế Life Care",
+        tag: isVi ? "Life Care • Đội Ngũ Y Bác Sĩ" : "Life Care • Medical Team",
+        title: isVi
+          ? "Hội chẩn đa chuyên khoa & đồng hành chăm sóc sức khỏe toàn diện"
+          : "Multidisciplinary medical specialists dedicated to your care",
+        route: "/doctors",
+        objectPosition: "center 24%",
       },
     ];
 
@@ -597,12 +627,11 @@ class HomeHeader extends Component {
               <div className="lifecare-hero-inner">
                 {/* Left Column: Value Prop + Search + CTA */}
                 <div className="hero-left">
-                  <div className="hero-eyebrow">
-                    <span className="pulse-dot"></span>
-                    <span>
+                  <div className="hero-script-wrap">
+                    <span className="hero-script-tagline">
                       {isVi
-                        ? "Hệ thống Y tế Thông minh • Life Care"
-                        : "Smart Healthcare Platform • Life Care"}
+                        ? "Chăm sóc tận tâm, đặt lịch nhẹ nhàng"
+                        : "Compassionate care, effortless booking"}
                     </span>
                   </div>
 
@@ -681,7 +710,7 @@ class HomeHeader extends Component {
                       className="btn-hero-primary"
                       onClick={() => this.handleQuickNavigate("/doctors")}
                     >
-                      <i className="fa fa-calendar-check-o"></i>
+                      <CalendarCheck size={17} />
                       <span>
                         {isVi ? "Đặt lịch khám ngay" : "Book Appointment"}
                       </span>
@@ -689,9 +718,11 @@ class HomeHeader extends Component {
                     <button
                       type="button"
                       className="btn-hero-outline"
-                      onClick={() => this.handleQuickNavigate("/medical-facility")}
+                      onClick={() =>
+                        this.handleQuickNavigate("/medical-facility")
+                      }
                     >
-                      <i className="fa fa-hospital-o"></i>
+                      <Building2 size={17} />
                       <span>
                         {isVi ? "Khám chữa bệnh tại viện" : "Hospital Care"}
                       </span>
@@ -713,8 +744,14 @@ class HomeHeader extends Component {
                     </div>
                     <div className="metric-sep"></div>
                     <div className="metric-item">
-                      <strong>
-                        {metricRating.toFixed(1)} <i className="fa fa-star"></i>
+                      <strong className="metric-rating-row">
+                        <span>{metricRating.toFixed(1)}</span>
+                        <Star
+                          size={15}
+                          fill="#f59e0b"
+                          color="#f59e0b"
+                          strokeWidth={1.8}
+                        />
                       </strong>
                       <span>{isVi ? "Đánh giá hài lòng" : "Patient rating"}</span>
                     </div>
@@ -725,7 +762,7 @@ class HomeHeader extends Component {
                 <div className="hero-right">
                   <div className="hero-slider-card">
                     <div className="floating-badge top-badge">
-                      <i className="fa fa-check-circle"></i>
+                      <ShieldCheck size={15} strokeWidth={2.2} />
                       <span>
                         {isVi
                           ? "100% Bác sĩ có CCHN"
@@ -746,6 +783,10 @@ class HomeHeader extends Component {
                             src={banner.img}
                             alt={banner.alt}
                             className="banner-img"
+                            style={{
+                              objectPosition:
+                                banner.objectPosition || "center 30%",
+                            }}
                           />
                           <div className="banner-caption-overlay">
                             <span className="caption-tag">{banner.tag}</span>
@@ -766,7 +807,7 @@ class HomeHeader extends Component {
                           }))
                         }
                       >
-                        <i className="fa fa-chevron-left"></i>
+                        <ChevronLeft size={16} />
                       </button>
 
                       <button
@@ -780,7 +821,7 @@ class HomeHeader extends Component {
                           }))
                         }
                       >
-                        <i className="fa fa-chevron-right"></i>
+                        <ChevronRight size={16} />
                       </button>
 
                       <div className="banner-dots">
@@ -802,7 +843,7 @@ class HomeHeader extends Component {
 
                     <div className="floating-badge bottom-badge">
                       <div className="badge-icon-wrap">
-                        <i className="fa fa-heartbeat"></i>
+                        <HeartPulse size={18} strokeWidth={2.1} />
                       </div>
                       <div className="badge-text-wrap">
                         <strong>

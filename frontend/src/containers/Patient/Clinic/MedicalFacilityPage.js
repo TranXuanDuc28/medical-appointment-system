@@ -1,33 +1,28 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import { withRouter } from "react-router-dom";
+import { Link, withRouter } from "react-router-dom";
 import { Modal } from "react-bootstrap";
 import { toast } from "react-toastify";
 import {
   Activity,
   Ambulance,
+  ArrowUpRight,
   Baby,
   BedDouble,
-  Bone,
-  Brain,
-  BriefcaseMedical,
   Building2,
   CalendarCheck,
   CalendarPlus,
   Check,
   CheckCircle2,
+  ChevronRight,
   Cpu,
   CreditCard,
-  Ear,
-  Eye,
   FileText,
   FlaskConical,
-  HeartHandshake,
-  HeartPulse,
+  Home,
   IdCard,
   Info,
   ListChecks,
-  ListOrdered,
   Loader2,
   Map as MapIcon,
   MapPin,
@@ -37,33 +32,18 @@ import {
   Star,
   Stethoscope,
   Users,
-  Wind,
   X,
 } from "lucide-react";
 import HomeHeader from "../../HomePage/HomeHeader";
 import HomeFooter from "../../HomePage/HomeFooter";
+import hospitalHeroBg from "../../../assets/images/banner/hospital-hero-consultation.jpg";
 import { getHospitalPortal } from "../../../services/userServices";
 import { LANGUAGE } from "../../../utils";
+import {
+  getDepartmentPhoto,
+  getSpecialty3DIcon,
+} from "../../../utils/specialtyIcons";
 import "./MedicalFacilityPage.scss";
-
-// Icon Lucide & sắc độ pastel y tế dịu mắt cho từng thẻ khoa (chỉ phục vụ giao diện)
-const DEPT_ICON_STYLES = {
-  teal: { bg: "#ccfbf1", border: "#99f6e4", color: "#0f766e", accent: "#0d9488" },
-  sky: { bg: "#e0f2fe", border: "#bae6fd", color: "#0369a1", accent: "#0284c7" },
-};
-
-const DEPT_VISUAL_THEMES = [
-  { icon: Stethoscope, tone: DEPT_ICON_STYLES.teal },
-  { icon: HeartPulse, tone: DEPT_ICON_STYLES.sky },
-  { icon: Baby, tone: DEPT_ICON_STYLES.teal },
-  { icon: Pill, tone: DEPT_ICON_STYLES.sky },
-  { icon: Bone, tone: DEPT_ICON_STYLES.teal },
-  { icon: Ear, tone: DEPT_ICON_STYLES.sky },
-  { icon: Eye, tone: DEPT_ICON_STYLES.teal },
-  { icon: Brain, tone: DEPT_ICON_STYLES.sky },
-  { icon: Wind, tone: DEPT_ICON_STYLES.teal },
-  { icon: HeartHandshake, tone: DEPT_ICON_STYLES.sky },
-];
 
 // Ánh xạ mã icon lưu trong DB sang component icon từ lucide-react
 const DB_ICON_MAP = {
@@ -394,6 +374,34 @@ class MedicalFacilityPage extends Component {
     }).format(num);
   };
 
+  renderHeroTitle = (rawTitle, isVi) => {
+    const title =
+      rawTitle ||
+      (isVi
+        ? "Trung tâm khám chữa bệnh kỹ thuật cao chuẩn quốc tế"
+        : "International-Standard High-Tech Medical Center");
+    const highlights = isVi
+      ? ["chuẩn quốc tế", "kỹ thuật cao"]
+      : ["international standard", "international-standard"];
+    const lower = title.toLowerCase();
+    for (const phrase of highlights) {
+      const idx = lower.indexOf(phrase);
+      if (idx !== -1) {
+        const before = title.slice(0, idx);
+        const match = title.slice(idx, idx + phrase.length);
+        const after = title.slice(idx + phrase.length);
+        return (
+          <>
+            {before}
+            <span>{match}</span>
+            {after}
+          </>
+        );
+      }
+    }
+    return title;
+  };
+
   render() {
     const isVi = this.props.language !== LANGUAGE.EN;
     const {
@@ -483,24 +491,40 @@ class MedicalFacilityPage extends Component {
       <div className="hospital-facility-page">
         <HomeHeader isShowBanner={false} />
 
-        {/* HERO BANNER BỆNH VIỆN (DỮ LIỆU TỪ DB: hospital_profile + thống kê thực tế) */}
+        {/* EDITORIAL HERO BỆNH VIỆN PHONG CÁCH LIFE CARE AGENCY */}
         <section className="hospital-hero">
-          <div className="hospital-hero-overlay"></div>
+          <div className="hospital-hero-accent" aria-hidden="true" />
+          <div className="hospital-hero-photo-stage" aria-hidden="true">
+            <img
+              src={hospitalHeroBg}
+              alt=""
+              className="hospital-hero-photo-img"
+            />
+          </div>
+          <div className="hospital-hero-overlay" aria-hidden="true" />
           <div className="hero-inner-container">
-            <div className="hospital-badge">
-              <Building2 size={15} />
-              <span>
-                {hospital && hospital.name
-                  ? hospital.name.toUpperCase()
-                  : "LIFE CARE"}
+            <nav className="mf-hero-breadcrumb" aria-label="Breadcrumb">
+              <Link to="/home">
+                <Home size={13} />
+                <span>{isVi ? "Trang chủ" : "Home"}</span>
+              </Link>
+              <ChevronRight size={13} className="sep" />
+              <span className="current">
+                {isVi ? "Tại viện & Chuyên khoa" : "Hospital & Departments"}
+              </span>
+            </nav>
+            <div className="hero-script-wrap">
+              <span className="hero-script-tagline">
+                {isVi
+                  ? "Vì sức khỏe của bạn và gia đình"
+                  : "For the health of you and your family"}
               </span>
             </div>
             <h1 className="hero-main-title">
-              {hospital && hospital.description
-                ? hospital.description
-                : isVi
-                ? "Đang tải thông tin bệnh viện..."
-                : "Loading hospital information..."}
+              {this.renderHeroTitle(
+                hospital && hospital.description ? hospital.description : "",
+                isVi
+              )}
             </h1>
             <p className="hero-subtitle">
               {hospital && hospital.address && (
@@ -537,7 +561,7 @@ class MedicalFacilityPage extends Component {
                 <CalendarCheck size={17} />
                 <span>
                   {isVi
-                    ? "Đặt Lịch Khám Tiếp Đón Nhanh (FastTrack)"
+                    ? "Đặt lịch khám nhanh (FastTrack)"
                     : "Book Priority Check-In (FastTrack)"}
                 </span>
               </button>
@@ -548,61 +572,72 @@ class MedicalFacilityPage extends Component {
                 <MapIcon size={17} />
                 <span>
                   {isVi
-                    ? "Xem Sơ Đồ Khoa Phòng Bệnh Viện"
+                    ? "Xem sơ đồ khoa phòng"
                     : "View Hospital Floor Map"}
                 </span>
               </button>
             </div>
 
-            {/* Thống kê thực tế từ DB */}
+            {/* Thanh thống kê nổi thực tế từ DB */}
             <div className="hospital-stats-bar">
               <div className="stat-box">
-                <span className="num">{stats.departmentsCount}</span>
-                <span className="label">
-                  {isVi
-                    ? "Khoa chuyên môn đang hoạt động"
-                    : "Active specialty departments"}
+                <span className="stat-icon">
+                  <Building2 size={20} strokeWidth={1.9} />
                 </span>
+                <div className="stat-text">
+                  <span className="num">{stats.departmentsCount}</span>
+                  <span className="label">
+                    {isVi ? "Khoa chuyên môn trọng điểm" : "Specialty departments"}
+                  </span>
+                </div>
               </div>
               <div className="divider"></div>
               <div className="stat-box">
-                <span className="num">{stats.doctorsCount}</span>
-                <span className="label">
-                  {isVi
-                    ? "Bác sĩ chuyên khoa trực tiếp thăm khám"
-                    : "Active specialist physicians"}
+                <span className="stat-icon">
+                  <Stethoscope size={20} strokeWidth={1.9} />
                 </span>
+                <div className="stat-text">
+                  <span className="num">{stats.doctorsCount}</span>
+                  <span className="label">
+                    {isVi ? "Bác sĩ chuyên khoa đầu ngành" : "Specialist physicians"}
+                  </span>
+                </div>
               </div>
               <div className="divider"></div>
               <div className="stat-box">
-                <span className="num">{stats.roomsCount}</span>
-                <span className="label">
-                  {isVi
-                    ? "Phòng khám đang vận hành"
-                    : "Operational examination rooms"}
+                <span className="stat-icon">
+                  <BedDouble size={20} strokeWidth={1.9} />
                 </span>
+                <div className="stat-text">
+                  <span className="num">{stats.roomsCount}</span>
+                  <span className="label">
+                    {isVi ? "Phòng khám hiện đại" : "Modern clinic rooms"}
+                  </span>
+                </div>
               </div>
               <div className="divider"></div>
               <div className="stat-box">
-                <span className="num">{stats.packagesCount}</span>
-                <span className="label">
-                  {isVi
-                    ? "Gói khám & tầm soát sức khỏe"
-                    : "Check-up & screening packages"}
+                <span className="stat-icon">
+                  <ShieldCheck size={20} strokeWidth={1.9} />
                 </span>
+                <div className="stat-text">
+                  <span className="num">{stats.packagesCount}</span>
+                  <span className="label">
+                    {isVi ? "Gói khám & tầm soát" : "Check-up packages"}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* TABS ĐIỀU HƯỚNG NỘI BỘ BỆNH VIỆN (CĂN GIỮA, ICON LUCIDE) */}
+        {/* TABS ĐIỀU HƯỚNG NỘI BỘ BỆNH VIỆN (GỌN SẠCH, KHÔNG DƯ ICON) */}
         <div className="hospital-nav-tabs-wrapper">
           <div className="tabs-container">
             <button
               className={`tab-btn ${activeTab === "DEPARTMENTS" ? "active" : ""}`}
               onClick={() => this.setState({ activeTab: "DEPARTMENTS" })}
             >
-              <Stethoscope size={16} />
               <span>
                 {isVi ? "Các Khoa Chuyên Môn" : "Specialty Departments"}
               </span>
@@ -611,7 +646,6 @@ class MedicalFacilityPage extends Component {
               className={`tab-btn ${activeTab === "PACKAGES" ? "active" : ""}`}
               onClick={() => this.setState({ activeTab: "PACKAGES" })}
             >
-              <BriefcaseMedical size={16} />
               <span>
                 {isVi ? "Gói Khám & Tầm Soát" : "Check-Up & Screening Packages"}
               </span>
@@ -620,7 +654,6 @@ class MedicalFacilityPage extends Component {
               className={`tab-btn ${activeTab === "PROCESS" ? "active" : ""}`}
               onClick={() => this.setState({ activeTab: "PROCESS" })}
             >
-              <ListOrdered size={16} />
               <span>
                 {isVi ? "Quy Trình Khám 5 Bước" : "5-Step Care Process"}
               </span>
@@ -629,7 +662,6 @@ class MedicalFacilityPage extends Component {
               className={`tab-btn ${activeTab === "INSURANCE" ? "active" : ""}`}
               onClick={() => this.setState({ activeTab: "INSURANCE" })}
             >
-              <ShieldCheck size={16} />
               <span>
                 {isVi ? "Chính Sách BHYT & Viện Phí" : "Insurance & Fees"}
               </span>
@@ -638,7 +670,6 @@ class MedicalFacilityPage extends Component {
               className={`tab-btn ${activeTab === "FLOORS" ? "active" : ""}`}
               onClick={() => this.setState({ activeTab: "FLOORS" })}
             >
-              <Building2 size={16} />
               <span>
                 {isVi ? "Sơ Đồ Tầng & Chỉ Dẫn" : "Floor Map & Directions"}
               </span>
@@ -725,44 +756,69 @@ class MedicalFacilityPage extends Component {
                 </div>
               ) : (
                 <div className="departments-grid">
-                  {filteredDepartments.map((dept, idx) => {
-                    const theme =
-                      DEPT_VISUAL_THEMES[idx % DEPT_VISUAL_THEMES.length];
-                    const DeptIcon = theme.icon;
+                  {filteredDepartments.map((dept) => {
+                    const iconSrc = getSpecialty3DIcon(dept.name);
+                    const coverPhoto = getDepartmentPhoto(dept.name);
+                    const leadDoctorId =
+                      dept.headDoctorId ||
+                      (Array.isArray(dept.doctors) && dept.doctors.length
+                        ? dept.doctors[0].id
+                        : null);
                     return (
-                      <div key={dept.id} className="dept-card">
-                        <div className="card-accent">
-                          <div
-                            className="dept-icon-circle"
-                            style={{
-                              backgroundColor: theme.tone.bg,
-                              borderColor: theme.tone.border,
-                              color: theme.tone.color,
-                            }}
-                          >
-                            <DeptIcon size={22} />
-                          </div>
-                          <span className="room-tag">
-                            {this.formatDeptRooms(dept.rooms, isVi)}
-                          </span>
+                      <article key={dept.id} className="dept-card">
+                        <div className="dept-photo-cover">
+                          <img
+                            src={coverPhoto}
+                            alt={dept.name}
+                            className="dept-cover-img"
+                            loading="lazy"
+                          />
                         </div>
 
                         <div className="card-body">
-                          <h3 className="dept-title">{dept.name}</h3>
+                          <div className="dept-title-row">
+                            <div className="dept-icon-tile">
+                              <img
+                                src={iconSrc}
+                                alt=""
+                                className="dept-3d-icon-img"
+                              />
+                            </div>
+                            <h3 className="dept-title">{dept.name}</h3>
+                          </div>
+
                           {dept.headDoctor && (
                             <div className="doctor-in-charge">
-                              <Stethoscope size={15} className="text-primary" />
-                              <span>
-                                {isVi ? "Bác sĩ phụ trách: " : "Lead Doctor: "}
-                                <strong>{dept.headDoctor}</strong>
+                              <Stethoscope size={14} />
+                              <span className="lead-label">
+                                {isVi ? "Phụ trách:" : "Lead:"}
                               </span>
+                              {leadDoctorId ? (
+                                <Link
+                                  to={`/detail-doctor/${leadDoctorId}`}
+                                  className="lead-doctor-link"
+                                  title={
+                                    isVi
+                                      ? "Xem hồ sơ & lịch khám của bác sĩ"
+                                      : "View doctor profile & booking slots"
+                                  }
+                                >
+                                  <span>{dept.headDoctor}</span>
+                                  <ArrowUpRight
+                                    size={13}
+                                    className="lead-doctor-arrow"
+                                  />
+                                </Link>
+                              ) : (
+                                <strong>{dept.headDoctor}</strong>
+                              )}
                             </div>
                           )}
                           <p className="dept-desc">{dept.description}</p>
 
                           <div className="dept-meta">
                             <span className="meta-stat">
-                              <Users size={14} className="text-success" />
+                              <Users size={13} />
                               <span>
                                 {isVi
                                   ? `${dept.doctorCount} bác sĩ đang trực khám`
@@ -777,6 +833,7 @@ class MedicalFacilityPage extends Component {
 
                           <div className="card-actions">
                             <button
+                              type="button"
                               className="btn-book-dept"
                               onClick={() =>
                                 this.handleGoToSpecialtyBooking(dept.id)
@@ -785,13 +842,13 @@ class MedicalFacilityPage extends Component {
                               <CalendarPlus size={15} />
                               <span>
                                 {isVi
-                                  ? "Đặt Khám Tại Khoa Này"
+                                  ? "Đặt khám Tại Khoa Này"
                                   : "Book at This Department"}
                               </span>
                             </button>
                           </div>
                         </div>
-                      </div>
+                      </article>
                     );
                   })}
                 </div>
