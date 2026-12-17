@@ -44,7 +44,7 @@
 
         .cashier-avatar {
           font-size: 28px;
-          color: #0284c7;
+          color: #0f766e;
         }
 
         .cashier-info {
@@ -120,8 +120,8 @@
       }
 
       &.card-active {
-        border-color: #0284c7;
-        box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+        border-color: #0f766e;
+        box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.2);
       }
 
       .stat-icon {
@@ -134,8 +134,8 @@
         font-size: 22px;
 
         &.total {
-          background: #f0f9ff;
-          color: #0284c7;
+          background: #f2faf8;
+          color: #0f766e;
         }
 
         &.waiting {
@@ -220,8 +220,8 @@
 
           &:focus {
             outline: none;
-            border-color: #0284c7;
-            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+            border-color: #0f766e;
+            box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
           }
         }
 
@@ -265,7 +265,7 @@
 
           &.active {
             background: #ffffff;
-            color: #0284c7;
+            color: #0f766e;
             font-weight: 700;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 
@@ -340,8 +340,8 @@
 
         &:hover {
           background: #f8fafc;
-          color: #0284c7;
-          border-color: #0284c7;
+          color: #0f766e;
+          border-color: #0f766e;
           transform: rotate(90deg);
         }
       }
@@ -406,8 +406,8 @@
 
       .booking-code-badge {
         font-family: monospace;
-        background: #e0f2fe;
-        color: #0369a1;
+        background: #e8f7f3;
+        color: #0f766e;
         padding: 3px 8px;
         border-radius: 6px;
         font-weight: 700;
@@ -439,7 +439,7 @@
 
       .specialty-val {
         font-size: 12px;
-        color: #0284c7;
+        color: #0f766e;
         font-weight: 500;
       }
 
@@ -490,26 +490,26 @@
         transition: all 0.2s ease;
 
         &.btn-pay {
-          background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+          background: #0f766e;
           color: #ffffff;
           box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
 
           &:hover {
-            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+            background: #0f766e;
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
           }
         }
 
         &.btn-receipt {
-          background: #e0f2fe;
-          color: #0284c7;
+          background: #e8f7f3;
+          color: #0f766e;
 
           &:hover {
-            background: #0284c7;
+            background: #0f766e;
             color: #ffffff;
             transform: translateY(-1px);
-            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
+            box-shadow: 0 4px 10px rgba(15, 118, 110, 0.25);
           }
         }
       }
