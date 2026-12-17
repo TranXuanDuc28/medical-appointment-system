@@ -5,12 +5,10 @@ import {
   ArrowRight,
   Award,
   Building2,
-  CalendarCheck,
-  CheckCircle2,
   Home,
   Loader2,
-  MapPin,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Stethoscope,
@@ -19,15 +17,11 @@ import {
 } from "lucide-react";
 import HomeHeader from "../../HomePage/HomeHeader";
 import HomeFooter from "../../HomePage/HomeFooter";
+import doctorsHeroPhoto from "../../../assets/images/banner/doctors-hero-real.jpg";
 import { getTopDoctorServices } from "../../../services/doctorServices";
 import { getAllSpecialty } from "../../../services/userServices";
 import { LANGUAGE } from "../../../utils";
 import "./DoctorPage.scss";
-
-const AVATAR_TONES = [
-  { bg: "#ccfbf1", border: "#99f6e4", color: "#0f766e", accent: "#0d9488" },
-  { bg: "#e0f2fe", border: "#bae6fd", color: "#0369a1", accent: "#0284c7" },
-];
 
 const getInitials = (firstName = "", lastName = "") => {
   const parts = `${firstName} ${lastName}`.trim().split(/\s+/).filter(Boolean);
@@ -230,17 +224,6 @@ class DoctorPage extends Component {
       style: "currency",
       currency: "VND",
     }).format(amount);
-  };
-
-  formatRoomBadge = (rooms, isVi) => {
-    if (!Array.isArray(rooms) || rooms.length === 0) return "";
-    const first = rooms[0];
-    const fl = first.floor
-      ? isVi
-        ? ` (Tầng ${first.floor})`
-        : ` (Floor ${first.floor})`
-      : "";
-    return `${first.code}${fl}`;
   };
 
   handleDoctorClick = (doc) => {
@@ -456,69 +439,104 @@ class DoctorPage extends Component {
       <div className="doctor-page-container">
         <HomeHeader isShowBanner={false} />
 
-        {/* HERO BANNER ĐỒNG BỘ LIFE CARE */}
+        {/* COMPACT FINDER MASTHEAD HERO (KIỂU A) — CHUẨN LIFE CARE AGENCY */}
         <section className="doctor-hero-banner">
           <div className="hero-inner">
-            <div className="hero-breadcrumb">
-              <button
-                type="button"
-                onClick={() => this.props.navigate("/home")}
-              >
-                <Home size={14} />
-                <span>{isVi ? "Trang chủ" : "Home"}</span>
-              </button>
-              <span className="sep">/</span>
-              <span className="current">
-                {isVi ? "Đội ngũ bác sĩ" : "Our Doctors"}
-              </span>
+            <div className="hero-copy-col">
+              <div className="hero-breadcrumb">
+                <button
+                  type="button"
+                  onClick={() => this.props.navigate("/home")}
+                >
+                  <Home size={14} />
+                  <span>{isVi ? "Trang chủ" : "Home"}</span>
+                </button>
+                <span className="sep">/</span>
+                <span className="current">
+                  {isVi ? "Đội ngũ bác sĩ" : "Our Doctors"}
+                </span>
+              </div>
+
+              <h1 className="hero-title">
+                {isVi ? (
+                  <>
+                    Đội Ngũ <span>Bác Sĩ Chuyên Khoa</span> Giàu Kinh Nghiệm
+                  </>
+                ) : (
+                  <>
+                    Experienced <span>Medical Specialists</span> You Can Trust
+                  </>
+                )}
+              </h1>
+
+              <p className="hero-desc">
+                {isVi
+                  ? "Tra cứu chuyên khoa, xem lịch trống thực tế và đặt khám trực tiếp với Giáo sư, Phó Giáo sư, Tiến sĩ và Bác sĩ tại Life Care Đà Nẵng."
+                  : "Browse specialists, check real-time slot availability, and book directly with professors, PhDs, and board-certified doctors at Life Care Da Nang."}
+              </p>
+
+              {/* Thẻ KPI gọn 1 hàng trên nền masthead trắng */}
+              <div className="doctor-hero-stats-bar">
+                <div className="stat-box">
+                  <span className="stat-icon">
+                    <Users size={18} strokeWidth={1.9} />
+                  </span>
+                  <div className="stat-text">
+                    <span className="num">{doctors.length}</span>
+                    <span className="label">
+                      {isVi ? "Bác sĩ đang trực khám" : "Active physicians"}
+                    </span>
+                  </div>
+                </div>
+                <div className="divider"></div>
+                <div className="stat-box">
+                  <span className="stat-icon">
+                    <Stethoscope size={18} strokeWidth={1.9} />
+                  </span>
+                  <div className="stat-text">
+                    <span className="num">{specialties.length}</span>
+                    <span className="label">
+                      {isVi ? "Chuyên khoa lâm sàng" : "Clinical specialties"}
+                    </span>
+                  </div>
+                </div>
+                <div className="divider"></div>
+                <div className="stat-box">
+                  <span className="stat-icon">
+                    <ShieldCheck size={18} strokeWidth={1.9} />
+                  </span>
+                  <div className="stat-text">
+                    <span className="num">100%</span>
+                    <span className="label">
+                      {isVi
+                        ? "Đặt lịch trực tiếp • Xác nhận tức thì"
+                        : "Direct online booking • Instant slots"}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="hero-badge">
-              <Stethoscope size={15} />
-              <span>
-                {isVi
-                  ? "ĐỘI NGŨ CHUYÊN GIA • BỆNH VIỆN ĐA KHOA QUỐC TẾ LIFE CARE"
-                  : "MEDICAL SPECIALISTS • LIFE CARE INTERNATIONAL GENERAL HOSPITAL"}
-              </span>
-            </div>
-
-            <h1 className="hero-title">
-              {isVi ? (
-                <>
-                  Đội Ngũ <span>Bác Sĩ Chuyên Khoa</span> Giàu Kinh Nghiệm
-                </>
-              ) : (
-                <>
-                  Experienced <span>Medical Specialists</span> You Can Trust
-                </>
-              )}
-            </h1>
-
-            <p className="hero-desc">
-              {isVi
-                ? "Chọn trực tiếp Giáo sư, Phó Giáo sư, Tiến sĩ và Bác sĩ chuyên khoa đang thăm khám tại Life Care Đà Nẵng — xem lịch trống thực tế và đặt khám nhanh không chờ đợi."
-                : "Browse professors, PhDs, and board-certified specialists practicing at Life Care Da Nang — check real-time availability and book without the wait."}
-            </p>
-
-            <div className="hero-stats">
-              <span className="stat-pill">
-                <Users size={15} />
-                {isVi
-                  ? `${doctors.length} bác sĩ đang trực khám`
-                  : `${doctors.length} active physicians`}
-              </span>
-              <span className="stat-pill">
-                <Stethoscope size={15} />
-                {isVi
-                  ? `${specialties.length} chuyên khoa lâm sàng`
-                  : `${specialties.length} clinical specialties`}
-              </span>
-              <span className="stat-pill">
-                <CheckCircle2 size={15} />
-                {isVi
-                  ? "Đặt lịch trực tiếp • Xác nhận tức thì"
-                  : "Direct online booking • Instant slots"}
-              </span>
+            <div className="hero-photo-col">
+              <div className="hero-photo-frame">
+                <img
+                  src={doctorsHeroPhoto}
+                  alt={
+                    isVi
+                      ? "Đội ngũ bác sĩ chuyên khoa Bệnh viện Life Care Đà Nẵng"
+                      : "Life Care Da Nang medical specialist team"
+                  }
+                  className="doctor-hero-photo-img"
+                />
+                <div className="hero-photo-pill">
+                  <span className="status-dot" aria-hidden="true" />
+                  <span>
+                    {isVi
+                      ? `${doctors.length} bác sĩ • ${specialties.length} chuyên khoa • Xác nhận tức thì`
+                      : `${doctors.length} doctors • ${specialties.length} specialties • Instant booking`}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -697,10 +715,7 @@ class DoctorPage extends Component {
             </div>
           ) : filteredDoctors.length > 0 ? (
             <div className="doctors-grid">
-              {filteredDoctors.map((doc, idx) => {
-                const tone = AVATAR_TONES[idx % AVATAR_TONES.length];
-                const roomBadge = this.formatRoomBadge(doc.rooms, isVi);
-
+              {filteredDoctors.map((doc) => {
                 return (
                   <article
                     key={doc.id}
@@ -713,14 +728,7 @@ class DoctorPage extends Component {
                         {doc.avatar ? (
                           <img src={doc.avatar} alt={doc.fullName} />
                         ) : (
-                          <div
-                            className="avatar-initials"
-                            style={{
-                              backgroundColor: tone.bg,
-                              borderColor: tone.border,
-                              color: tone.color,
-                            }}
-                          >
+                          <div className="avatar-initials">
                             {doc.initials}
                           </div>
                         )}
@@ -734,21 +742,12 @@ class DoctorPage extends Component {
 
                       <div className="identity-col">
                         {doc.position && (
-                          <span
-                            className="position-badge"
-                            style={{
-                              backgroundColor: tone.bg,
-                              color: tone.color,
-                            }}
-                          >
+                          <span className="position-badge">
                             {doc.position}
                           </span>
                         )}
                         <h3 className="doctor-name">{doc.fullName}</h3>
-                        <span className="specialty-tag">
-                          <Stethoscope size={13} />
-                          <span>{doc.specialty}</span>
-                        </span>
+                        <span className="specialty-tag">{doc.specialty}</span>
                       </div>
                     </div>
 
@@ -757,32 +756,25 @@ class DoctorPage extends Component {
                       <p className="doctor-bio">{doc.description}</p>
                     )}
 
-                    {/* Thông tin thực tế từ DB */}
+                    {/* Thông tin cốt lõi thực tế từ DB (bỏ lặp địa chỉ & số phòng) */}
                     <div className="doctor-meta-list">
                       {doc.yearsOfExperience > 0 && (
                         <div className="meta-row">
-                          <Award size={15} />
+                          <Award size={14} />
                           <span>
                             {isVi
-                              ? `${doc.yearsOfExperience} năm kinh nghiệm lâm sàng`
-                              : `${doc.yearsOfExperience} years of clinical experience`}
+                              ? `${doc.yearsOfExperience}+ năm kinh nghiệm lâm sàng`
+                              : `${doc.yearsOfExperience}+ years experience`}
                           </span>
                         </div>
                       )}
                       <div className="meta-row">
-                        <Building2 size={15} />
-                        <span>
-                          {roomBadge ? `${roomBadge} • ` : ""}
-                          {doc.clinicName}
-                        </span>
-                      </div>
-                      <div className="meta-row">
-                        <MapPin size={15} />
-                        <span>{doc.clinicAddress}</span>
+                        <Building2 size={14} />
+                        <span>{doc.clinicName}</span>
                       </div>
                     </div>
 
-                    {/* Footer: Giá thật từ DB + Nút đặt khám */}
+                    {/* Footer: Giá thật từ DB + Nút pill Đặt khám */}
                     <div className="card-footer-row">
                       <div className="price-col">
                         <span className="price-label">
@@ -800,8 +792,7 @@ class DoctorPage extends Component {
                           this.handleDoctorClick(doc);
                         }}
                       >
-                        <CalendarCheck size={15} />
-                        <span>{isVi ? "Đặt khám" : "Book Now"}</span>
+                        <span>{isVi ? "Đặt khám" : "Book"}</span>
                         <ArrowRight size={14} />
                       </button>
                     </div>

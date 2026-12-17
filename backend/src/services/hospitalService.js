@@ -172,6 +172,7 @@ const getHospitalPortal = async (lang) => {
       rooms: spRooms,
       doctors: spDoctors,
       headDoctor: spDoctors.length ? spDoctors[0].fullName : null,
+      headDoctorId: spDoctors.length ? spDoctors[0].id : null,
       doctorCount: spDoctors.length,
     };
   });

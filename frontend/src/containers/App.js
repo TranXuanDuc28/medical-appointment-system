@@ -186,6 +186,18 @@ function PatientOnlyAIAssistant() {
   return <AIAssistant />;
 }
 
+// Dọn sạch trạng thái khóa cuộn (nếu có modal Bootstrap còn sót) mỗi khi đổi trang
+function ScrollUnlockOnRoute() {
+  const { pathname } = useLocation();
+  React.useEffect(() => {
+    document.body.classList.remove("modal-open");
+    document.body.style.overflow = "";
+    document.body.style.paddingRight = "";
+    document.documentElement.style.overflow = "";
+  }, [pathname]);
+  return null;
+}
+
 function TvGuarded(props) {
   const userInfo = useSelector((s) => s.user.userInfo);
   if (!canAccessRoles(userInfo, ROUTE_ROLES.TV_DISPLAY)) {
@@ -327,6 +339,7 @@ class App extends Component {
                 <Route path="/health-test" component={AppQuestion} />
               </Switch>
             </div>
+            <ScrollUnlockOnRoute />
             <PatientOnlyAIAssistant />
 
             {/* <ToastContainer

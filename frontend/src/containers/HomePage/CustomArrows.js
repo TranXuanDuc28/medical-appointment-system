@@ -1,4 +1,5 @@
 import React from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export const NextArrow = ({ className, style, onClick }) => {
   return (
@@ -14,7 +15,7 @@ export const NextArrow = ({ className, style, onClick }) => {
       }}
       onClick={onClick}
     >
-      <i className="fa fa-chevron-right" aria-hidden="true" />
+      <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
     </button>
   );
 };
@@ -33,7 +34,7 @@ export const PrevArrow = ({ className, style, onClick }) => {
       }}
       onClick={onClick}
     >
-      <i className="fa fa-chevron-left" aria-hidden="true" />
+      <ChevronLeft size={18} strokeWidth={2.2} aria-hidden="true" />
     </button>
   );
 };

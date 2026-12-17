@@ -1,5 +1,7 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
+import { Link } from "react-router-dom";
+import { ChevronRight, Home } from "lucide-react";
 
 import { FormattedMessage } from "react-intl";
 import "./DetailSpecialty.scss";
@@ -127,10 +129,31 @@ class DetailSpecialty extends Component {
     let { arrDoctorId, dataDetailSpecialty, listProvince } = this.state;
     console.log("dataDetailSpecialty", dataDetailSpecialty);
     let { language } = this.props;
+    const isVi = language !== LANGUAGES.EN;
+    const specialtyTitle =
+      dataDetailSpecialty &&
+      dataDetailSpecialty.specialtyData &&
+      dataDetailSpecialty.specialtyData.length > 0
+        ? dataDetailSpecialty.specialtyData[0].name
+        : isVi
+        ? "Chi tiết chuyên khoa"
+        : "Specialty Detail";
     return (
       <div className="detail-specialty-container">
         <HomeHeader isShowBanner={false} />
         <div className="detail-specialty-body">
+          <nav className="ds-breadcrumb" aria-label="Breadcrumb">
+            <Link to="/home">
+              <Home size={13} />
+              <span>{isVi ? "Trang chủ" : "Home"}</span>
+            </Link>
+            <ChevronRight size={13} className="sep" />
+            <Link to="/specialty">
+              <span>{isVi ? "Chuyên khoa" : "Specialties"}</span>
+            </Link>
+            <ChevronRight size={13} className="sep" />
+            <span className="current">{specialtyTitle}</span>
+          </nav>
           <div className="description-specialty">
             <div className="title-detail-specialty">
               {dataDetailSpecialty && dataDetailSpecialty.specialtyData && dataDetailSpecialty.specialtyData.length > 0 && (

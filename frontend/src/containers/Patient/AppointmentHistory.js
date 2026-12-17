@@ -1,6 +1,7 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter, Redirect, Link } from "react-router-dom";
+import { ChevronRight, Home } from "lucide-react";
 import HomeHeader from "../HomePage/HomeHeader";
 // Giả sử bạn có service lấy lịch hẹn
 import { getPatientAppointments } from "../../services/userServices";
@@ -71,6 +72,24 @@ class AppointmentHistory extends Component {
       <div>
         <HomeHeader isShowBanner={false} />
         <div className="container py-4">
+          <nav
+            aria-label="Breadcrumb"
+            className="d-flex align-items-center gap-1 mb-3"
+            style={{ fontSize: "12.5px", color: "#64748b" }}
+          >
+            <Link
+              to="/home"
+              className="d-inline-flex align-items-center gap-1 text-decoration-none fw-semibold"
+              style={{ color: "#475569" }}
+            >
+              <Home size={13} />
+              <span>Trang chủ</span>
+            </Link>
+            <ChevronRight size={13} style={{ color: "#94a3b8" }} />
+            <span className="fw-bold" style={{ color: "#0f766e" }}>
+              Lịch hẹn của tôi
+            </span>
+          </nav>
           <h2 className="fw-bold mb-2">Lịch sử lịch hẹn của bạn</h2>
           <p className="mb-4"><Link to="/ve-kham">Xem vé khám và hàng đợi hôm nay →</Link></p>
           {loading && <div>Đang tải...</div>}

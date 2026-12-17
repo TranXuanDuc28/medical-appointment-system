@@ -1,5 +1,7 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
+import { Link } from "react-router-dom";
+import { ChevronRight, Home } from "lucide-react";
 import { FormattedMessage } from "react-intl";
 import "./HospitalPage.scss";
 import HomeHeader from "../../HomePage/HomeHeader";
@@ -112,9 +114,23 @@ class HospitalPage extends Component {
     let { arrDoctorId, dataDetailClinic, headings, activeHeadingId } =
       this.state;
     let { language } = this.props;
+    const isVi = language !== LANGUAGES.EN;
     return (
       <div className="detail-clinic-container">
         <HomeHeader isShowBanner={false} />
+        <div className="container pt-3">
+          <nav className="hospital-breadcrumb" aria-label="Breadcrumb">
+            <Link to="/home">
+              <Home size={13} />
+              <span>{isVi ? "Trang chủ" : "Home"}</span>
+            </Link>
+            <ChevronRight size={13} className="sep" />
+            <span className="current">
+              {dataDetailClinic?.name ||
+                (isVi ? "Bệnh viện Life Care" : "Life Care Hospital")}
+            </span>
+          </nav>
+        </div>
         {/* Clinic Header Section */}
         <div className="container my-4 border rounded shadow-sm">
           <div className="bg-white mb-4">

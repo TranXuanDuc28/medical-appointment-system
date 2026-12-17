@@ -2,43 +2,125 @@ import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
 import { FormattedMessage } from "react-intl";
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Star,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { LANGUAGE } from "../../../utils";
 
 const PATIENT_REVIEWS = [
   {
     initials: "MN",
-    avatarBg: "linear-gradient(135deg, #0d9488, #10b981)",
+    tone: "mint",
     name: "Nguyễn Minh Nhật",
-    serviceVi: "Khám Tim mạch • Tại viện",
+    dateVi: "12/2026",
+    dateEn: "Dec 2026",
+    serviceVi: "Tim mạch • Tại viện",
     serviceEn: "Cardiology • In-Hospital",
     commentVi:
       "Đặt lịch trên web rất nhanh, đến quầy quét mã FastTrack chưa tới 1 phút là vào thẳng phòng khám. Bác sĩ tư vấn kỹ, thanh toán VietQR cực tiện.",
     commentEn:
-      "Super fast online booking—FastTrack check-in took under a minute. The doctor was thorough and VietQR payment was effortless.",
+      "Fast online booking—FastTrack QR check-in took under a minute. The cardiologist was thorough and VietQR checkout was seamless.",
   },
   {
     initials: "TH",
-    avatarBg: "linear-gradient(135deg, #0284c7, #38bdf8)",
+    tone: "sky",
     name: "Lê Thị Thu Hương",
-    serviceVi: "Khám Nhi & Xét nghiệm",
-    serviceEn: "Pediatric & Lab Test",
+    dateVi: "12/2026",
+    dateEn: "Dec 2026",
+    serviceVi: "Nhi khoa • Xét nghiệm",
+    serviceEn: "Pediatrics • Lab Test",
     commentVi:
-      "Bé nhà mình sốt nên đặt lịch khám Nhi tại Life Care. Điều dưỡng lấy mẫu nhẹ nhàng, bé không khóc và có kết quả online ngay trong buổi chiều.",
+      "Bé nhà mình sốt nên đặt khám Nhi tại Life Care. Điều dưỡng lấy mẫu nhẹ nhàng, bé không khóc và có kết quả online ngay trong buổi chiều.",
     commentEn:
-      "Booked a Life Care pediatric visit when my child had a fever. Gentle nurse, stress-free care, and fast online test results.",
+      "Booked a Life Care pediatric visit when my child had a fever. Gentle nurse, calm atmosphere, and lab results ready online the same afternoon.",
   },
   {
     initials: "ĐK",
-    avatarBg: "linear-gradient(135deg, #6366f1, #0ea5e9)",
+    tone: "amber",
     name: "Trần Đăng Khoa",
+    dateVi: "11/2026",
+    dateEn: "Nov 2026",
     serviceVi: "Gói Khám Tổng quát",
-    serviceEn: "General Health Check-up",
+    serviceEn: "General Check-Up",
     commentVi:
-      "Bệnh viện sạch đẹp, trang thiết bị hiện đại và hướng dẫn từng tầng rất rõ ràng. Toàn bộ đơn thuốc và kết quả đều lưu trên tài khoản nên dễ theo dõi.",
+      "Bệnh viện sạch đẹp, trang thiết bị hiện đại và hướng dẫn từng khu rất rõ ràng. Đơn thuốc và kết quả đều lưu trên tài khoản nên rất dễ theo dõi.",
     commentEn:
-      "Spotless modern hospital with clear guidance on every floor. All prescriptions and lab records stay neatly saved in my account.",
+      "Spotless modern hospital with clear guidance across departments. All prescriptions and reports stay neatly saved in my account.",
+  },
+  {
+    initials: "PL",
+    tone: "indigo",
+    name: "Phạm Ngọc Lan",
+    dateVi: "11/2026",
+    dateEn: "Nov 2026",
+    serviceVi: "Sản & Phụ khoa",
+    serviceEn: "OB-GYN Care",
+    commentVi:
+      "Mình khám thai định kỳ ở đây suốt 9 tháng, bác sĩ rất tâm lý và giải thích từng chỉ số siêu âm rõ ràng. Không gian yên tĩnh, không bị đông đúc.",
+    commentEn:
+      "Attended prenatal check-ups here throughout my pregnancy. Doctors explained every ultrasound clearly in a calm, uncrowded environment.",
+  },
+  {
+    initials: "VH",
+    tone: "mint",
+    name: "Võ Quốc Hưng",
+    dateVi: "11/2026",
+    dateEn: "Nov 2026",
+    serviceVi: "Cơ xương khớp & Cột sống",
+    serviceEn: "Orthopedics & Spine",
+    commentVi:
+      "Bị thoát vị đĩa đệm đi chụp MRI 3.0T xong có phim đọc ngay trong buổi sáng. Giáo sư tư vấn phác đồ tập phục hồi rất dễ hiểu, không vẽ bệnh.",
+    commentEn:
+      "Had a 3.0T MRI for my herniated disc with same-morning specialist review. Clear, honest recovery plan without unnecessary tests.",
+  },
+  {
+    initials: "MT",
+    tone: "sky",
+    name: "Huỳnh Mỹ Tiên",
+    dateVi: "10/2026",
+    dateEn: "Oct 2026",
+    serviceVi: "Tiêu hóa & Nội soi",
+    serviceEn: "Gastroenterology",
+    commentVi:
+      "Nội soi dạ dày không đau cực kỳ nhẹ nhàng, tỉnh dậy không mệt. Mọi thủ tục bảo lãnh BHYT được quầy lễ tân hỗ trợ nhanh gọn trong vài phút.",
+    commentEn:
+      "Painless gastroscopy was remarkably smooth with quick recovery. Reception handled my health insurance paperwork within minutes.",
+  },
+  {
+    initials: "QT",
+    tone: "amber",
+    name: "Đặng Quang Trung",
+    dateVi: "10/2026",
+    dateEn: "Oct 2026",
+    serviceVi: "Tai Mũi Họng",
+    serviceEn: "ENT Specialist",
+    commentVi:
+      "Thích nhất là xem được khung giờ trống thật của bác sĩ trước khi đặt. Tới đúng giờ là khám ngay, tiết kiệm cả buổi sáng đi làm.",
+    commentEn:
+      "Seeing real-time available slots before booking saved my whole morning—arrived on time and stepped straight into the consultation.",
+  },
+  {
+    initials: "NA",
+    tone: "indigo",
+    name: "Bùi Ngọc Ánh",
+    dateVi: "10/2026",
+    dateEn: "Oct 2026",
+    serviceVi: "Mắt & Khúc xạ",
+    serviceEn: "Ophthalmology",
+    commentVi:
+      "Đưa mẹ đi khám mắt và tầm soát đục thủy tinh thể. Nhân viên điều dưỡng hỗ trợ tận tình từ cửa vào tới lúc lấy thuốc, rất đáng tin cậy.",
+    commentEn:
+      "Brought my mother for a cataract screening. Nurses guided us kindly from the entrance all the way to the pharmacy—truly trustworthy care.",
   },
 ];
+
+const REVIEWS_PER_PAGE = 4;
 
 const VIDEO_CHAPTERS = [
   {
@@ -102,6 +184,7 @@ class About extends Component {
       isPlaying: false,
       activeChapter: 0,
       narrationEnabled: false,
+      reviewPage: 0,
     };
   }
 
@@ -199,16 +282,35 @@ class About extends Component {
     );
   };
 
+  handleChangeReviewPage = (delta) => {
+    const totalPages = Math.ceil(PATIENT_REVIEWS.length / REVIEWS_PER_PAGE);
+    this.setState((prev) => ({
+      reviewPage: (prev.reviewPage + delta + totalPages) % totalPages,
+    }));
+  };
+
   render() {
     const isVi = this.props.language !== LANGUAGE.EN;
-    const { isPlaying, activeChapter, narrationEnabled } = this.state;
+    const { isPlaying, activeChapter, narrationEnabled, reviewPage } =
+      this.state;
+    const totalPages = Math.ceil(PATIENT_REVIEWS.length / REVIEWS_PER_PAGE);
+    const visibleReviews = PATIENT_REVIEWS.slice(
+      reviewPage * REVIEWS_PER_PAGE,
+      reviewPage * REVIEWS_PER_PAGE + REVIEWS_PER_PAGE
+    );
 
     return (
       <div className="section-share section-about section-background">
         <div className="section-about-content">
-          <div className="section-header">
-            <FormattedMessage id="homepage.about" />
+          <div className="section-header-about">
+            <span className="about-script-eyebrow">
+              {isVi ? "Lắng nghe từ người bệnh" : "Voices of our patients"}
+            </span>
+            <h2 className="section-header">
+              <FormattedMessage id="homepage.about" />
+            </h2>
           </div>
+
           <div className="section-body">
             {/* Left: Life Care Official Intro & Quick-Booking Guide Video */}
             <div className="content-left">
@@ -253,7 +355,7 @@ class About extends Component {
                       aria-label="Play Life Care video"
                     >
                       <span className="play-circle">
-                        <i className="fa fa-play"></i>
+                        <Play size={26} fill="#ffffff" strokeWidth={1.8} />
                       </span>
                       <span className="play-label">
                         {isVi
@@ -292,61 +394,108 @@ class About extends Component {
                         : "Toggle voice narration"
                     }
                   >
-                    <i
-                      className={`fa ${
-                        narrationEnabled ? "fa-volume-up" : "fa-volume-off"
-                      }`}
-                    ></i>
+                    {narrationEnabled ? (
+                      <Volume2 size={14} />
+                    ) : (
+                      <VolumeX size={14} />
+                    )}
                     <span>{isVi ? "Thuyết minh" : "Voice"}</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* Right: Patient Reviews (5-star Testimonials) */}
+            {/* Right: Unified Tight Horizontal Reviews Feed (4 items/page, 8 total) */}
             <div className="content-right patient-reviews-col">
-              <div className="reviews-summary-bar">
-                <div className="summary-score">
-                  <i className="fa fa-star"></i>
-                  <strong>4.9 / 5.0</strong>
-                </div>
-                <span className="summary-text">
-                  {isVi
-                    ? "Cảm nhận từ người bệnh tại Life Care Đà Nẵng"
-                    : "Verified patient reviews at Life Care Da Nang"}
-                </span>
-              </div>
+              <div className="reviews-panel">
+                <div className="reviews-summary-bar">
+                  <div className="summary-left">
+                    <div className="summary-score-pill">
+                      <Star size={15} fill="#f59e0b" color="#f59e0b" />
+                      <strong>4.9</strong>
+                      <span>/ 5.0</span>
+                    </div>
+                    <div className="summary-copy">
+                      <span className="summary-title">
+                        {isVi
+                          ? "1.280+ đánh giá xác thực tại Life Care"
+                          : "1,280+ verified reviews at Life Care"}
+                      </span>
+                      <span className="summary-sub">
+                        {isVi
+                          ? "98% hài lòng bác sĩ • 99% đánh giá cao FastTrack"
+                          : "98% doctor satisfaction • 99% recommend FastTrack"}
+                      </span>
+                    </div>
+                  </div>
 
-              <div className="reviews-stack">
-                {PATIENT_REVIEWS.map((rev, idx) => (
-                  <div className="review-card" key={idx}>
-                    <div className="review-top">
-                      <div
-                        className="review-avatar"
-                        style={{ background: rev.avatarBg }}
-                      >
+                  <div className="reviews-pager">
+                    <span className="pager-count">
+                      {reviewPage + 1}/{totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      className="pager-btn"
+                      onClick={() => this.handleChangeReviewPage(-1)}
+                      aria-label={isVi ? "Đánh giá trước" : "Previous reviews"}
+                    >
+                      <ChevronLeft size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="pager-btn"
+                      onClick={() => this.handleChangeReviewPage(1)}
+                      aria-label={isVi ? "Đánh giá tiếp" : "Next reviews"}
+                    >
+                      <ChevronRight size={15} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="reviews-feed-list">
+                  {visibleReviews.map((rev, idx) => (
+                    <article
+                      className="review-row-item"
+                      key={`${reviewPage}-${idx}`}
+                    >
+                      <div className={`review-avatar tone-${rev.tone}`}>
                         {rev.initials}
                       </div>
-                      <div className="review-author">
-                        <div className="author-name">{rev.name}</div>
-                        <div className="author-service">
-                          <i className="fa fa-check-circle"></i>{" "}
-                          {isVi ? rev.serviceVi : rev.serviceEn}
+                      <div className="review-row-body">
+                        <div className="review-row-head">
+                          <div className="review-author-inline">
+                            <span className="author-name">{rev.name}</span>
+                            <span className="author-dot" aria-hidden="true">
+                              •
+                            </span>
+                            <span className="author-service">
+                              <CheckCircle2 size={12} />
+                              <span>{isVi ? rev.serviceVi : rev.serviceEn}</span>
+                            </span>
+                          </div>
+                          <div className="review-meta-right">
+                            <div className="review-stars" aria-label="5 stars">
+                              {[0, 1, 2, 3, 4].map((starIdx) => (
+                                <Star
+                                  key={starIdx}
+                                  size={12}
+                                  fill="#f59e0b"
+                                  color="#f59e0b"
+                                />
+                              ))}
+                            </div>
+                            <span className="review-date">
+                              {isVi ? rev.dateVi : rev.dateEn}
+                            </span>
+                          </div>
                         </div>
+                        <p className="review-quote">
+                          “{isVi ? rev.commentVi : rev.commentEn}”
+                        </p>
                       </div>
-                      <div className="review-stars" aria-label="5 stars">
-                        <i className="fa fa-star"></i>
-                        <i className="fa fa-star"></i>
-                        <i className="fa fa-star"></i>
-                        <i className="fa fa-star"></i>
-                        <i className="fa fa-star"></i>
-                      </div>
-                    </div>
-                    <p className="review-quote">
-                      “{isVi ? rev.commentVi : rev.commentEn}”
-                    </p>
-                  </div>
-                ))}
+                    </article>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -356,11 +505,9 @@ class About extends Component {
   }
 }
 
-const mapStateToProps = (state) => {
-  return {
-    isLoggedIn: state.user.isLoggedIn,
-    language: state.app.language,
-  };
-};
+const mapStateToProps = (state) => ({
+  isLoggedIn: state.user.isLoggedIn,
+  language: state.app.language,
+});
 
 export default withRouter(connect(mapStateToProps)(About));
