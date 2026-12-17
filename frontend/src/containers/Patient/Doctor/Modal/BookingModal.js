@@ -1,18 +1,58 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import "./BookingModal.scss";
 import { FormattedMessage } from "react-intl";
 import { Modal } from "react-bootstrap";
-import ProfileDoctor from "../ProfileDoctor";
-import { LANGUAGES } from "../../../../utils";
-import _ from "lodash";
-import DatePicker from "../../../../components/Input/DatePicker";
-import * as actions from "../../../../store/actions";
 import Select from "react-select";
-import { postPatientBookAppointment } from "../../../../services/doctorServices";
 import { toast } from "react-toastify";
 import moment from "moment";
-import { NumericFormat } from "react-number-format";
+import _ from "lodash";
+import {
+  CalendarCheck,
+  Loader2,
+  ShieldCheck,
+  UserRound,
+  X,
+} from "lucide-react";
+import ProfileDoctor from "../ProfileDoctor";
+import DatePicker from "../../../../components/Input/DatePicker";
+import * as actions from "../../../../store/actions";
+import { LANGUAGE } from "../../../../utils/constant";
+import "./BookingModal.scss";
+
+const SELECT_STYLES = {
+  control: (base, state) => ({
+    ...base,
+    minHeight: "42px",
+    borderRadius: "10px",
+    borderColor: state.isFocused ? "#0f766e" : "#d5e4e0",
+    boxShadow: state.isFocused ? "0 0 0 3px rgba(15, 118, 110, 0.12)" : "none",
+    backgroundColor: "#ffffff",
+    fontSize: "14px",
+    "&:hover": {
+      borderColor: state.isFocused ? "#0f766e" : "#99c9be",
+    },
+  }),
+  option: (base, state) => ({
+    ...base,
+    fontSize: "14px",
+    backgroundColor: state.isSelected
+      ? "#0f766e"
+      : state.isFocused
+      ? "#e8f7f3"
+      : "#ffffff",
+    color: state.isSelected ? "#ffffff" : "#0f172a",
+    cursor: "pointer",
+  }),
+  placeholder: (base) => ({
+    ...base,
+    color: "#94a3b8",
+  }),
+  menuPortal: (base) => ({
+    ...base,
+    zIndex: 9999,
+  }),
+};
+
 class BookingModal extends Component {
   constructor(props) {
     super(props);
@@ -23,209 +63,300 @@ class BookingModal extends Component {
       address: "",
       reason: "",
       birthday: "",
-      selectedGender: "",
+      selectedGender: null,
       doctorId: "",
-      genders: "",
+      genders: [],
       timeType: "",
+      isSubmitting: false,
     };
   }
-  async componentDidMount() {
+
+  componentDidMount() {
     this.props.getGenders();
-    const { patientInfo } = this.props;
-    if (patientInfo) {
-      this.setState({
-        email: patientInfo.email || "",
-        fullName: `${patientInfo.firstName || ""} ${
-          patientInfo.lastName || ""
-        }`,
-      });
+    this.syncPatientFields(this.props.patientInfo);
+
+    if (this.props.genders && this.props.genders.length > 0) {
+      this.setState({ genders: this.buildDataGender(this.props.genders) });
     }
-    // Listen for booking confirmation
-    this.props.socket.on("BOOKING_CONFIRMED", (appointment) => {
+
+    this.onBookingConfirmed = () => {
+      const isVi = this.props.language !== LANGUAGE.EN;
+      this.setState({ isSubmitting: false, reason: "" });
       toast.success(
-        "Đặt lịch thành công! Vui lòng kiểm tra email để xác nhận."
+        isVi
+          ? "Đặt lịch thành công! Vui lòng kiểm tra email để xác nhận."
+          : "Appointment booked! Please check your email to confirm."
       );
       this.props.closeBookingModal();
-    });
+    };
 
-    // Handle errors
-    this.props.socket.on("ERROR", ({ message }) => {
-      toast.error(message);
-    });
+    this.onSocketError = () => {
+      if (this.state.isSubmitting) {
+        this.setState({ isSubmitting: false });
+      }
+    };
+
+    if (this.props.socket) {
+      this.props.socket.on("BOOKING_CONFIRMED", this.onBookingConfirmed);
+      this.props.socket.on("ERROR", this.onSocketError);
+    }
   }
+
   componentWillUnmount() {
-    // Cleanup Socket.IO listeners
-    this.props.socket.off("BOOKING_CONFIRMED");
-    this.props.socket.off("ERROR");
+    if (this.props.socket) {
+      if (this.onBookingConfirmed) {
+        this.props.socket.off("BOOKING_CONFIRMED", this.onBookingConfirmed);
+      }
+      if (this.onSocketError) {
+        this.props.socket.off("ERROR", this.onSocketError);
+      }
+    }
   }
+
+  syncPatientFields = (patientInfo) => {
+    if (!patientInfo) return;
+    const fullName =
+      `${patientInfo.firstName || ""} ${patientInfo.lastName || ""}`.trim() ||
+      patientInfo.name ||
+      "";
+    this.setState((prev) => ({
+      email: patientInfo.email || prev.email || "",
+      fullName: fullName || prev.fullName || "",
+      phoneNumber: patientInfo.phoneNumber || prev.phoneNumber || "",
+      address: patientInfo.address || prev.address || "",
+    }));
+  };
 
   buildDataGender = (data) => {
-    let result = [];
-    let language = this.props.language;
-    if (data && data.length > 0) {
-      data.map((item) => {
-        let object = {};
-        object.label = language === LANGUAGES.VI ? item.valueVi : item.valueEn;
-        object.value = item.keyMap;
-        result.push(object);
+    const result = [];
+    const isVi = this.props.language !== LANGUAGE.EN;
+    if (Array.isArray(data) && data.length > 0) {
+      data.forEach((item) => {
+        result.push({
+          label: isVi ? item.valueVi : item.valueEn,
+          value: item.keyMap,
+        });
       });
     }
     return result;
   };
-  async componentDidUpdate(prevProps, prevState, snapshot) {
-    if (this.props.language !== prevProps.language) {
-      this.setState({
-        genders: this.buildDataGender(this.props.genders),
+
+  componentDidUpdate(prevProps) {
+    if (
+      this.props.language !== prevProps.language ||
+      this.props.genders !== prevProps.genders
+    ) {
+      const genders = this.buildDataGender(this.props.genders);
+      this.setState((prev) => {
+        const matched = prev.selectedGender
+          ? genders.find((g) => g.value === prev.selectedGender.value) || null
+          : null;
+        return { genders, selectedGender: matched };
       });
     }
-    if (this.props.genders !== prevProps.genders) {
-      this.setState({
-        genders: this.buildDataGender(this.props.genders),
-      });
-    }
+
     if (this.props.dataTime !== prevProps.dataTime) {
       if (this.props.dataTime && !_.isEmpty(this.props.dataTime)) {
-        let doctorId = this.props.dataTime.doctorId;
-        let timeType = this.props.dataTime.timeType;
         this.setState({
-          doctorId: doctorId,
-          timeType: timeType,
+          doctorId: this.props.dataTime.doctorId,
+          timeType: this.props.dataTime.timeType,
+          isSubmitting: false,
         });
       }
     }
+
     if (this.props.patientInfo !== prevProps.patientInfo) {
-      const { patientInfo } = this.props;
-      this.setState({
-        email: patientInfo?.email || "",
-        fullName: `${patientInfo?.firstName || ""} ${
-          patientInfo?.lastName || ""
-        }`,
-      });
+      this.syncPatientFields(this.props.patientInfo);
+    }
+
+    if (
+      !this.props.isOpenModalBooking &&
+      prevProps.isOpenModalBooking &&
+      this.state.isSubmitting
+    ) {
+      this.setState({ isSubmitting: false });
     }
   }
+
   handleOnchangeInput = (event, id) => {
-    let valueInput = event.target.value;
-    let stateCopy = { ...this.state };
-    stateCopy[id] = valueInput;
-    this.setState({
-      ...stateCopy,
-    });
+    this.setState({ [id]: event.target.value });
   };
 
   handleOnchangeDatePicker = (date) => {
-    this.setState({
-      birthday: date[0],
-    });
+    this.setState({ birthday: date[0] });
   };
 
   handleChangeSelect = (selectedOption) => {
     this.setState({ selectedGender: selectedOption });
   };
+
   buildTimeBooking = (dataTime) => {
-    let { language } = this.props;
-
+    const isVi = this.props.language !== LANGUAGE.EN;
     if (dataTime && !_.isEmpty(dataTime)) {
-      let time =
-        language === LANGUAGES.VI
-          ? dataTime.timeTypeData.valueVi
-          : dataTime.timeTypeData.valueEn;
-
-      let date =
-        language === LANGUAGES.VI
-          ? moment.unix(+dataTime.date / 1000).format("dddd - DD//MM/YYYY")
-          : moment
-              .unix(+dataTime.date / 1000)
-              .locale("en")
-              .format("ddd - MM/DD/YYYY");
-
-      return ` ${time} ${date}`;
+      const time = isVi
+        ? dataTime.timeTypeData?.valueVi || ""
+        : dataTime.timeTypeData?.valueEn || "";
+      const date = isVi
+        ? moment
+            .unix(+dataTime.date / 1000)
+            .locale("vi")
+            .format("dddd - DD/MM/YYYY")
+        : moment
+            .unix(+dataTime.date / 1000)
+            .locale("en")
+            .format("ddd - MM/DD/YYYY");
+      return `${time} ${date}`.trim();
     }
-    return <></>;
+    return "";
   };
 
   buildDoctorName = (dataTime) => {
-    let { language } = this.props;
-
-    if (dataTime && !_.isEmpty(dataTime)) {
-      let name =
-        language === LANGUAGES.VI
-          ? `${dataTime.doctorData.lastName} ${dataTime.doctorData.firstName}`
-          : `${dataTime.doctorData.firstName} ${dataTime.doctorData.lastName}`;
-      return name;
+    const isVi = this.props.language !== LANGUAGE.EN;
+    if (dataTime && !_.isEmpty(dataTime) && dataTime.doctorData) {
+      return isVi
+        ? `${dataTime.doctorData.firstName || ""} ${
+            dataTime.doctorData.lastName || ""
+          }`.trim()
+        : `${dataTime.doctorData.lastName || ""} ${
+            dataTime.doctorData.firstName || ""
+          }`.trim();
     }
-    return <></>;
+    return "";
   };
 
-  handleConfirmBooking = async () => {
-    //validate input
-    let date = new Date(this.state.birthday).getTime();
-    let timeString = this.buildTimeBooking(this.props.dataTime);
-    let doctorName = this.buildDoctorName(this.props.dataTime);
-    const { patientInfo } = this.props;
+  handleConfirmBooking = () => {
+    const {
+      fullName,
+      phoneNumber,
+      email,
+      address,
+      reason,
+      birthday,
+      selectedGender,
+      doctorId,
+      timeType,
+      isSubmitting,
+    } = this.state;
+    const { patientInfo, dataTime, language, socket } = this.props;
+    const isVi = language !== LANGUAGE.EN;
 
-    // let res = await postPatientBookAppointment({
-    //   fullName: this.state.fullName,
-    //   phoneNumber: this.state.phoneNumber,
-    //   email: this.state.email,
-    //   address: this.state.address,
-    //   reason: this.state.reason,
-    //   birthday: date,
-    //   date: this.props.dataTime.date,
-    //   selectedGender: this.state.selectedGender.value,
-    //   doctorId: this.state.doctorId,
-    //   timeType: this.state.timeType,
-    //   language: this.props.language,
-    //   timeString: timeString,
-    //   doctorName: doctorName,
-    // });
-    // if (res && res.errCode === 0) {
-    //   toast.success("Booking a new appointment succeed!");
-    //   this.props.closeBookingModal();
-    // } else {
-    //   toast.error("Booking a new appointment error!");
-    // }
+    if (isSubmitting) return;
+
+    if (!fullName.trim()) {
+      toast.warn(
+        isVi
+          ? "Vui lòng nhập họ và tên người khám."
+          : "Please enter the patient's full name."
+      );
+      return;
+    }
+
+    if (!phoneNumber.trim()) {
+      toast.warn(
+        isVi
+          ? "Vui lòng nhập số điện thoại liên hệ."
+          : "Please enter a contact phone number."
+      );
+      return;
+    }
+
+    if (!email.trim()) {
+      toast.warn(
+        isVi
+          ? "Vui lòng nhập địa chỉ email để nhận xác nhận lịch hẹn."
+          : "Please enter an email address for appointment confirmation."
+      );
+      return;
+    }
+
+    if (!selectedGender || !selectedGender.value) {
+      toast.warn(
+        isVi ? "Vui lòng chọn giới tính." : "Please select a gender."
+      );
+      return;
+    }
+
+    const parsedBirthday = birthday ? new Date(birthday).getTime() : null;
+    const validBirthday =
+      parsedBirthday && Number.isFinite(parsedBirthday) ? parsedBirthday : null;
+
     const bookingData = {
-      fullName: this.state.fullName,
-      phoneNumber: this.state.phoneNumber,
-      email: this.state.email,
-      address: this.state.address,
-      reason: this.state.reason,
-      birthday: date,
-      date: this.props.dataTime.date,
-      selectedGender: this.state.selectedGender.value,
-      doctorId: this.state.doctorId,
-      timeType: this.state.timeType,
-      language: this.props.language,
-      timeString: timeString,
-      doctorName: doctorName,
-      patientId: patientInfo.id,
+      fullName: fullName.trim(),
+      phoneNumber: phoneNumber.trim(),
+      email: email.trim(),
+      address: address.trim(),
+      reason: reason.trim(),
+      birthday: validBirthday,
+      date: dataTime?.date,
+      selectedGender: selectedGender.value,
+      doctorId,
+      timeType,
+      language,
+      timeString: this.buildTimeBooking(dataTime),
+      doctorName: this.buildDoctorName(dataTime),
+      patientId: patientInfo?.id,
     };
-    this.props.socket.emit("BOOK_SLOT", bookingData);
-  };
-  render() {
-    let { isOpenModalBooking, closeBookingModal, dataTime } = this.props;
-    let doctorId = "";
-    if (dataTime && !_.isEmpty(dataTime)) {
-      doctorId = dataTime.doctorId;
+
+    this.setState({ isSubmitting: true });
+    if (socket) {
+      socket.emit("BOOK_SLOT", bookingData);
     }
-    console.log("dataTime_Booking", dataTime);
+  };
+
+  render() {
+    const { isOpenModalBooking, closeBookingModal, dataTime, language } =
+      this.props;
+    const {
+      fullName,
+      phoneNumber,
+      email,
+      address,
+      reason,
+      birthday,
+      selectedGender,
+      genders,
+      isSubmitting,
+    } = this.state;
+    const isVi = language !== LANGUAGE.EN;
+    const doctorId =
+      dataTime && !_.isEmpty(dataTime) ? dataTime.doctorId : "";
+
     return (
       <Modal
         show={isOpenModalBooking}
         onHide={closeBookingModal}
-        className={"modal-booking-container"}
+        className="modal-booking-container"
         size="lg"
         centered
       >
         <div className="modal-booking-content">
+          {/* Calm Sage Mist Editorial Header */}
           <div className="modal-booking-header">
-            <span className="left">Thông tin đặt lịch khám bệnh</span>
-            <span className="right">
-              <i className="fas fa-times" onClick={closeBookingModal}></i>
-            </span>
+            <div className="header-title-stack">
+              <span className="header-script-tag">
+                {isVi
+                  ? "Đặt lịch ưu tiên Life Care"
+                  : "Life Care Priority Booking"}
+              </span>
+              <h3 className="header-main-title">
+                {isVi
+                  ? "Thông tin đặt lịch khám bệnh"
+                  : "Appointment Booking Details"}
+              </h3>
+            </div>
+            <button
+              type="button"
+              className="btn-close-booking"
+              onClick={closeBookingModal}
+              aria-label={isVi ? "Đóng" : "Close"}
+            >
+              <X size={18} />
+            </button>
           </div>
+
           <div className="modal-booking-body">
-            <div className="doctor-infor">
+            {/* Doctor & Appointment Slot Summary Card */}
+            <div className="doctor-summary-card">
               <ProfileDoctor
                 doctorId={doctorId}
                 dataTime={dataTime}
@@ -234,98 +365,179 @@ class BookingModal extends Component {
                 isShowPrice={true}
               />
             </div>
-            <div className="price-examination"></div>
-            <div className="row">
-              <div className="col-6 form-group">
-                <label>
-                  <FormattedMessage id="patient.booking-modal.fullName" />
-                </label>
-                <input
-                  className="form-control"
-                  value={this.state.fullName}
-                  onChange={(event) =>
-                    this.handleOnchangeInput(event, "fullName")
-                  }
-                />
+
+            {/* Patient Information Form */}
+            <div className="booking-form-section">
+              <div className="form-section-heading">
+                <UserRound size={15} />
+                <span>
+                  {isVi ? "Thông tin người bệnh" : "Patient Information"}
+                </span>
               </div>
-              <div className="col-6 form-group">
-                <label>
-                  <FormattedMessage id="patient.booking-modal.phoneNumber" />
-                </label>
-                <input
-                  className="form-control"
-                  value={this.state.phoneNumber}
-                  onChange={(event) =>
-                    this.handleOnchangeInput(event, "phoneNumber")
-                  }
-                />
-              </div>
-              <div className="col-6 form-group mt-3">
-                <label>
-                  <FormattedMessage id="patient.booking-modal.email" />
-                </label>
-                <input
-                  className="form-control"
-                  value={this.state.email}
-                  onChange={(event) => this.handleOnchangeInput(event, "email")}
-                />
-              </div>
-              <div className="col-6 form-group mt-3">
-                <label>
-                  <FormattedMessage id="patient.booking-modal.address" />
-                </label>
-                <input
-                  className="form-control"
-                  value={this.state.address}
-                  onChange={(event) =>
-                    this.handleOnchangeInput(event, "address")
-                  }
-                />
-              </div>
-              <div className="col-12 form-group mt-3">
-                <label>
-                  <FormattedMessage id="patient.booking-modal.reason" />
-                </label>
-                <input
-                  className="form-control"
-                  value={this.state.reason}
-                  onChange={(event) =>
-                    this.handleOnchangeInput(event, "reason")
-                  }
-                />
-              </div>
-              <div className="col-6 form-group mt-3">
-                <label>
-                  <FormattedMessage id="patient.booking-modal.birthday" />
-                </label>
-                <DatePicker
-                  onChange={this.handleOnchangeDatePicker}
-                  className="form-control"
-                  value={this.state.birthday}
-                />
-              </div>
-              <div className="col-6 form-group  mt-3">
-                <label>
-                  <FormattedMessage id="patient.booking-modal.gender" />
-                </label>
-                <Select
-                  value={this.state.selectedGender}
-                  onChange={this.handleChangeSelect}
-                  options={this.state.genders}
-                />
+
+              <div className="booking-form-grid">
+                <div className="booking-field">
+                  <label>
+                    <FormattedMessage id="patient.booking-modal.fullName" />
+                    <span className="req-mark">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="lc-input"
+                    value={fullName}
+                    placeholder={
+                      isVi ? "Nhập họ và tên người khám" : "Enter full name"
+                    }
+                    onChange={(event) =>
+                      this.handleOnchangeInput(event, "fullName")
+                    }
+                  />
+                </div>
+
+                <div className="booking-field">
+                  <label>
+                    <FormattedMessage id="patient.booking-modal.phoneNumber" />
+                    <span className="req-mark">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    className="lc-input"
+                    value={phoneNumber}
+                    placeholder={
+                      isVi ? "VD: 0905 123 456" : "e.g. 0905 123 456"
+                    }
+                    onChange={(event) =>
+                      this.handleOnchangeInput(event, "phoneNumber")
+                    }
+                  />
+                </div>
+
+                <div className="booking-field">
+                  <label>
+                    <FormattedMessage id="patient.booking-modal.email" />
+                    <span className="req-mark">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    className="lc-input"
+                    value={email}
+                    placeholder={
+                      isVi
+                        ? "Email nhận phiếu hẹn & mã QR"
+                        : "Email for confirmation & QR pass"
+                    }
+                    onChange={(event) =>
+                      this.handleOnchangeInput(event, "email")
+                    }
+                  />
+                </div>
+
+                <div className="booking-field">
+                  <label>
+                    <FormattedMessage id="patient.booking-modal.address" />
+                  </label>
+                  <input
+                    type="text"
+                    className="lc-input"
+                    value={address}
+                    placeholder={
+                      isVi
+                        ? "Địa chỉ liên hệ (không bắt buộc)"
+                        : "Contact address (optional)"
+                    }
+                    onChange={(event) =>
+                      this.handleOnchangeInput(event, "address")
+                    }
+                  />
+                </div>
+
+                <div className="booking-field">
+                  <label>
+                    <FormattedMessage id="patient.booking-modal.birthday" />
+                  </label>
+                  <DatePicker
+                    onChange={this.handleOnchangeDatePicker}
+                    className="lc-input"
+                    value={birthday}
+                    placeholder={isVi ? "Chọn ngày sinh" : "Select date of birth"}
+                  />
+                </div>
+
+                <div className="booking-field">
+                  <label>
+                    <FormattedMessage id="patient.booking-modal.gender" />
+                    <span className="req-mark">*</span>
+                  </label>
+                  <Select
+                    value={selectedGender}
+                    onChange={this.handleChangeSelect}
+                    options={genders}
+                    styles={SELECT_STYLES}
+                    placeholder={isVi ? "Chọn giới tính..." : "Select gender..."}
+                    menuPortalTarget={
+                      typeof document !== "undefined" ? document.body : null
+                    }
+                  />
+                </div>
+
+                <div className="booking-field field-full">
+                  <label>
+                    <FormattedMessage id="patient.booking-modal.reason" />
+                  </label>
+                  <textarea
+                    className="lc-textarea"
+                    rows={2}
+                    value={reason}
+                    placeholder={
+                      isVi
+                        ? "Mô tả ngắn triệu chứng, nhu cầu thăm khám hoặc ghi chú cho bác sĩ..."
+                        : "Briefly describe your symptoms or notes for the doctor..."
+                    }
+                    onChange={(event) =>
+                      this.handleOnchangeInput(event, "reason")
+                    }
+                  />
+                </div>
               </div>
             </div>
           </div>
+
+          {/* Clean Footer with Security Note & Pill Buttons */}
           <div className="modal-booking-footer">
-            <button
-              className="btn-booking-confirm"
-              onClick={() => this.handleConfirmBooking()}
-            >
-              <FormattedMessage id="patient.booking-modal.btnConfirm" />
-            </button>
-            <button className="btn-booking-cancel" onClick={closeBookingModal}>
-              <FormattedMessage id="patient.booking-modal.btnCancel" />
-            </button>
+            <div className="footer-trust-note">
+              <ShieldCheck size={15} />
+              <span>
+                {isVi
+                  ? "Bảo mật thông tin y khoa • Gửi mã FastTrack qua email"
+                  : "Medical-grade privacy • Instant FastTrack email pass"}
+              </span>
+            </div>
+
+            <div className="footer-actions">
+              <button
+                type="button"
+                className="btn-booking-cancel"
+                onClick={closeBookingModal}
+                disabled={isSubmitting}
+              >
+                <FormattedMessage id="patient.booking-modal.btnCancel" />
+              </button>
+              <button
+                type="button"
+                className="btn-booking-confirm"
+                onClick={this.handleConfirmBooking}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <Loader2 size={16} className="spin-ic" />
+                ) : (
+                  <CalendarCheck size={16} />
+                )}
+                <span>
+                  <FormattedMessage id="patient.booking-modal.btnConfirm" />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </Modal>
@@ -333,18 +545,14 @@ class BookingModal extends Component {
   }
 }
 
-const mapStateToProps = (state) => {
-  return {
-    language: state.app.language,
-    genders: state.admin.genders,
-    patientInfo: state.patient.patientInfo,
-  };
-};
+const mapStateToProps = (state) => ({
+  language: state.app.language,
+  genders: state.admin.genders,
+  patientInfo: state.patient.patientInfo,
+});
 
-const mapDispatchToProps = (dispatch) => {
-  return {
-    getGenders: () => dispatch(actions.fetchGenderStart()),
-  };
-};
+const mapDispatchToProps = (dispatch) => ({
+  getGenders: () => dispatch(actions.fetchGenderStart()),
+});
 
 export default connect(mapStateToProps, mapDispatchToProps)(BookingModal);

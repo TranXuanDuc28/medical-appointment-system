@@ -26,9 +26,9 @@ const SEVERITY_STYLES = {
     icon: CheckCircle2,
   },
   mild: {
-    bg: "#e0f2fe",
-    color: "#0369a1",
-    bar: "#0284c7",
+    bg: "#d8f4ed",
+    color: "#0f766e",
+    bar: "#0f766e",
     icon: Activity,
   },
   moderate: {
@@ -111,17 +111,29 @@ const TestResult = ({
       }
     };
     run();
-  }, [answers, isVi, lang, onBackToHome, patientInfo, result, setResult, testId, testKey]);
+  }, [
+    answers,
+    isVi,
+    lang,
+    onBackToHome,
+    patientInfo,
+    result,
+    setResult,
+    testId,
+    testKey,
+  ]);
 
   if (loading) {
     return (
-      <div className="ht-container-narrow text-center py-5 text-muted">
-        <Loader2 size={32} className="ht-spin mb-2" />
-        <p>
-          {isVi
-            ? "Đang phân tích kết quả & tổng hợp khuyến nghị..."
-            : "Analyzing your results & preparing recommendations..."}
-        </p>
+      <div className="ht-container-narrow">
+        <div className="ht-loading-wrap">
+          <Loader2 size={30} className="ht-spin" />
+          <p>
+            {isVi
+              ? "Đang phân tích kết quả & tổng hợp khuyến nghị..."
+              : "Analyzing your results & preparing recommendations..."}
+          </p>
+        </div>
       </div>
     );
   }
@@ -131,13 +143,13 @@ const TestResult = ({
       <div className="ht-container-narrow">
         <div className="ht-state-card">
           <div className="state-icon">
-            <ClipboardList size={26} />
+            <ClipboardList size={24} />
           </div>
           <h3>{isVi ? "Không thể tải kết quả" : "Unable to Load Results"}</h3>
           <p>{errorMsg}</p>
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn-ht-primary-pill"
             onClick={onBackToHome}
           >
             {isVi ? "Quay lại danh sách bài test" : "Back to Tests"}
@@ -165,8 +177,14 @@ const TestResult = ({
   return (
     <div className="ht-container-narrow">
       <div className="ht-result-card">
+        {/* Calm Sage Mist Result Masthead */}
         <div className="result-banner">
-          <h2>{isVi ? "Kết Quả Đánh Giá Sức Khỏe" : "Health Assessment Results"}</h2>
+          <span className="result-script-tag">
+            {isVi ? "Báo cáo sàng lọc Life Care" : "Life Care Screening Report"}
+          </span>
+          <h2>
+            {isVi ? "Kết Quả Đánh Giá Sức Khỏe" : "Health Assessment Results"}
+          </h2>
           <p>{testTitle}</p>
         </div>
 
@@ -178,12 +196,12 @@ const TestResult = ({
                 className="score-icon-wrap"
                 style={{ backgroundColor: sevStyle.bg, color: sevStyle.color }}
               >
-                <SevIcon size={28} />
+                <SevIcon size={26} />
               </div>
               <div>
                 <div className="score-big" style={{ color: sevStyle.color }}>
                   {score.totalScore} / {score.maxScore}{" "}
-                  <span style={{ fontSize: "16px", fontWeight: 600 }}>
+                  <span className="score-unit">
                     {isVi ? "điểm" : "pts"} ({score.percentage}%)
                   </span>
                 </div>
@@ -204,12 +222,12 @@ const TestResult = ({
           </div>
 
           {/* Score bar */}
-          <div className="ht-progress-track mb-4" style={{ height: "10px" }}>
+          <div className="ht-result-bar-track">
             <div
-              className="ht-progress-fill"
+              className="ht-result-bar-fill"
               style={{
                 width: `${Math.max(4, score.percentage)}%`,
-                background: sevStyle.bar,
+                backgroundColor: sevStyle.bar,
               }}
             ></div>
           </div>
@@ -217,7 +235,7 @@ const TestResult = ({
           {/* Structured Advice */}
           <div className="advice-panel">
             <h4>
-              <Stethoscope size={19} />
+              <Stethoscope size={18} />
               <span>
                 {isVi
                   ? "Khuyến Nghị Chăm Sóc Sức Khỏe"
@@ -236,17 +254,17 @@ const TestResult = ({
             ))}
           </div>
 
-          {/* Action Buttons */}
+          {/* Unified Life Care Pill Action Buttons */}
           <div className="result-actions">
             {specialty && specialty.id && (
               <button
                 type="button"
-                className="btn btn-primary d-inline-flex align-items-center gap-2 px-4 py-2 fw-bold"
+                className="btn-ht-primary-pill"
                 onClick={() =>
                   history.push(`/detail-specialty/${specialty.id}`)
                 }
               >
-                <CalendarCheck size={17} />
+                <CalendarCheck size={16} />
                 <span>
                   {isVi
                     ? `Đặt khám khoa ${specialty.name}`
@@ -257,28 +275,28 @@ const TestResult = ({
 
             <button
               type="button"
-              className="btn btn-outline-primary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold"
+              className="btn-ht-soft-pill"
               onClick={onRestart}
             >
-              <RotateCcw size={16} />
+              <RotateCcw size={15} />
               <span>{isVi ? "Làm lại bài test" : "Retake Test"}</span>
             </button>
 
             <button
               type="button"
-              className="btn btn-outline-secondary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold"
+              className="btn-ht-outline-pill"
               onClick={onBackToHome}
             >
-              <Home size={16} />
+              <Home size={15} />
               <span>{isVi ? "Chọn bài test khác" : "Other Tests"}</span>
             </button>
 
             <button
               type="button"
-              className="btn btn-outline-success d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold"
+              className="btn-ht-outline-pill"
               onClick={() => window.print()}
             >
-              <Printer size={16} />
+              <Printer size={15} />
               <span>{isVi ? "In kết quả" : "Print"}</span>
             </button>
           </div>

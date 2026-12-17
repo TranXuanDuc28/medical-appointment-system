@@ -28,6 +28,7 @@ import {
   MessageCircle,
   Phone,
   Pill,
+  Plus,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -53,7 +54,7 @@ import {
   getAllFacilities,
 } from "../../../services/facilityService";
 import { postPatientBookAppointment } from "../../../services/doctorServices";
-import { LANGUAGE } from "../../../utils";
+import { LANGUAGE } from "../../../utils/constant";
 
 import "./GeneralExamPage.scss";
 
@@ -78,6 +79,14 @@ const CATEGORY_EN_MAP = {
   "Nhi khoa": "Pediatrics",
   "Cơ xương khớp": "Orthopedics",
 };
+
+const AUDIENCE_TABS = [
+  { key: "all", vi: "Tất cả gói", en: "All Packages" },
+  { key: "male", vi: "Nam giới", en: "Men" },
+  { key: "female", vi: "Phụ nữ", en: "Women" },
+  { key: "child", vi: "Trẻ em", en: "Children" },
+  { key: "screening", vi: "Tầm soát chuyên sâu", en: "Specialized Screening" },
+];
 
 const normalizeText = (value = "") =>
   String(value)
@@ -113,6 +122,17 @@ const getPackageVisual = (category = "", name = "") => {
   return { Icon: Stethoscope, tone: "tone-teal" };
 };
 
+const isBestSellerPackage = (pkg) => {
+  if (!pkg) return false;
+  const hay = normalizeText(`${pkg.badge || ""} ${pkg.category || ""} ${pkg.name || ""}`);
+  return (
+    hay.includes("ban chay") ||
+    hay.includes("best seller") ||
+    hay.includes("tam soat ung thu") ||
+    hay.includes("cancer screening")
+  );
+};
+
 class GeneralExamPage extends Component {
   constructor(props) {
     super(props);
@@ -134,9 +154,13 @@ class GeneralExamPage extends Component {
       filters: {
         keyword: initialKeyword,
         category: initialCategory,
-        gender: "",
+        audience: "all", // all | male | female | child | screening
         sortBy: "featured", // featured | price_asc | price_desc | duration_asc
       },
+
+      // Compare Packages State (up to 3)
+      compareIds: [],
+      isOpenCompareModal: false,
 
       // Package Detail & Booking Modal
       isOpenPackageModal: false,
@@ -274,6 +298,16 @@ class GeneralExamPage extends Component {
     }));
   };
 
+  handleAudienceChange = (audience) => {
+    this.setState((prev) => ({
+      filters: {
+        ...prev.filters,
+        audience,
+        category: "",
+      },
+    }));
+  };
+
   handleCategoryChipClick = (category) => {
     this.setState((prev) => ({
       filters: {
@@ -288,10 +322,38 @@ class GeneralExamPage extends Component {
       filters: {
         keyword: "",
         category: "",
-        gender: "",
+        audience: "all",
         sortBy: "featured",
       },
     });
+  };
+
+  handleToggleCompare = (pkg, e) => {
+    if (e) e.stopPropagation();
+    const isVi = this.props.language !== LANGUAGE.EN;
+    this.setState((prev) => {
+      const exists = prev.compareIds.includes(pkg.id);
+      if (exists) {
+        return {
+          compareIds: prev.compareIds.filter((id) => id !== pkg.id),
+        };
+      }
+      if (prev.compareIds.length >= 3) {
+        toast.info(
+          isVi
+            ? "Bạn có thể so sánh tối đa 3 gói khám cùng lúc."
+            : "You can compare up to 3 packages at a time."
+        );
+        return null;
+      }
+      return {
+        compareIds: [...prev.compareIds, pkg.id],
+      };
+    });
+  };
+
+  handleClearCompare = () => {
+    this.setState({ compareIds: [], isOpenCompareModal: false });
   };
 
   fetchBookingSlots = async (facilityId, date, doctorId, specialtyId = null) => {
@@ -365,6 +427,7 @@ class GeneralExamPage extends Component {
         selectedPackage: pkg,
         modalActiveTab: initialTab,
         isOpenPackageModal: true,
+        isOpenCompareModal: false,
         patientName: name,
         patientPhone: phone,
         patientEmail: email,
@@ -558,6 +621,22 @@ class GeneralExamPage extends Component {
     }).format(Number(price));
   };
 
+  getDiscountInfo = (pkg) => {
+    const hasDiscount =
+      pkg?.originalPrice && Number(pkg.originalPrice) > Number(pkg.price);
+    const discountPct = hasDiscount
+      ? Math.round(
+          ((Number(pkg.originalPrice) - Number(pkg.price)) /
+            Number(pkg.originalPrice)) *
+            100
+        )
+      : 0;
+    const savedAmount = hasDiscount
+      ? Number(pkg.originalPrice) - Number(pkg.price)
+      : 0;
+    return { hasDiscount, discountPct, savedAmount };
+  };
+
   getCategoryLabel = (rawCat) => {
     if (!rawCat) return "";
     if (this.props.language === LANGUAGE.EN) {
@@ -584,6 +663,31 @@ class GeneralExamPage extends Component {
     }
   };
 
+  matchesAudience = (pkg, audience) => {
+    if (!audience || audience === "all") return true;
+    const hay = normalizeText(`${pkg.category || ""} ${pkg.name || ""}`);
+    if (audience === "male") {
+      return pkg.gender === "male" || pkg.gender === "both";
+    }
+    if (audience === "female") {
+      return pkg.gender === "female" || pkg.gender === "both";
+    }
+    if (audience === "child") {
+      return hay.includes("nhi") || hay.includes("tre em") || hay.includes("pediatric");
+    }
+    if (audience === "screening") {
+      return (
+        hay.includes("tam soat") ||
+        hay.includes("ung thu") ||
+        hay.includes("tim mach") ||
+        hay.includes("tieu hoa") ||
+        hay.includes("xuong") ||
+        hay.includes("screening")
+      );
+    }
+    return true;
+  };
+
   getFilteredPackages = () => {
     const { packages, filters } = this.state;
     const kw = normalizeText(filters.keyword);
@@ -592,12 +696,8 @@ class GeneralExamPage extends Component {
       if (filters.category && pkg.category !== filters.category) {
         return false;
       }
-      if (filters.gender) {
-        if (filters.gender === "both") {
-          if (pkg.gender !== "both") return false;
-        } else if (pkg.gender !== filters.gender && pkg.gender !== "both") {
-          return false;
-        }
+      if (!this.matchesAudience(pkg, filters.audience)) {
+        return false;
       }
       if (kw) {
         const services = this.parseJsonArray(pkg.includedServices).join(" ");
@@ -624,115 +724,615 @@ class GeneralExamPage extends Component {
     return sorted;
   };
 
-  renderPackageCard = (pkg) => {
+  getHeroSpotlightPackage = () => {
+    const { packages } = this.state;
+    if (!packages.length) return null;
+    return (
+      packages.find((p) => isBestSellerPackage(p)) ||
+      [...packages].sort((a, b) => Number(b.price || 0) - Number(a.price || 0))[0]
+    );
+  };
+
+  splitFeaturedAndOtherPackages = (list) => {
+    if (list.length < 3) {
+      return { featuredTiers: [], otherPackages: list };
+    }
+
+    const bestSeller =
+      list.find((p) => isBestSellerPackage(p)) || list[0];
+    const basicPkg =
+      list.find(
+        (p) =>
+          p.id !== bestSeller.id &&
+          (normalizeText(p.category || "") === "tong quat" ||
+            normalizeText(p.badge || "").includes("tiet kiem") ||
+            normalizeText(p.name || "").includes("co ban"))
+      ) ||
+      list.find((p) => p.id !== bestSeller.id && p.gender === "both") ||
+      list.find((p) => p.id !== bestSeller.id);
+
+    const popularSpecialty =
+      list.find(
+        (p) =>
+          p.id !== bestSeller.id &&
+          p.id !== basicPkg?.id &&
+          (normalizeText(`${p.badge || ""} ${p.category || ""}`).includes("nhieu nguoi") ||
+            normalizeText(`${p.category || ""}`).includes("tim mach") ||
+            normalizeText(`${p.category || ""}`).includes("tieu hoa"))
+      ) ||
+      list.find((p) => p.id !== bestSeller.id && p.id !== basicPkg?.id);
+
+    // Order: [Basic (Left), Best Seller (Center - Highlighted), Specialized (Right)]
+    const featuredTiers = [basicPkg, bestSeller, popularSpecialty].filter(Boolean);
+    const featuredIds = new Set(featuredTiers.map((p) => p.id));
+    const otherPackages = list.filter((p) => !featuredIds.has(p.id));
+
+    return { featuredTiers, otherPackages };
+  };
+
+  renderPricingTierCard = (pkg, isFeaturedCenter = false) => {
     const isVi = this.props.language !== LANGUAGE.EN;
-    const { Icon, tone } = getPackageVisual(pkg.category, pkg.name);
     const services = this.parseJsonArray(pkg.includedServices);
-    const hasDiscount =
-      pkg.originalPrice && Number(pkg.originalPrice) > Number(pkg.price);
-    const discountPct = hasDiscount
-      ? Math.round(
-          ((Number(pkg.originalPrice) - Number(pkg.price)) /
-            Number(pkg.originalPrice)) *
-            100
-        )
-      : 0;
+    const previewServices = services.slice(0, 4);
+    const remainingCount = Math.max(0, services.length - previewServices.length);
+    const { hasDiscount, discountPct } = this.getDiscountInfo(pkg);
+    const isComparing = this.state.compareIds.includes(pkg.id);
 
     return (
       <article
         key={pkg.id}
-        className="pkg-card"
+        className={`ge-tier-card ${isFeaturedCenter ? "is-featured" : ""} ${
+          isComparing ? "is-selected-compare" : ""
+        }`}
         onClick={() => this.handlePackageClick(pkg, "detail")}
       >
-        <div className="pkg-card-top">
-          <div className={`pkg-icon-tile ${tone}`}>
-            <Icon
-              size={24}
-              color="#ffffff"
-              fill="rgba(255, 255, 255, 0.22)"
-              strokeWidth={1.9}
-            />
+        {isFeaturedCenter && (
+          <div className="tier-ribbon">
+            <Star size={12} fill="#ffffff" color="#ffffff" />
+            <span>
+              {pkg.badge || (isVi ? "Phổ biến nhất" : "Most Popular")}
+            </span>
           </div>
+        )}
 
-          <div className="pkg-top-badges">
-            {pkg.badge && <span className="pkg-highlight-pill">{pkg.badge}</span>}
-            <span className="pkg-gender-pill">{this.getGenderLabel(pkg.gender)}</span>
-          </div>
-        </div>
-
-        <div className="pkg-category-eyebrow">
-          {this.getCategoryLabel(pkg.category)}
-        </div>
-
-        <h3 className="pkg-name" title={pkg.name}>
-          {pkg.name}
-        </h3>
-
-        {pkg.description && <p className="pkg-desc">{pkg.description}</p>}
-
-        <div className="pkg-meta-chips">
-          {pkg.duration && (
-            <span className="meta-chip">
-              <Clock size={13} />
-              <span>
-                {pkg.duration} {isVi ? "phút" : "min"}
-              </span>
+        <div className="tier-head">
+          <div className="tier-head-top">
+            <span className="tier-category">
+              {this.getCategoryLabel(pkg.category)}
             </span>
-          )}
-          {pkg.ageRange && (
-            <span className="meta-chip">
-              <Users size={13} />
-              <span>
-                {pkg.ageRange} {isVi ? "tuổi" : "yrs"}
-              </span>
-            </span>
-          )}
-          {(pkg.itemsSummary || services.length > 0) && (
-            <span className="meta-chip is-accent">
-              <ClipboardList size={13} />
-              <span>
-                {pkg.itemsSummary ||
-                  (isVi
-                    ? `${services.length} hạng mục`
-                    : `${services.length} items`)}
-              </span>
-            </span>
-          )}
-        </div>
-
-        <div className="pkg-card-footer">
-          <div className="pkg-price-wrap">
-            <div className="price-top-row">
-              <span className="price-label">
-                {isVi ? "Giá trọn gói" : "All-inclusive"}
-              </span>
-              {discountPct > 0 && (
-                <span className="discount-tag">-{discountPct}%</span>
+            <div className="tier-badges">
+              {!isFeaturedCenter && pkg.badge && (
+                <span className="tier-badge">{pkg.badge}</span>
               )}
-            </div>
-            <div className="price-values">
-              <span className="pkg-price">{this.formatPrice(pkg.price)}</span>
-              {hasDiscount && (
-                <span className="pkg-original-price">
-                  {this.formatPrice(pkg.originalPrice)}
+              {(!pkg.badge ||
+                isFeaturedCenter ||
+                normalizeText(pkg.badge) !==
+                  normalizeText(this.getGenderLabel(pkg.gender))) && (
+                <span className="tier-gender">
+                  {this.getGenderLabel(pkg.gender)}
                 </span>
               )}
             </div>
           </div>
 
+          <h3 className="tier-name" title={pkg.name}>
+            {pkg.name}
+          </h3>
+          {pkg.description && <p className="tier-desc">{pkg.description}</p>}
+
+          <div className="tier-price-block">
+            <div className="tier-price-row">
+              <span className="tier-price">{this.formatPrice(pkg.price)}</span>
+              {discountPct > 0 && (
+                <span className="tier-discount">-{discountPct}%</span>
+              )}
+            </div>
+            <div className="tier-price-sub">
+              {hasDiscount ? (
+                <span className="tier-original">
+                  {this.formatPrice(pkg.originalPrice)}
+                </span>
+              ) : null}
+              <span className="tier-unit">
+                {isVi ? "Trọn gói · Không phát sinh" : "All-inclusive"}
+              </span>
+            </div>
+          </div>
+
+          <div className="tier-meta-row">
+            {pkg.duration && (
+              <span>
+                <Clock size={13} />
+                {pkg.duration} {isVi ? "phút" : "min"}
+              </span>
+            )}
+            {pkg.ageRange && (
+              <span>
+                <Users size={13} />
+                {pkg.ageRange} {isVi ? "tuổi" : "yrs"}
+              </span>
+            )}
+            {(pkg.itemsSummary || services.length > 0) && (
+              <span className="is-accent">
+                <ClipboardList size={13} />
+                {pkg.itemsSummary ||
+                  (isVi
+                    ? `${services.length} hạng mục`
+                    : `${services.length} items`)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="tier-body">
+          <div className="tier-checklist-title">
+            {isVi ? "Hạng mục nổi bật bao gồm:" : "Key included checks:"}
+          </div>
+          {previewServices.length > 0 ? (
+            <ul className="tier-checklist">
+              {previewServices.map((item, idx) => (
+                <li key={idx}>
+                  <Check size={15} />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="tier-empty-items">
+              {isVi
+                ? "Bao gồm khám lâm sàng và xét nghiệm chuyên sâu theo phác đồ Life Care."
+                : "Includes clinical exam and diagnostic lab tests per Life Care protocol."}
+            </p>
+          )}
+          {remainingCount > 0 && (
+            <button
+              type="button"
+              className="tier-more-link"
+              onClick={(e) => {
+                e.stopPropagation();
+                this.handlePackageClick(pkg, "detail");
+              }}
+            >
+              {isVi
+                ? `+ Xem thêm ${remainingCount} hạng mục chi tiết`
+                : `+ View ${remainingCount} more items`}
+            </button>
+          )}
+        </div>
+
+        <div className="tier-actions">
           <button
             type="button"
-            className="btn-book-pkg"
+            className={`btn-tier-primary ${isFeaturedCenter ? "is-solid" : ""}`}
             onClick={(e) => {
               e.stopPropagation();
-              this.handlePackageClick(pkg, "detail");
+              this.handlePackageClick(pkg, "booking");
             }}
           >
-            <span>{isVi ? "Đặt lịch" : "Book"}</span>
-            <ArrowRight size={14} />
+            <span>{isVi ? "Đặt lịch gói này" : "Book This Package"}</span>
+            <ArrowRight size={15} />
           </button>
+
+          <div className="tier-secondary-row">
+            <button
+              type="button"
+              className="btn-tier-detail"
+              onClick={(e) => {
+                e.stopPropagation();
+                this.handlePackageClick(pkg, "detail");
+              }}
+            >
+              {isVi ? "Xem chi tiết" : "Details"}
+            </button>
+
+            <button
+              type="button"
+              className={`btn-compare-toggle ${isComparing ? "is-active" : ""}`}
+              onClick={(e) => this.handleToggleCompare(pkg, e)}
+            >
+              {isComparing ? <Check size={13} /> : <Plus size={13} />}
+              <span>
+                {isComparing
+                  ? isVi
+                    ? "Đang so sánh"
+                    : "Comparing"
+                  : isVi
+                  ? "So sánh"
+                  : "Compare"}
+              </span>
+            </button>
+          </div>
         </div>
       </article>
+    );
+  };
+
+  renderCompactPackageCard = (pkg) => {
+    const isVi = this.props.language !== LANGUAGE.EN;
+    const services = this.parseJsonArray(pkg.includedServices);
+    const previewServices = services.slice(0, 2);
+    const { hasDiscount, discountPct } = this.getDiscountInfo(pkg);
+    const isComparing = this.state.compareIds.includes(pkg.id);
+    const isBest = isBestSellerPackage(pkg);
+
+    return (
+      <article
+        key={pkg.id}
+        className={`ge-compact-card ${isBest ? "is-best" : ""} ${
+          isComparing ? "is-selected-compare" : ""
+        }`}
+        onClick={() => this.handlePackageClick(pkg, "detail")}
+      >
+        <div className="compact-top">
+          <span className="compact-category">
+            {this.getCategoryLabel(pkg.category)}
+          </span>
+          <div className="compact-badges">
+            {pkg.badge && (
+              <span className={`compact-badge ${isBest ? "is-best" : ""}`}>
+                {pkg.badge}
+              </span>
+            )}
+            {(!pkg.badge ||
+              normalizeText(pkg.badge) !==
+                normalizeText(this.getGenderLabel(pkg.gender))) && (
+              <span className="compact-gender">
+                {this.getGenderLabel(pkg.gender)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <h3 className="compact-name" title={pkg.name}>
+          {pkg.name}
+        </h3>
+
+        {pkg.description && <p className="compact-desc">{pkg.description}</p>}
+
+        {previewServices.length > 0 && (
+          <ul className="compact-checklist">
+            {previewServices.map((item, idx) => (
+              <li key={idx}>
+                <Check size={14} />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="compact-meta">
+          {pkg.duration && (
+            <span>
+              <Clock size={13} />
+              {pkg.duration} {isVi ? "phút" : "min"}
+            </span>
+          )}
+          {pkg.ageRange && (
+            <span>
+              <Users size={13} />
+              {pkg.ageRange} {isVi ? "tuổi" : "yrs"}
+            </span>
+          )}
+          {(pkg.itemsSummary || services.length > 0) && (
+            <span className="is-accent">
+              <ClipboardList size={13} />
+              {pkg.itemsSummary ||
+                (isVi
+                  ? `${services.length} hạng mục`
+                  : `${services.length} items`)}
+            </span>
+          )}
+        </div>
+
+        <div className="compact-footer">
+          <div className="compact-price-wrap">
+            <div className="price-row">
+              <span className="price-main">{this.formatPrice(pkg.price)}</span>
+              {discountPct > 0 && (
+                <span className="discount-tag">-{discountPct}%</span>
+              )}
+            </div>
+            {hasDiscount && (
+              <span className="price-orig">
+                {this.formatPrice(pkg.originalPrice)}
+              </span>
+            )}
+          </div>
+
+          <div className="compact-btns">
+            <button
+              type="button"
+              className={`btn-compare-toggle ${isComparing ? "is-active" : ""}`}
+              onClick={(e) => this.handleToggleCompare(pkg, e)}
+            >
+              {isComparing ? <Check size={13} /> : <Plus size={13} />}
+              <span>
+                {isComparing
+                  ? isVi
+                    ? "Đã chọn"
+                    : "Added"
+                  : isVi
+                  ? "So sánh"
+                  : "Compare"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="btn-book-pill"
+              onClick={(e) => {
+                e.stopPropagation();
+                this.handlePackageClick(pkg, "detail");
+              }}
+            >
+              <span>{isVi ? "Đặt lịch" : "Book"}</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  renderCompareBar = () => {
+    const isVi = this.props.language !== LANGUAGE.EN;
+    const { compareIds, packages } = this.state;
+    if (compareIds.length === 0) return null;
+
+    const selectedPkgs = compareIds
+      .map((id) => packages.find((p) => p.id === id))
+      .filter(Boolean);
+
+    return (
+      <div className="ge-compare-bar" role="region" aria-label="Package comparison">
+        <div className="compare-bar-inner">
+          <div className="compare-bar-items">
+            <span className="compare-bar-label">
+              {isVi
+                ? `So sánh (${selectedPkgs.length}/3):`
+                : `Compare (${selectedPkgs.length}/3):`}
+            </span>
+            {selectedPkgs.map((pkg) => (
+              <div key={pkg.id} className="compare-chip">
+                <span className="chip-name" title={pkg.name}>
+                  {pkg.name}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Remove from comparison"
+                  onClick={() => this.handleToggleCompare(pkg)}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            ))}
+            {selectedPkgs.length < 2 && (
+              <span className="compare-hint">
+                {isVi
+                  ? "Chọn thêm ít nhất 1 gói để so sánh"
+                  : "Select at least 1 more package"}
+              </span>
+            )}
+          </div>
+
+          <div className="compare-bar-actions">
+            <button
+              type="button"
+              className="btn-compare-clear"
+              onClick={this.handleClearCompare}
+            >
+              {isVi ? "Xóa tất cả" : "Clear"}
+            </button>
+            <button
+              type="button"
+              className="btn-compare-open"
+              disabled={selectedPkgs.length < 2}
+              onClick={() => this.setState({ isOpenCompareModal: true })}
+            >
+              <span>
+                {isVi
+                  ? `So sánh ngay (${selectedPkgs.length})`
+                  : `Compare Now (${selectedPkgs.length})`}
+              </span>
+              <ArrowRight size={15} />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  renderCompareModal = () => {
+    const isVi = this.props.language !== LANGUAGE.EN;
+    const { isOpenCompareModal, compareIds, packages } = this.state;
+    const selectedPkgs = compareIds
+      .map((id) => packages.find((p) => p.id === id))
+      .filter(Boolean);
+
+    if (!isOpenCompareModal || selectedPkgs.length < 2) return null;
+
+    return (
+      <Modal
+        show={isOpenCompareModal}
+        onHide={() => this.setState({ isOpenCompareModal: false })}
+        className="ge-compare-modal"
+        centered
+        size="xl"
+      >
+        <div className="compare-modal-header">
+          <div>
+            <span className="compare-eyebrow">
+              {isVi ? "ĐỐI CHIẾU CHI TIẾT" : "SIDE-BY-SIDE COMPARISON"}
+            </span>
+            <h3>
+              {isVi
+                ? `So sánh ${selectedPkgs.length} gói khám sức khỏe`
+                : `Comparing ${selectedPkgs.length} Check-Up Packages`}
+            </h3>
+          </div>
+          <button
+            type="button"
+            className="close-btn"
+            aria-label="Close"
+            onClick={() => this.setState({ isOpenCompareModal: false })}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="compare-modal-body">
+          <div className="compare-table-wrap">
+            <table className="compare-table">
+              <thead>
+                <tr>
+                  <th className="col-label">
+                    {isVi ? "Tiêu chí so sánh" : "Criteria"}
+                  </th>
+                  {selectedPkgs.map((pkg) => {
+                    const { hasDiscount, discountPct } = this.getDiscountInfo(pkg);
+                    return (
+                      <th key={pkg.id} className="col-pkg">
+                        <div className="cmp-pkg-head">
+                          <div className="cmp-pkg-top">
+                            <span className="cmp-cat">
+                              {this.getCategoryLabel(pkg.category)}
+                            </span>
+                            <button
+                              type="button"
+                              className="cmp-remove"
+                              title={isVi ? "Bỏ khỏi so sánh" : "Remove"}
+                              onClick={() => {
+                                this.handleToggleCompare(pkg);
+                                if (selectedPkgs.length <= 2) {
+                                  this.setState({ isOpenCompareModal: false });
+                                }
+                              }}
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
+                          <h4>{pkg.name}</h4>
+                          <div className="cmp-price-row">
+                            <span className="cmp-price">
+                              {this.formatPrice(pkg.price)}
+                            </span>
+                            {discountPct > 0 && (
+                              <span className="cmp-discount">-{discountPct}%</span>
+                            )}
+                          </div>
+                          {hasDiscount && (
+                            <div className="cmp-orig">
+                              {this.formatPrice(pkg.originalPrice)}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            className="btn-cmp-book"
+                            onClick={() => this.handlePackageClick(pkg, "booking")}
+                          >
+                            <span>{isVi ? "Đặt lịch ngay" : "Book Now"}</span>
+                            <ArrowRight size={14} />
+                          </button>
+                        </div>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="row-label">
+                    {isVi ? "Đối tượng phù hợp" : "Target Audience"}
+                  </td>
+                  {selectedPkgs.map((pkg) => (
+                    <td key={pkg.id}>
+                      <strong>{this.getGenderLabel(pkg.gender)}</strong>
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="row-label">
+                    {isVi ? "Độ tuổi khuyến nghị" : "Recommended Age"}
+                  </td>
+                  {selectedPkgs.map((pkg) => (
+                    <td key={pkg.id}>
+                      {pkg.ageRange
+                        ? `${pkg.ageRange} ${isVi ? "tuổi" : "yrs"}`
+                        : isVi
+                        ? "Mọi độ tuổi"
+                        : "All ages"}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="row-label">
+                    {isVi ? "Thời gian khám dự kiến" : "Estimated Duration"}
+                  </td>
+                  {selectedPkgs.map((pkg) => (
+                    <td key={pkg.id}>
+                      {pkg.duration
+                        ? `${pkg.duration} ${isVi ? "phút" : "min"}`
+                        : "—"}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="row-label">
+                    {isVi ? "Số lượng hạng mục" : "Included Scope"}
+                  </td>
+                  {selectedPkgs.map((pkg) => {
+                    const items = this.parseJsonArray(pkg.includedServices);
+                    return (
+                      <td key={pkg.id}>
+                        <span className="cmp-scope-pill">
+                          {pkg.itemsSummary ||
+                            (isVi
+                              ? `${items.length} hạng mục`
+                              : `${items.length} items`)}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+                <tr>
+                  <td className="row-label">
+                    {isVi ? "Danh mục khám & xét nghiệm" : "Included Services"}
+                  </td>
+                  {selectedPkgs.map((pkg) => {
+                    const items = this.parseJsonArray(pkg.includedServices);
+                    return (
+                      <td key={pkg.id} className="cell-services">
+                        <ul>
+                          {items.map((srv, idx) => (
+                            <li key={idx}>
+                              <Check size={14} />
+                              <span>{srv}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </td>
+                    );
+                  })}
+                </tr>
+                <tr>
+                  <td className="row-label">
+                    {isVi ? "Lưu ý chuẩn bị" : "Preparation Notes"}
+                  </td>
+                  {selectedPkgs.map((pkg) => (
+                    <td key={pkg.id} className="cell-notes">
+                      {pkg.requirements ||
+                        pkg.notes ||
+                        (isVi
+                          ? "Nhịn ăn 8 tiếng trước khi lấy máu buổi sáng."
+                          : "Fast for 8 hours before morning blood draws.")}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </Modal>
     );
   };
 
@@ -838,7 +1438,6 @@ class GeneralExamPage extends Component {
         </div>
 
         <div className="modal-body">
-          {/* Tabs */}
           <div className="modal-tabs">
             <button
               type="button"
@@ -992,7 +1591,6 @@ class GeneralExamPage extends Component {
                 </div>
               </div>
 
-              {/* Step 1: Doctor, date & slot */}
               <div className="mb-4">
                 <div className="form-section-label">
                   <Calendar size={16} />
@@ -1022,11 +1620,7 @@ class GeneralExamPage extends Component {
                     {availableDoctors.map((doc) => (
                       <option key={doc.id} value={doc.id}>
                         {doc.name}
-                        {doc.specialty
-                          ? isVi
-                            ? ` — ${doc.specialty}`
-                            : ` — ${doc.specialty}`
-                          : ""}
+                        {doc.specialty ? ` — ${doc.specialty}` : ""}
                       </option>
                     ))}
                   </select>
@@ -1115,7 +1709,6 @@ class GeneralExamPage extends Component {
                 </div>
               </div>
 
-              {/* Step 2: Patient Info */}
               <div>
                 <div className="form-section-label">
                   <UserPlus size={16} />
@@ -1286,7 +1879,8 @@ class GeneralExamPage extends Component {
 
   render() {
     const isVi = this.props.language !== LANGUAGE.EN;
-    const { packages, hospitalInfo, loading, error, filters } = this.state;
+    const { packages, hospitalInfo, loading, error, filters, compareIds } =
+      this.state;
 
     const displayedPackages = this.getFilteredPackages();
     const categories = Array.from(
@@ -1295,9 +1889,22 @@ class GeneralExamPage extends Component {
     const hasActiveFilter = Boolean(
       filters.keyword ||
         filters.category ||
-        filters.gender ||
+        filters.audience !== "all" ||
         filters.sortBy !== "featured"
     );
+
+    const showTierShowcase = !hasActiveFilter && displayedPackages.length >= 3;
+    const { featuredTiers, otherPackages } = showTierShowcase
+      ? this.splitFeaturedAndOtherPackages(displayedPackages)
+      : { featuredTiers: [], otherPackages: displayedPackages };
+
+    const spotlightPkg = this.getHeroSpotlightPackage();
+    const spotlightServices = spotlightPkg
+      ? this.parseJsonArray(spotlightPkg.includedServices).slice(0, 3)
+      : [];
+    const spotlightDiscount = spotlightPkg
+      ? this.getDiscountInfo(spotlightPkg)
+      : { hasDiscount: false, discountPct: 0 };
 
     const hospitalName =
       hospitalInfo?.name ||
@@ -1313,95 +1920,172 @@ class GeneralExamPage extends Component {
     const hospitalRating = hospitalInfo?.rating || "4.9";
 
     return (
-      <div className="general-exam-page">
+      <div
+        className={`general-exam-page ${
+          compareIds.length > 0 ? "has-compare-bar" : ""
+        }`}
+      >
         <HomeHeader isShowBanner={false} />
 
-        {/* 1. HERO BANNER ĐỒNG BỘ LIFE CARE */}
+        {/* 1. PRICING-FIRST 2-COLUMN HERO (KHÁC HẲN /doctors & /specialty) */}
         <section className="ge-hero-banner">
           <div className="ge-hero-inner">
-            <nav className="ge-breadcrumb" aria-label="Breadcrumb">
-              <button
-                type="button"
-                onClick={() => this.props.navigate("/home")}
-              >
-                <Home size={14} />
-                <span>{isVi ? "Trang chủ" : "Home"}</span>
-              </button>
-              <ChevronRight size={14} className="sep" />
-              <span className="current">
-                {isVi ? "Gói khám tổng quát" : "Health Check-Up Packages"}
-              </span>
-            </nav>
+            <div className="ge-hero-grid">
+              <div className="ge-hero-left">
+                <nav className="ge-breadcrumb" aria-label="Breadcrumb">
+                  <button
+                    type="button"
+                    onClick={() => this.props.navigate("/home")}
+                  >
+                    <Home size={14} />
+                    <span>{isVi ? "Trang chủ" : "Home"}</span>
+                  </button>
+                  <ChevronRight size={14} className="sep" />
+                  <span className="current">
+                    {isVi ? "Gói khám tổng quát" : "Health Check-Up Packages"}
+                  </span>
+                </nav>
 
-            <div className="ge-hero-badge">
-              <ShieldCheck size={14} />
-              <span>
-                {isVi
-                  ? "KHÁM TỔNG QUÁT · BỆNH VIỆN ĐA KHOA QUỐC TẾ LIFE CARE"
-                  : "HEALTH SCREENING · LIFE CARE INTERNATIONAL HOSPITAL"}
-              </span>
-            </div>
+                <span className="ge-hero-script-tagline">
+                  {isVi
+                    ? "Chủ động tầm soát, an tâm mỗi ngày"
+                    : "Proactive screening, everyday peace of mind"}
+                </span>
 
-            <h1 className="ge-hero-title">
-              {isVi ? (
-                <>
-                  Gói Khám Sức Khỏe <span>Toàn Diện &amp; Minh Bạch</span>
-                </>
-              ) : (
-                <>
-                  Comprehensive <span>Health Check-Up Packages</span>
-                </>
+                <h1 className="ge-hero-title">
+                  {isVi ? (
+                    <>
+                      Bảng Giá Gói Khám <span>Trọn Gói &amp; Minh Bạch</span>
+                    </>
+                  ) : (
+                    <>
+                      Transparent <span>Health Check-Up Packages</span>
+                    </>
+                  )}
+                </h1>
+
+                <p className="ge-hero-sub">
+                  {isVi
+                    ? "Quy trình khép kín trong 1 buổi tại Life Care Đà Nẵng — bác sĩ chuyên khoa trực tiếp đọc kết quả, niêm yết trọn gói không phát sinh và hỗ trợ so sánh nhanh giữa các gói."
+                    : "Single-visit streamlined screening at Life Care Da Nang — specialist physicians review every result with transparent pricing and side-by-side package comparison."}
+                </p>
+
+                {/* Audience Segmented Selector (Text-only pills — zero icon clutter) */}
+                <div className="ge-audience-wrap">
+                  <span className="audience-label">
+                    {isVi ? "Chọn đối tượng khám:" : "Select audience:"}
+                  </span>
+                  <div
+                    className="ge-audience-segmented"
+                    role="tablist"
+                    aria-label={isVi ? "Chọn đối tượng" : "Select audience"}
+                  >
+                    {AUDIENCE_TABS.map((tab) => {
+                      const isActive = filters.audience === tab.key;
+                      return (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          className={`aud-btn ${isActive ? "active" : ""}`}
+                          onClick={() => this.handleAudienceChange(tab.key)}
+                        >
+                          {isVi ? tab.vi : tab.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Elevated Best-Seller Spotlight Card */}
+              {spotlightPkg && (
+                <div className="ge-hero-spotlight">
+                  <div className="spotlight-top">
+                    <span className="spotlight-pill">
+                      <Star size={12} fill="#0f766e" color="#0f766e" />
+                      <span>
+                        {isVi ? "Được chọn nhiều nhất" : "Most Chosen Package"}
+                      </span>
+                    </span>
+                    {spotlightDiscount.discountPct > 0 && (
+                      <span className="spotlight-save">
+                        {isVi
+                          ? `Tiết kiệm ${spotlightDiscount.discountPct}%`
+                          : `Save ${spotlightDiscount.discountPct}%`}
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 className="spotlight-name">{spotlightPkg.name}</h2>
+
+                  <div className="spotlight-price-row">
+                    <span className="spotlight-price">
+                      {this.formatPrice(spotlightPkg.price)}
+                    </span>
+                    {spotlightDiscount.hasDiscount && (
+                      <span className="spotlight-orig">
+                        {this.formatPrice(spotlightPkg.originalPrice)}
+                      </span>
+                    )}
+                  </div>
+
+                  {spotlightServices.length > 0 && (
+                    <ul className="spotlight-list">
+                      {spotlightServices.map((srv, idx) => (
+                        <li key={idx}>
+                          <Check size={14} />
+                          <span>{srv}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="spotlight-actions">
+                    <button
+                      type="button"
+                      className="btn-spotlight-primary"
+                      onClick={() =>
+                        this.handlePackageClick(spotlightPkg, "booking")
+                      }
+                    >
+                      <span>{isVi ? "Đặt lịch ngay" : "Book Now"}</span>
+                      <ArrowRight size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-spotlight-ghost"
+                      onClick={() =>
+                        this.handlePackageClick(spotlightPkg, "detail")
+                      }
+                    >
+                      {isVi
+                        ? `Xem ${
+                            spotlightPkg.itemsSummary || "chi tiết gói"
+                          }`
+                        : "View full scope"}
+                    </button>
+                  </div>
+                </div>
               )}
-            </h1>
-
-            <p className="ge-hero-sub">
-              {isVi
-                ? "Chủ động tầm soát sức khỏe định kỳ với quy trình khép kín trong 1 buổi tại Life Care — bác sĩ chuyên khoa trực tiếp đọc kết quả và bảng giá trọn gói không phát sinh."
-                : "Proactive preventive screening in a single streamlined visit at Life Care — specialist physicians review every result with transparent all-inclusive pricing."}
-            </p>
-
-            <div className="ge-hero-metrics">
-              <div className="metric-pill">
-                <ClipboardList size={15} />
-                <span>
-                  {isVi
-                    ? `${packages.length || 8} gói khám chuẩn y khoa`
-                    : `${packages.length || 8} clinical check-up packages`}
-                </span>
-              </div>
-              <div className="metric-pill">
-                <Clock size={15} />
-                <span>
-                  {isVi
-                    ? "Khám khép kín · Trả kết quả trong ngày"
-                    : "Same-day diagnostic results"}
-                </span>
-              </div>
-              <div className="metric-pill">
-                <ShieldCheck size={15} />
-                <span>
-                  {isVi
-                    ? "Đặt lịch 0đ · Hỗ trợ BHYT & bảo lãnh"
-                    : "Free booking · Insurance supported"}
-                </span>
-              </div>
             </div>
           </div>
         </section>
 
         {/* 2. MAIN CONTENT (1480px) */}
         <main className="ge-main">
-          {/* Floating Filter & Sort Panel */}
-          <section className="ge-filter-panel">
-            <div className="ge-filter-row">
+          {/* Sleek Single-Row Search & Category Toolbar */}
+          <section className="ge-toolbar">
+            <div className="ge-toolbar-top">
               <div className="ge-search-box">
-                <Search size={17} className="search-icon" />
+                <Search size={16} className="search-icon" />
                 <input
                   type="text"
                   placeholder={
                     isVi
-                      ? "Tìm tên gói khám, xét nghiệm, nội soi, tầm soát ung thư..."
-                      : "Search packages, lab tests, endoscopy, cancer screening..."
+                      ? "Tìm tên gói, xét nghiệm máu, nội soi, tầm soát ung thư..."
+                      : "Search packages, blood panel, endoscopy, cancer screening..."
                   }
                   value={filters.keyword}
                   onChange={(e) =>
@@ -1415,124 +2099,89 @@ class GeneralExamPage extends Component {
                     aria-label="Clear search"
                     onClick={() => this.handleFilterChange("keyword", "")}
                   >
-                    <X size={15} />
+                    <X size={14} />
                   </button>
                 )}
               </div>
 
-              <select
-                className="ge-select"
-                value={filters.gender}
-                onChange={(e) =>
-                  this.handleFilterChange("gender", e.target.value)
-                }
-              >
-                <option value="">
-                  {isVi ? "Tất cả đối tượng" : "All genders"}
-                </option>
-                <option value="both">
-                  {isVi ? "Dùng chung Nam & Nữ" : "Unisex (Men & Women)"}
-                </option>
-                <option value="female">
-                  {isVi ? "Dành cho Nữ" : "Women"}
-                </option>
-                <option value="male">{isVi ? "Dành cho Nam" : "Men"}</option>
-              </select>
+              <div className="ge-toolbar-right">
+                <select
+                  className="ge-select"
+                  value={filters.sortBy}
+                  onChange={(e) =>
+                    this.handleFilterChange("sortBy", e.target.value)
+                  }
+                >
+                  <option value="featured">
+                    {isVi ? "Sắp xếp: Nổi bật" : "Sort: Featured"}
+                  </option>
+                  <option value="price_asc">
+                    {isVi ? "Giá: Thấp đến Cao" : "Price: Low to High"}
+                  </option>
+                  <option value="price_desc">
+                    {isVi ? "Giá: Cao đến Thấp" : "Price: High to Low"}
+                  </option>
+                  <option value="duration_asc">
+                    {isVi ? "Thời gian nhanh nhất" : "Shortest Duration"}
+                  </option>
+                </select>
 
-              <select
-                className="ge-select"
-                value={filters.sortBy}
-                onChange={(e) =>
-                  this.handleFilterChange("sortBy", e.target.value)
-                }
-              >
-                <option value="featured">
-                  {isVi ? "Sắp xếp: Nổi bật" : "Sort: Featured"}
-                </option>
-                <option value="price_asc">
-                  {isVi ? "Giá: Thấp đến Cao" : "Price: Low to High"}
-                </option>
-                <option value="price_desc">
-                  {isVi ? "Giá: Cao đến Thấp" : "Price: High to Low"}
-                </option>
-                <option value="duration_asc">
-                  {isVi ? "Thời gian khám nhanh nhất" : "Shortest Duration"}
-                </option>
-              </select>
-
-              <button
-                type="button"
-                className={`ge-reset-btn ${hasActiveFilter ? "is-active" : ""}`}
-                title={isVi ? "Đặt lại bộ lọc" : "Reset filters"}
-                disabled={!hasActiveFilter}
-                onClick={this.handleResetFilters}
-              >
-                <RotateCcw size={15} />
-                <span>{isVi ? "Đặt lại" : "Reset"}</span>
-              </button>
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    className="ge-reset-btn"
+                    onClick={this.handleResetFilters}
+                  >
+                    <RotateCcw size={14} />
+                    <span>{isVi ? "Đặt lại" : "Reset"}</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {categories.length > 0 && (
-              <div className="ge-category-chips">
-                <span className="chips-label">
-                  <Tag size={13} />
-                  <span>{isVi ? "Danh mục:" : "Category:"}</span>
-                </span>
-                <button
-                  type="button"
-                  className={`cat-chip ${
-                    filters.category === "" ? "active" : ""
-                  }`}
-                  onClick={() => this.handleCategoryChipClick("")}
-                >
-                  {isVi ? `Tất cả (${packages.length})` : `All (${packages.length})`}
-                </button>
-                {categories.map((cat) => (
+              <div className="ge-category-strip">
+                <div className="ge-category-chips">
                   <button
-                    key={cat}
                     type="button"
                     className={`cat-chip ${
-                      filters.category === cat ? "active" : ""
+                      filters.category === "" ? "active" : ""
                     }`}
-                    onClick={() => this.handleCategoryChipClick(cat)}
+                    onClick={() => this.handleCategoryChipClick("")}
                   >
-                    {this.getCategoryLabel(cat)}
+                    {isVi
+                      ? `Tất cả (${packages.length})`
+                      : `All (${packages.length})`}
                   </button>
-                ))}
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`cat-chip ${
+                        filters.category === cat ? "active" : ""
+                      }`}
+                      onClick={() => this.handleCategoryChipClick(cat)}
+                    >
+                      {this.getCategoryLabel(cat)}
+                    </button>
+                  ))}
+                </div>
+                <span className="ge-compare-tip">
+                  {isVi
+                    ? "Mẹo: Tích \"So sánh\" để đối chiếu 2–3 gói cạnh nhau"
+                    : "Tip: Click \"Compare\" to review 2–3 packages side by side"}
+                </span>
               </div>
             )}
           </section>
 
-          {/* Packages List Header */}
-          <div className="ge-section-head">
-            <div>
-              <span className="section-eyebrow">
-                {isVi ? "BẢNG GIÁ NIÊM YẾT TRỌN GÓI" : "TRANSPARENT PRICING"}
-              </span>
-              <h2>
-                {hasActiveFilter
-                  ? isVi
-                    ? "Gói khám phù hợp với bộ lọc"
-                    : "Matching Check-Up Packages"
-                  : isVi
-                  ? "Danh sách gói khám sức khỏe"
-                  : "All Health Check-Up Packages"}
-              </h2>
-            </div>
-            <span className="ge-count-pill">
-              {isVi
-                ? `Hiển thị ${displayedPackages.length} / ${packages.length} gói khám`
-                : `Showing ${displayedPackages.length} of ${packages.length} packages`}
-            </span>
-          </div>
-
-          {/* Packages Grid / States */}
+          {/* States / Pricing Tiers / Remaining Packages */}
           {loading ? (
             <div className="ge-state-box">
               <Loader2 size={32} className="ge-spin" />
               <p>
                 {isVi
-                  ? "Đang tải danh sách gói khám sức khỏe..."
+                  ? "Đang tải bảng giá gói khám sức khỏe..."
                   : "Loading health check-up packages..."}
               </p>
             </div>
@@ -1551,9 +2200,73 @@ class GeneralExamPage extends Component {
               </button>
             </div>
           ) : displayedPackages.length > 0 ? (
-            <div className="ge-packages-grid">
-              {displayedPackages.map((pkg) => this.renderPackageCard(pkg))}
-            </div>
+            <>
+              {showTierShowcase && (
+                <section className="ge-tiers-section">
+                  <div className="ge-section-head">
+                    <div>
+                      <span className="section-eyebrow">
+                        {isVi ? "GÓI KHÁM TIÊU BIỂU" : "FEATURED TIERS"}
+                      </span>
+                      <h2>
+                        {isVi
+                          ? "3 gói khám được đặt nhiều nhất tại Life Care"
+                          : "Top 3 Most-Booked Check-Up Tiers"}
+                      </h2>
+                    </div>
+                    <span className="ge-count-pill">
+                      {isVi
+                        ? "Niêm yết trọn gói · Đặt lịch 0đ"
+                        : "All-inclusive · Free booking"}
+                    </span>
+                  </div>
+
+                  <div className="ge-tiers-grid">
+                    {featuredTiers.map((pkg, idx) =>
+                      this.renderPricingTierCard(pkg, idx === 1)
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {otherPackages.length > 0 && (
+                <section className="ge-other-section">
+                  <div className="ge-section-head">
+                    <div>
+                      <span className="section-eyebrow">
+                        {hasActiveFilter
+                          ? isVi
+                            ? "KẾT QUẢ LỌC GÓI KHÁM"
+                            : "FILTERED RESULTS"
+                          : isVi
+                          ? "CHUYÊN BIỆT THEO ĐỘ TUỔI & NHU CẦU"
+                          : "SPECIALIZED BY NEED"}
+                      </span>
+                      <h2>
+                        {hasActiveFilter
+                          ? isVi
+                            ? "Các gói khám phù hợp"
+                            : "Matching Check-Up Packages"
+                          : isVi
+                          ? "Các gói khám chuyên sâu khác"
+                          : "Additional Specialized Packages"}
+                      </h2>
+                    </div>
+                    <span className="ge-count-pill">
+                      {isVi
+                        ? `Hiển thị ${displayedPackages.length} / ${packages.length} gói`
+                        : `Showing ${displayedPackages.length} of ${packages.length} packages`}
+                    </span>
+                  </div>
+
+                  <div className="ge-compact-grid">
+                    {otherPackages.map((pkg) =>
+                      this.renderCompactPackageCard(pkg)
+                    )}
+                  </div>
+                </section>
+              )}
+            </>
           ) : (
             <div className="ge-state-box">
               <Search size={34} />
@@ -1564,7 +2277,7 @@ class GeneralExamPage extends Component {
               </h3>
               <p>
                 {isVi
-                  ? "Hãy thử từ khóa khác hoặc đặt lại bộ lọc để xem toàn bộ 8 gói khám tại Life Care."
+                  ? "Hãy thử từ khóa khác hoặc đặt lại bộ lọc để xem toàn bộ các gói khám tại Life Care."
                   : "Try another keyword or reset your filters to view all Life Care check-up packages."}
               </p>
               <button
@@ -1626,7 +2339,9 @@ class GeneralExamPage extends Component {
                   <span className="step-num">02</span>
                   <div>
                     <strong>
-                      {isVi ? "Mang CCCD / BHYT & hồ sơ cũ" : "Bring ID & prior records"}
+                      {isVi
+                        ? "Mang CCCD / BHYT & hồ sơ cũ"
+                        : "Bring ID & prior records"}
                     </strong>
                     <p>
                       {isVi
@@ -1640,7 +2355,9 @@ class GeneralExamPage extends Component {
                   <span className="step-num">03</span>
                   <div>
                     <strong>
-                      {isVi ? "Khép kín 1 buổi · Đọc kết quả trực tiếp" : "Single-visit review"}
+                      {isVi
+                        ? "Khép kín 1 buổi · Đọc kết quả trực tiếp"
+                        : "Single-visit review"}
                     </strong>
                     <p>
                       {isVi
@@ -1709,6 +2426,12 @@ class GeneralExamPage extends Component {
             </div>
           </section>
         </main>
+
+        {/* Sticky Bottom Compare Bar */}
+        {this.renderCompareBar()}
+
+        {/* Side-by-Side Comparison Modal */}
+        {this.renderCompareModal()}
 
         {/* Package Detail & Booking Modal */}
         {this.renderPackageModal()}

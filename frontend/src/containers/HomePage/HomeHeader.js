@@ -1,6 +1,7 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
+import { toast } from "react-toastify";
 import {
   Building2,
   CalendarCheck,
@@ -49,6 +50,7 @@ class HomeHeader extends Component {
 
   state = {
     showLoginModal: false,
+    pendingRoute: null,
     showLogoutMenu: false,
     searchQuery: "",
     mobileMenuOpen: false,
@@ -147,15 +149,21 @@ class HomeHeader extends Component {
   }
 
   handleOpenLogin = () => {
-    this.setState({ showLoginModal: true });
+    this.setState({ showLoginModal: true, pendingRoute: null });
   };
 
   handleCloseLogin = () => {
-    this.setState({ showLoginModal: false });
+    this.setState({ showLoginModal: false, pendingRoute: null });
   };
 
   handleLoginSuccess = () => {
-    this.setState({ showLoginModal: false });
+    const target = this.state.pendingRoute;
+    this.setState({ showLoginModal: false, pendingRoute: null }, () => {
+      if (target && this.props.history) {
+        this.props.history.push(target);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
   };
 
   handleChangeLanguage = (language) => {
@@ -163,11 +171,16 @@ class HomeHeader extends Component {
   };
 
   handleLichHenClick = () => {
-    const user = this.props.patientInfo;
-    if (user) {
-      this.props.history.push("/lich-hen");
+    const isVi = this.props.language !== LANGUAGE.EN;
+    if (this.props.isLoggedInPatient && this.props.patientInfo) {
+      this.handleQuickNavigate("/lich-hen");
     } else {
-      this.handleOpenLogin();
+      toast.info(
+        isVi
+          ? "Vui lòng đăng nhập để xem lịch hẹn của bạn."
+          : "Please sign in to view your appointments."
+      );
+      this.setState({ showLoginModal: true, pendingRoute: "/lich-hen" });
     }
   };
 
@@ -203,29 +216,116 @@ class HomeHeader extends Component {
     this.setState({ mobileMenuOpen: false });
 
     if (!raw) {
-      this.props.history.push("/doctors");
+      this.handleQuickNavigate("/doctors");
       return;
     }
 
     const encoded = encodeURIComponent(raw);
-    if (
-      q.includes("gói khám") ||
-      q.includes("tầm soát") ||
-      q.includes("package") ||
-      q.includes("screening")
-    ) {
-      this.props.history.push(`/medical-facility?tab=packages&q=${encoded}`);
+    const genericSpecialtyQueries = [
+      "chuyên khoa",
+      "khám chuyên khoa",
+      "specialty",
+      "specialties",
+    ];
+    if (genericSpecialtyQueries.includes(q)) {
+      this.handleQuickNavigate("/specialty");
       return;
     }
+
+    const genericDoctorQueries = [
+      "bác sĩ",
+      "đội ngũ bác sĩ",
+      "doctor",
+      "doctors",
+    ];
+    if (genericDoctorQueries.includes(q)) {
+      this.handleQuickNavigate("/doctors");
+      return;
+    }
+
+    if (
+      q.includes("gói khám") ||
+      q.includes("khám tổng quát") ||
+      q.includes("tầm soát") ||
+      q.includes("package") ||
+      q.includes("screening") ||
+      q.includes("check-up") ||
+      q.includes("checkup")
+    ) {
+      const genericPackageQueries = [
+        "gói khám",
+        "gói khám tổng quát",
+        "khám tổng quát",
+        "tầm soát",
+        "package",
+        "packages",
+        "screening",
+        "check-up",
+        "checkup",
+        "general check-up",
+      ];
+      this.handleQuickNavigate(
+        genericPackageQueries.includes(q)
+          ? "/general-exam"
+          : `/general-exam?q=${encoded}`
+      );
+      return;
+    }
+
     if (
       q.includes("bảo hiểm") ||
       q.includes("bhyt") ||
       q.includes("viện phí") ||
+      q.includes("vietqr") ||
       q.includes("insurance")
     ) {
-      this.props.history.push("/medical-facility?tab=insurance");
+      this.handleQuickNavigate("/medical-facility?tab=insurance");
       return;
     }
+
+    if (
+      q.includes("quy trình") ||
+      q.includes("fasttrack") ||
+      q.includes("check-in") ||
+      q.includes("process")
+    ) {
+      this.handleQuickNavigate("/medical-facility?tab=process");
+      return;
+    }
+
+    if (
+      q.includes("sơ đồ") ||
+      q.includes("chỉ đường") ||
+      q.includes("bản đồ") ||
+      q.includes("tầng") ||
+      q.includes("floor") ||
+      q.includes("direction")
+    ) {
+      this.handleQuickNavigate("/medical-facility?tab=floors");
+      return;
+    }
+
+    if (
+      q.includes("hỗ trợ") ||
+      q.includes("câu hỏi") ||
+      q.includes("faq") ||
+      q.includes("hotline") ||
+      q.includes("support") ||
+      q.includes("help")
+    ) {
+      this.handleQuickNavigate("/support");
+      return;
+    }
+
+    if (
+      q.includes("chat") ||
+      q.includes("tư vấn trực tuyến") ||
+      q.includes("nhắn tin")
+    ) {
+      this.handleQuickNavigate("/chat-patient");
+      return;
+    }
+
     if (
       q.includes("test") ||
       q.includes("kiểm tra sức khỏe") ||
@@ -233,9 +333,24 @@ class HomeHeader extends Component {
       q.includes("phq") ||
       q.includes("gad")
     ) {
-      this.props.history.push("/health-test");
+      this.handleQuickNavigate("/health-test");
       return;
     }
+
+    const genericHandbookQueries = [
+      "cẩm nang",
+      "cẩm nang sống khỏe",
+      "bài viết",
+      "sống khỏe",
+      "handbook",
+      "article",
+      "articles",
+    ];
+    if (genericHandbookQueries.includes(q)) {
+      this.handleQuickNavigate("/handbook");
+      return;
+    }
+
     if (
       q.includes("cẩm nang") ||
       q.includes("bài viết") ||
@@ -243,19 +358,25 @@ class HomeHeader extends Component {
       q.includes("nám") ||
       q.includes("tiêm chủng") ||
       q.includes("loãng xương") ||
+      q.includes("cột sống") ||
+      q.includes("thoát vị") ||
+      q.includes("huyết áp") ||
+      q.includes("đột quỵ") ||
       q.includes("handbook") ||
       q.includes("article")
     ) {
-      this.props.history.push(`/handbook?q=${encoded}`);
+      this.handleQuickNavigate(`/handbook?q=${encoded}`);
       return;
     }
+
     // Mặc định tìm trên trang Đội ngũ bác sĩ (hỗ trợ tìm tên, chuyên khoa, học hàm, mô tả, mã phòng)
-    this.props.history.push(`/doctors?q=${encoded}`);
+    this.handleQuickNavigate(`/doctors?q=${encoded}`);
   };
 
   handleQuickNavigate = (route) => {
     this.setState({ mobileMenuOpen: false });
     this.props.history.push(route);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   render() {
@@ -281,7 +402,7 @@ class HomeHeader extends Component {
         title: isVi
           ? "Bệnh viện Đa khoa Quốc tế Life Care — Không gian y tế xanh chuẩn quốc tế"
           : "Life Care International Hospital — Modern green medical campus",
-        route: "/medical-facility",
+        route: "/hospital",
         objectPosition: "center 38%",
       },
       {
@@ -301,7 +422,7 @@ class HomeHeader extends Component {
         title: isVi
           ? "Thăm khám tận tâm cùng đội ngũ bác sĩ chuyên khoa giàu kinh nghiệm"
           : "Compassionate consultation with experienced specialist doctors",
-        route: "/doctors",
+        route: "/specialty",
         objectPosition: "center 22%",
       },
       {
@@ -568,7 +689,7 @@ class HomeHeader extends Component {
                           className="dropdown-item-btn"
                           onClick={() => {
                             this.setState({ showLogoutMenu: false });
-                            this.props.history.push("/lich-hen");
+                            this.handleQuickNavigate("/lich-hen");
                           }}
                         >
                           <CalendarCheck size={15} />
@@ -581,7 +702,7 @@ class HomeHeader extends Component {
                           className="dropdown-item-btn"
                           onClick={() => {
                             this.setState({ showLogoutMenu: false });
-                            this.props.history.push("/ve-kham");
+                            this.handleQuickNavigate("/ve-kham");
                           }}
                         >
                           <Ticket size={15} />
@@ -879,6 +1000,7 @@ class HomeHeader extends Component {
 const mapStateToProps = (state) => {
   return {
     isLoggedIn: state.user.isLoggedIn,
+    isLoggedInPatient: state.patient.isLoggedInPatient,
     language: state.app.language,
     patientInfo: state.patient.patientInfo,
   };

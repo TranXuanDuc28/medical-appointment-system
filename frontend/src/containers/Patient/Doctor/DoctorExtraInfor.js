@@ -103,7 +103,9 @@ class DoctorExtraInfor extends Component {
     const roomDisplay = room?.code
       ? room.floor
         ? isVi
-          ? `${room.code} (Tầng ${room.floor})${room.name ? ` — ${room.name}` : ""}`
+          ? `${room.code} (Tầng ${room.floor})${
+              room.name ? ` — ${room.name}` : ""
+            }`
           : `${room.code} (Floor ${room.floor})`
         : room.code
       : "";
@@ -112,7 +114,7 @@ class DoctorExtraInfor extends Component {
       <div className="doctor-extra-infor-container">
         <div className="content-up">
           <div className="text-address d-inline-flex align-items-center gap-2">
-            <MapPin size={15} className="text-icon" />
+            <MapPin size={14} className="text-icon" />
             <span>
               <FormattedMessage id="patient.extra-infor-doctor.text-address" />
             </span>
@@ -123,12 +125,12 @@ class DoctorExtraInfor extends Component {
           </div>
           {roomDisplay && (
             <div className="detail-address d-flex align-items-center gap-2">
-              <Stethoscope size={15} className="address-icon flex-shrink-0" />
+              <Stethoscope size={14} className="address-icon flex-shrink-0" />
               <span>{roomDisplay}</span>
             </div>
           )}
           <div className="detail-address d-flex align-items-center gap-2">
-            <MapPin size={15} className="address-icon flex-shrink-0" />
+            <MapPin size={14} className="address-icon flex-shrink-0" />
             <span>{clinicAddress}</span>
           </div>
         </div>
@@ -155,7 +157,7 @@ class DoctorExtraInfor extends Component {
             <div className="expanded-price-box">
               <div className="price-header">
                 <span className="title-price d-inline-flex align-items-center gap-2">
-                  <CreditCard size={16} className="text-primary" />
+                  <CreditCard size={15} className="extra-icon-teal" />
                   <FormattedMessage id="patient.extra-infor-doctor.price" />
                 </span>
                 <button
@@ -179,7 +181,7 @@ class DoctorExtraInfor extends Component {
                 </div>
                 {extraInfor && extraInfor.note && (
                   <div className="price-note d-flex align-items-start gap-2">
-                    <Info size={14} className="flex-shrink-0 mt-1" />
+                    <Info size={14} className="extra-icon-muted flex-shrink-0 mt-1" />
                     <span>{extraInfor.note}</span>
                   </div>
                 )}
@@ -187,7 +189,7 @@ class DoctorExtraInfor extends Component {
 
               <div className="insurance-box">
                 <div className="insurance-title d-flex align-items-center gap-2">
-                  <ShieldCheck size={16} className="text-success" />
+                  <ShieldCheck size={15} className="extra-icon-teal" />
                   <FormattedMessage id="patient.extra-infor-doctor.insurance-title" />
                 </div>
                 <div className="insurance-desc">
@@ -197,13 +199,13 @@ class DoctorExtraInfor extends Component {
 
               <div className="payment-box">
                 <div className="payment-title d-flex align-items-center gap-2">
-                  <CreditCard size={15} className="text-info" />
+                  <CreditCard size={15} className="extra-icon-teal" />
                   <FormattedMessage id="patient.extra-infor-doctor.payment" />
                 </div>
                 <div className="payment-methods">
                   {extraInfor.paymentTypeData && (
                     <span className="payment-badge d-inline-flex align-items-center gap-1">
-                      <Banknote size={14} />
+                      <Banknote size={14} className="extra-icon-teal" />
                       <span>
                         {isVi
                           ? extraInfor.paymentTypeData.valueVi
@@ -212,7 +214,7 @@ class DoctorExtraInfor extends Component {
                     </span>
                   )}
                   <span className="payment-badge d-inline-flex align-items-center gap-1">
-                    <QrCode size={14} />
+                    <QrCode size={14} className="extra-icon-teal" />
                     <span>
                       {isVi ? "Chuyển khoản QR (PayOS)" : "QR Bank Transfer"}
                     </span>

@@ -266,7 +266,7 @@ const SUPPORT_CATEGORIES = [
       labelEn: "View Departments & Floors",
       Icon: Building2,
       type: "route",
-      route: "/medical-facility?tab=departments",
+      route: "/medical-facility?tab=floors",
     },
   },
 ];

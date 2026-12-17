@@ -1,0 +1,544 @@
+.appointment-history-page {
+  min-height: 100vh;
+  background: #f7fbfa;
+  display: flex;
+  flex-direction: column;
+  color: #1e293b;
+
+  .ah-container {
+    max-width: 1480px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 24px;
+
+    @media (max-width: 600px) {
+      padding: 0 16px;
+    }
+  }
+
+  /* Breadcrumb Strip */
+  .ah-breadcrumb-strip {
+    background: #ffffff;
+    border-bottom: 1px solid #dfedea;
+    padding: 11px 0;
+
+    .ah-breadcrumb {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 13px;
+      color: #64748b;
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #0f766e;
+        font-weight: 600;
+        text-decoration: none;
+
+        &:hover {
+          color: #115e59;
+          text-decoration: underline;
+        }
+      }
+
+      .sep {
+        color: #94a3b8;
+        flex-shrink: 0;
+      }
+
+      .current {
+        color: #475569;
+        font-weight: 500;
+      }
+    }
+  }
+
+  /* Calm Sage Mist Hero */
+  .ah-hero {
+    background: #e6efed;
+    border-bottom: 1px solid #d5e4e0;
+    padding: 34px 0 38px;
+
+    @media (max-width: 768px) {
+      padding: 24px 0 28px;
+    }
+
+    .ah-hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(320px, 0.85fr);
+      gap: 32px;
+      align-items: center;
+
+      @media (max-width: 960px) {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+    }
+
+    .ah-hero-left {
+      .ah-script-tagline {
+        display: block;
+        font-family: "Dancing Script", cursive;
+        font-size: 23px;
+        font-weight: 700;
+        color: #0f766e;
+        line-height: 1.2;
+        margin-bottom: 6px;
+      }
+
+      h1 {
+        font-size: 32px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+        margin: 0 0 10px;
+        line-height: 1.25;
+
+        @media (max-width: 768px) {
+          font-size: 24px;
+        }
+      }
+
+      p {
+        margin: 0 0 20px;
+        font-size: 14.5px;
+        color: #334155;
+        line-height: 1.65;
+        max-width: 640px;
+      }
+
+      .ah-hero-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+    }
+
+    .ah-hero-summary {
+      background: #ffffff;
+      border: 1px solid #d5e4e0;
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+
+      .summary-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: #0f766e;
+        margin-bottom: 14px;
+      }
+
+      .summary-stats {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #f2faf8;
+        border: 1px solid #dfedea;
+        border-radius: 14px;
+        padding: 14px 12px;
+
+        .stat-item {
+          flex: 1;
+          text-align: center;
+
+          strong {
+            display: block;
+            font-size: 22px;
+            font-weight: 800;
+            color: #0f766e;
+            line-height: 1.15;
+          }
+
+          span {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            margin-top: 2px;
+          }
+        }
+
+        .stat-sep {
+          width: 1px;
+          height: 28px;
+          background: #d5e4e0;
+        }
+      }
+    }
+  }
+
+  /* Shared Pill Buttons */
+  .btn-ah-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #0f766e;
+    color: #ffffff;
+    border: 1px solid #0f766e;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.18s ease, transform 0.18s ease;
+
+    &:hover {
+      background: #115e59;
+      border-color: #115e59;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+  }
+
+  .btn-ah-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #ffffff;
+    color: #0f766e;
+    border: 1px solid #b5d5ce;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.18s ease;
+
+    &:hover {
+      background: #f2faf8;
+      border-color: #0f766e;
+      color: #115e59;
+    }
+  }
+
+  /* Main Area */
+  .ah-main {
+    flex: 1;
+    padding-top: 30px;
+    padding-bottom: 60px;
+  }
+
+  .ah-loading-card {
+    background: #ffffff;
+    border: 1px solid #d9e7e3;
+    border-radius: 16px;
+    padding: 40px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #475569;
+    font-weight: 600;
+
+    svg {
+      color: #0f766e;
+    }
+  }
+
+  .ah-error-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .ah-empty-card {
+    background: #ffffff;
+    border: 1px solid #d9e7e3;
+    border-radius: 20px;
+    padding: 48px 28px;
+    text-align: center;
+    max-width: 580px;
+    margin: 0 auto;
+
+    .empty-icon-wrap {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: #e8f7f3;
+      color: #0f766e;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    h3 {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 8px;
+    }
+
+    p {
+      font-size: 14.5px;
+      color: #64748b;
+      line-height: 1.6;
+      margin: 0 0 22px;
+    }
+  }
+
+  /* Appointments Table Card */
+  .ah-table-card {
+    background: #ffffff;
+    border: 1px solid #d9e7e3;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.035);
+
+    .ah-table-head {
+      background: #f2faf8;
+      border-bottom: 1px solid #dfedea;
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+
+      .head-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+
+        h2 {
+          margin: 0;
+          font-size: 17px;
+          font-weight: 800;
+          color: #0f172a;
+        }
+
+        .count-pill {
+          background: #d8f4ed;
+          color: #0f766e;
+          font-size: 12px;
+          font-weight: 800;
+          padding: 2px 10px;
+          border-radius: 999px;
+        }
+      }
+
+      .head-note {
+        font-size: 13px;
+        color: #64748b;
+      }
+    }
+
+    .ah-table {
+      width: 100%;
+      border-collapse: collapse;
+
+      thead th {
+        background: #f7fbfa;
+        color: #475569;
+        font-size: 12.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 13px 16px;
+        border-bottom: 1px solid #dfedea;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      tbody td {
+        padding: 15px 16px;
+        font-size: 14px;
+        color: #334155;
+        border-bottom: 1px solid #eef4f2;
+        vertical-align: middle;
+      }
+
+      tbody tr {
+        transition: background-color 0.15s ease;
+
+        &:hover {
+          background: #f9fcfb;
+        }
+
+        &:last-child td {
+          border-bottom: none;
+        }
+      }
+
+      .col-idx {
+        color: #64748b;
+        font-weight: 600;
+        width: 52px;
+      }
+
+      .col-doctor {
+        .doctor-link {
+          display: block;
+          font-weight: 700;
+          color: #0f172a;
+          text-decoration: none;
+
+          &:hover {
+            color: #0f766e;
+            text-decoration: underline;
+          }
+        }
+
+        .booking-code-sub {
+          display: block;
+          font-size: 12px;
+          color: #64748b;
+          margin-top: 2px;
+        }
+      }
+
+      .spec-pill {
+        display: inline-block;
+        background: #f2faf8;
+        color: #0f766e;
+        border: 1px solid #d5e8e3;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .date-cell,
+      .time-cell {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        font-weight: 600;
+        color: #334155;
+
+        svg {
+          color: #0f766e;
+          flex-shrink: 0;
+        }
+      }
+
+      .status-pill {
+        display: inline-block;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 4px 11px;
+        border-radius: 999px;
+        white-space: nowrap;
+
+        &.is-confirmed {
+          background: #d8f4ed;
+          color: #0f766e;
+        }
+
+        &.is-done {
+          background: #e2e8f0;
+          color: #334155;
+        }
+
+        &.is-cancelled {
+          background: #fee2e2;
+          color: #b91c1c;
+        }
+
+        &.is-pending {
+          background: #fef3c7;
+          color: #b45309;
+        }
+      }
+
+      .reschedule-meta {
+        display: block;
+        font-size: 11.5px;
+        color: #64748b;
+        margin-top: 4px;
+      }
+
+      .col-actions {
+        min-width: 190px;
+
+        .action-btn-group {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 7px;
+        }
+
+        .btn-row-reschedule {
+          background: #e8f7f3;
+          color: #0f766e;
+          border: 1px solid #bfe0d7;
+          padding: 6px 13px;
+          border-radius: 999px;
+          font-size: 12.5px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.16s ease;
+
+          &:hover:not(:disabled) {
+            background: #0f766e;
+            border-color: #0f766e;
+            color: #ffffff;
+          }
+
+          &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+          }
+        }
+
+        .btn-row-cancel {
+          background: #ffffff;
+          color: #b91c1c;
+          border: 1px solid #fecaca;
+          padding: 6px 13px;
+          border-radius: 999px;
+          font-size: 12.5px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.16s ease;
+
+          &:hover:not(:disabled) {
+            background: #fef2f2;
+            border-color: #f87171;
+          }
+
+          &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+          }
+        }
+
+        .blocked-note {
+          display: block;
+          font-size: 12px;
+          color: #64748b;
+          margin-top: 5px;
+          line-height: 1.45;
+        }
+      }
+    }
+  }
+}
+
+.ah-spin {
+  animation: ahSpin 0.9s linear infinite;
+}
+
+@keyframes ahSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

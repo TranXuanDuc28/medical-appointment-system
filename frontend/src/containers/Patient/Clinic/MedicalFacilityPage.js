@@ -88,6 +88,8 @@ const renderDbIcon = (iconKey, props = {}, Fallback = ShieldCheck) => {
 class MedicalFacilityPage extends Component {
   constructor(props) {
     super(props);
+    this.tabsRef = React.createRef();
+    this.shouldScrollToTabs = false;
     this.state = {
       activeTab: "DEPARTMENTS", // DEPARTMENTS | PACKAGES | PROCESS | INSURANCE | FLOORS
       loading: true,
@@ -132,6 +134,13 @@ class MedicalFacilityPage extends Component {
     };
   }
 
+  scrollToTabsBar = () => {
+    if (!this.tabsRef || !this.tabsRef.current) return;
+    const rect = this.tabsRef.current.getBoundingClientRect();
+    const top = Math.max(0, window.pageYOffset + rect.top - 78);
+    window.scrollTo({ top, behavior: "smooth" });
+  };
+
   syncTabFromQuery = () => {
     const rawSearch =
       (this.props.location && this.props.location.search) ||
@@ -147,20 +156,39 @@ class MedicalFacilityPage extends Component {
       "INSURANCE",
       "FLOORS",
     ];
+    const hasValidTab = VALID_TABS.includes(tabParam);
     const nextState = {};
-    if (VALID_TABS.includes(tabParam) && this.state.activeTab !== tabParam) {
+    if (hasValidTab && this.state.activeTab !== tabParam) {
       nextState.activeTab = tabParam;
     }
     if (qParam && this.state.searchTerm !== qParam) {
       nextState.searchTerm = qParam;
     }
+    if (hasValidTab) {
+      this.shouldScrollToTabs = true;
+    }
     if (Object.keys(nextState).length > 0) {
-      this.setState(nextState);
+      this.setState(nextState, () => {
+        if (hasValidTab && !this.state.loading) {
+          this.shouldScrollToTabs = false;
+          this.scrollToTabsBar();
+        }
+      });
+    } else if (hasValidTab && !this.state.loading) {
+      this.shouldScrollToTabs = false;
+      this.scrollToTabsBar();
     }
   };
 
   componentDidMount() {
-    window.scrollTo(0, 0);
+    const rawSearch =
+      (this.props.location && this.props.location.search) ||
+      window.location.search ||
+      "";
+    const hasTabQuery = Boolean(new URLSearchParams(rawSearch).get("tab"));
+    if (!hasTabQuery) {
+      window.scrollTo(0, 0);
+    }
     this.syncTabFromQuery();
     this.fetchHospitalPortal();
     if (this.props.patientInfo) {
@@ -188,6 +216,13 @@ class MedicalFacilityPage extends Component {
     }
   }
 
+  componentWillUnmount() {
+    if (this.scrollTimer) {
+      clearTimeout(this.scrollTimer);
+      this.scrollTimer = null;
+    }
+  }
+
   getDefaultDate = () => {
     const today = new Date();
     const yyyy = today.getFullYear();
@@ -204,27 +239,39 @@ class MedicalFacilityPage extends Component {
       if (res && res.errCode === 0 && res.data) {
         const d = res.data;
         const slots = Array.isArray(d.timeSlots) ? d.timeSlots : [];
-        this.setState((prev) => ({
-          hospital: d.hospital || null,
-          stats: d.stats || prev.stats,
-          departments: Array.isArray(d.departments) ? d.departments : [],
-          packages: Array.isArray(d.packages) ? d.packages : [],
-          processSteps: Array.isArray(d.processSteps) ? d.processSteps : [],
-          insurancePolicies: Array.isArray(d.insurancePolicies)
-            ? d.insurancePolicies
-            : [],
-          pricingItems: Array.isArray(d.pricingItems) ? d.pricingItems : [],
-          floors: Array.isArray(d.floors) ? d.floors : [],
-          directions: d.directions || null,
-          timeSlots: slots,
-          bookingSlot:
-            prev.bookingSlot && slots.some((s) => s.key === prev.bookingSlot)
-              ? prev.bookingSlot
-              : slots[0]
-              ? slots[0].key
-              : "",
-          loading: false,
-        }));
+        this.setState(
+          (prev) => ({
+            hospital: d.hospital || null,
+            stats: d.stats || prev.stats,
+            departments: Array.isArray(d.departments) ? d.departments : [],
+            packages: Array.isArray(d.packages) ? d.packages : [],
+            processSteps: Array.isArray(d.processSteps) ? d.processSteps : [],
+            insurancePolicies: Array.isArray(d.insurancePolicies)
+              ? d.insurancePolicies
+              : [],
+            pricingItems: Array.isArray(d.pricingItems) ? d.pricingItems : [],
+            floors: Array.isArray(d.floors) ? d.floors : [],
+            directions: d.directions || null,
+            timeSlots: slots,
+            bookingSlot:
+              prev.bookingSlot && slots.some((s) => s.key === prev.bookingSlot)
+                ? prev.bookingSlot
+                : slots[0]
+                ? slots[0].key
+                : "",
+            loading: false,
+          }),
+          () => {
+            if (this.shouldScrollToTabs) {
+              this.shouldScrollToTabs = false;
+              if (this.scrollTimer) clearTimeout(this.scrollTimer);
+              this.scrollTimer = setTimeout(() => {
+                this.scrollTimer = null;
+                this.scrollToTabsBar();
+              }, 60);
+            }
+          }
+        );
       } else {
         this.setState({ loading: false, loadError: true });
       }
@@ -632,7 +679,7 @@ class MedicalFacilityPage extends Component {
         </section>
 
         {/* TABS ĐIỀU HƯỚNG NỘI BỘ BỆNH VIỆN (GỌN SẠCH, KHÔNG DƯ ICON) */}
-        <div className="hospital-nav-tabs-wrapper">
+        <div className="hospital-nav-tabs-wrapper" ref={this.tabsRef}>
           <div className="tabs-container">
             <button
               className={`tab-btn ${activeTab === "DEPARTMENTS" ? "active" : ""}`}
