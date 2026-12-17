@@ -3,7 +3,7 @@
     width: 96px;
     height: 96px;
     border-radius: 12px;
-    border: 2px dashed #0d6efd;
+    border: 2px dashed #0f766e;
     background-color: #f8fafc;
     overflow: hidden;
     cursor: pointer;
@@ -14,8 +14,8 @@
     justify-content: center;
 
     &:hover {
-      border-color: #0a58ca;
-      box-shadow: 0 6px 16px rgba(13, 110, 253, 0.15);
+      border-color: #115e59;
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.15);
       transform: translateY(-2px);
     }
 
@@ -71,4 +71,4 @@
       font-weight: 500;
     }
   }
-}
+}

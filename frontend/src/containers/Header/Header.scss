@@ -47,12 +47,7 @@
         display: flex;
         align-items: center;
         min-width: 0;
-        overflow-x: auto;
-        scrollbar-width: none;
-
-        &::-webkit-scrollbar {
-            display: none;
-        }
+        overflow: visible;
     }
 
     /* Direct 1-click flat navigation tabs for single-group staff portals (Doctor, Reception, Nurse, etc.) */
@@ -60,6 +55,12 @@
         display: flex;
         align-items: center;
         gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
 
         .flat-nav-tab {
             display: inline-flex;
