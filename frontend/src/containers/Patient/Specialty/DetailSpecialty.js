@@ -1,11 +1,21 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { Link } from "react-router-dom";
-import { ChevronRight, Home } from "lucide-react";
-
-import { FormattedMessage } from "react-intl";
-import "./DetailSpecialty.scss";
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Home,
+  Info,
+  Loader2,
+  MapPin,
+  Stethoscope,
+  Users,
+} from "lucide-react";
+import _ from "lodash";
 import HomeHeader from "../../HomePage/HomeHeader";
+import HomeFooter from "../../HomePage/HomeFooter";
 import DoctorSchedule from "../Doctor/DoctorSchedule";
 import DoctorExtraInfor from "../Doctor/DoctorExtraInfor";
 import ProfileDoctor from "../Doctor/ProfileDoctor";
@@ -13,9 +23,9 @@ import {
   getAllDetailSpecialtyById,
   getAllCodeServices,
 } from "../../../services/userServices";
-import _ from "lodash";
-import { LANGUAGES } from "../../../utils";
-import { lang } from "moment";
+import { LANGUAGE } from "../../../utils/constant";
+import "./DetailSpecialty.scss";
+
 class DetailSpecialty extends Component {
   constructor(props) {
     super(props);
@@ -23,228 +33,357 @@ class DetailSpecialty extends Component {
       arrDoctorId: [],
       dataDetailSpecialty: {},
       listProvince: [],
+      selectedLocation: "ALL",
+      loading: true,
+      expandedDesc: false,
     };
   }
 
-  async componentDidMount() {
-    this.fetchSpecialtyDetail();
+  componentDidMount() {
+    window.scrollTo(0, 0);
+    this.fetchSpecialtyDetail("ALL");
   }
 
-  async fetchSpecialtyDetail() {
-    if (
-      this.props.match &&
-      this.props.match.params &&
-      this.props.match.params.id
-    ) {
-      let id = this.props.match.params.id;
+  componentDidUpdate(prevProps) {
+    const prevId = prevProps.match?.params?.id;
+    const curId = this.props.match?.params?.id;
+    if (prevId !== curId || prevProps.language !== this.props.language) {
+      if (prevId !== curId) window.scrollTo(0, 0);
+      this.fetchSpecialtyDetail(
+        prevId !== curId ? "ALL" : this.state.selectedLocation
+      );
+    }
+  }
 
-      let res = await getAllDetailSpecialtyById({
-        id: id,
-        location: "ALL",
+  fetchSpecialtyDetail = async (location = "ALL") => {
+    const id = this.props.match?.params?.id;
+    if (!id) {
+      this.setState({ loading: false });
+      return;
+    }
+
+    try {
+      this.setState({ loading: true });
+      const [res, resProvince] = await Promise.all([
+        getAllDetailSpecialtyById({
+          id,
+          location,
+          lang: this.props.language,
+        }),
+        getAllCodeServices("PROVINCE"),
+      ]);
+
+      if (res && res.errCode === 0) {
+        const data = res.data || {};
+        const arrDoctorId = [];
+        if (data && !_.isEmpty(data) && Array.isArray(data.doctorSpecialty)) {
+          const sorted = [...data.doctorSpecialty].sort(
+            (a, b) => a.doctorId - b.doctorId
+          );
+          sorted.forEach((item) => {
+            if (item.doctorId) arrDoctorId.push(item.doctorId);
+          });
+        }
+
+        const dataProvince =
+          resProvince &&
+          resProvince.errCode === 0 &&
+          Array.isArray(resProvince.data)
+            ? [
+                {
+                  createdAt: null,
+                  keyMap: "ALL",
+                  type: "PROVINCE",
+                  valueEn: "All locations",
+                  valueVi: "Toàn quốc",
+                },
+                ...resProvince.data,
+              ]
+            : this.state.listProvince;
+
+        this.setState({
+          dataDetailSpecialty: data,
+          arrDoctorId,
+          listProvince: dataProvince,
+          selectedLocation: location,
+          loading: false,
+        });
+      } else {
+        this.setState({
+          dataDetailSpecialty: {},
+          arrDoctorId: [],
+          loading: false,
+        });
+      }
+    } catch (e) {
+      console.error("Failed to load specialty detail:", e);
+      this.setState({ loading: false });
+    }
+  };
+
+  handleOnchangeSelect = async (event) => {
+    const id = this.props.match?.params?.id;
+    const location = event.target.value;
+    this.setState({ selectedLocation: location });
+    if (!id) return;
+
+    try {
+      const res = await getAllDetailSpecialtyById({
+        id,
+        location,
         lang: this.props.language,
       });
-
-      let resProvince = await getAllCodeServices("PROVINCE");
-
-      if (
-        res &&
-        res.errCode === 0 &&
-        resProvince &&
-        resProvince.errCode === 0
-      ) {
-        let data = res.data;
-        let arrDoctorId = [];
-        if (data && !_.isEmpty(res.data)) {
-          let arr = data.doctorSpecialty;
-          if (arr && arr.length > 0) {
-            arr.sort((a, b) => a.doctorId - b.doctorId);
-            arr.map((item) => {
-              arrDoctorId.push(item.doctorId);
-            });
-          }
-        }
-        console.log("arrDoctorId 1", arrDoctorId);
-        let dataProvince = resProvince.data;
-
-        if (dataProvince && dataProvince.length > 0) {
-          dataProvince.unshift({
-            createdAt: null,
-            keyMap: "ALL",
-            type: "PROVINCE",
-            valueEn: "ALL",
-            valueVi: "Toàn quốc",
+      if (res && res.errCode === 0) {
+        const data = res.data || {};
+        const arrDoctorId = [];
+        if (data && !_.isEmpty(data) && Array.isArray(data.doctorSpecialty)) {
+          const sorted = [...data.doctorSpecialty].sort(
+            (a, b) => a.doctorId - b.doctorId
+          );
+          sorted.forEach((item) => {
+            if (item.doctorId) arrDoctorId.push(item.doctorId);
           });
         }
         this.setState({
-          dataDetailSpecialty: res.data,
-          arrDoctorId: arrDoctorId,
-          listProvince: dataProvince ? dataProvince : [],
+          dataDetailSpecialty: data,
+          arrDoctorId,
         });
       }
-    }
-  }
-  async componentDidUpdate(prevProps, prevState, snapshot) {
-    if (prevProps.language !== this.props.language) {
-      this.fetchSpecialtyDetail();
-    }
-  }
-
-  handleOnchangeSelect = async (event) => {
-    if (
-      this.props.match &&
-      this.props.match.params &&
-      this.props.match.params.id
-    ) {
-      let id = this.props.match.params.id;
-      let location = event.target.value;
-      let res = await getAllDetailSpecialtyById({
-        id: id,
-        location: location,
-        lang: this.props.language,
-      });
-      console.log("res", res);
-
-      if (res && res.errCode === 0) {
-        let data = res.data;
-        let arrDoctorId = [];
-        if (data && !_.isEmpty(res.data)) {
-          let arr = data.doctorSpecialty;
-          if (arr && arr.length > 0) {
-            arr.sort((a, b) => a.doctorId - b.doctorId);
-            arr.map((item) => {
-              arrDoctorId.push(item.doctorId);
-            });
-          }
-        }
-        console.log("arrDoctorId 2", arrDoctorId);
-
-        this.setState({
-          dataDetailSpecialty: res.data,
-          arrDoctorId: arrDoctorId,
-        });
-      }
+    } catch (e) {
+      console.error("Failed to filter specialty doctors:", e);
     }
   };
+
   render() {
-    let { arrDoctorId, dataDetailSpecialty, listProvince } = this.state;
-    console.log("dataDetailSpecialty", dataDetailSpecialty);
-    let { language } = this.props;
-    const isVi = language !== LANGUAGES.EN;
+    const {
+      arrDoctorId,
+      dataDetailSpecialty,
+      listProvince,
+      selectedLocation,
+      loading,
+      expandedDesc,
+    } = this.state;
+    const { language } = this.props;
+    const isVi = language !== LANGUAGE.EN;
+
     const specialtyTitle =
-      dataDetailSpecialty &&
-      dataDetailSpecialty.specialtyData &&
-      dataDetailSpecialty.specialtyData.length > 0
+      dataDetailSpecialty?.specialtyData?.length > 0
         ? dataDetailSpecialty.specialtyData[0].name
         : isVi
         ? "Chi tiết chuyên khoa"
         : "Specialty Detail";
+    const descHtml =
+      dataDetailSpecialty?.specialtyMarkdown?.length > 0
+        ? dataDetailSpecialty.specialtyMarkdown[0].contentHTML
+        : "";
+
     return (
       <div className="detail-specialty-container">
         <HomeHeader isShowBanner={false} />
-        <div className="detail-specialty-body">
-          <nav className="ds-breadcrumb" aria-label="Breadcrumb">
-            <Link to="/home">
-              <Home size={13} />
-              <span>{isVi ? "Trang chủ" : "Home"}</span>
-            </Link>
-            <ChevronRight size={13} className="sep" />
-            <Link to="/specialty">
-              <span>{isVi ? "Chuyên khoa" : "Specialties"}</span>
-            </Link>
-            <ChevronRight size={13} className="sep" />
-            <span className="current">{specialtyTitle}</span>
-          </nav>
-          <div className="description-specialty">
-            <div className="title-detail-specialty">
-              {dataDetailSpecialty && dataDetailSpecialty.specialtyData && dataDetailSpecialty.specialtyData.length > 0 && (
-                <h3>
-                  {dataDetailSpecialty.specialtyData[0].name}
-                </h3>
-              )}
-            </div>
-            {dataDetailSpecialty && dataDetailSpecialty.specialtyMarkdown && dataDetailSpecialty.specialtyMarkdown.length > 0 && (
-              <div
-                dangerouslySetInnerHTML={{
-                  __html: dataDetailSpecialty.specialtyMarkdown[0].contentHTML,
-                }}
-              ></div>
-            )}
-          </div>
-          <div className="search-sp-doctor">
-            <select
-              onChange={(event) => this.handleOnchangeSelect(event)}
-              className="search-sp-doctor-select"
-            >
-              {listProvince &&
-                listProvince.length > 0 &&
-                listProvince.map((item, index) => {
-                  return (
-                    <option key={index} value={item.keyMap}>
-                      {language === LANGUAGES.VI ? item.valueVi : item.valueEn}
-                    </option>
-                  );
-                })}
-            </select>
-          </div>
 
-          {(!dataDetailSpecialty || !dataDetailSpecialty.id) && (
-            <div className="text-center py-5 text-muted">
-              <i className="fa fa-info-circle fa-2x mb-3 d-block text-secondary"></i>
-              <h5>Chuyên khoa không tồn tại hoặc chưa được cập nhật dữ liệu.</h5>
-            </div>
-          )}
+        {/* Breadcrumb Bar */}
+        <div className="ds-breadcrumb-strip">
+          <div className="ds-container ds-breadcrumb-row">
+            <nav className="ds-breadcrumb" aria-label="Breadcrumb">
+              <Link to="/home">
+                <Home size={13} />
+                <span>{isVi ? "Trang chủ" : "Home"}</span>
+              </Link>
+              <ChevronRight size={13} className="sep" />
+              <Link to="/specialty">
+                <span>{isVi ? "Chuyên khoa" : "Specialties"}</span>
+              </Link>
+              <ChevronRight size={13} className="sep" />
+              <span className="current">{specialtyTitle}</span>
+            </nav>
 
-          {dataDetailSpecialty &&
-            dataDetailSpecialty.id &&
-            (!arrDoctorId || arrDoctorId.length === 0) && (
-              <div className="text-center py-4 text-muted bg-white rounded shadow-sm my-3 p-4">
-                <p className="mb-0">
-                  Hiện chưa có bác sĩ nào thuộc chuyên khoa này tại khu vực đã chọn.
-                </p>
+            <Link to="/specialty" className="btn-ds-back">
+              <ArrowLeft size={14} />
+              <span>{isVi ? "Tất cả chuyên khoa" : "All Specialties"}</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Calm Sage Mist Editorial Hero */}
+        <section className="ds-hero">
+          <div className="ds-container">
+            <div className="ds-hero-top">
+              <span className="ds-script-tagline">
+                {isVi ? "Chuyên khoa Life Care" : "Life Care Specialty"}
+              </span>
+              <h1>{specialtyTitle}</h1>
+              <div className="ds-hero-pills">
+                <span className="ds-pill">
+                  <Users size={14} />
+                  <span>
+                    {isVi
+                      ? `${arrDoctorId.length} bác sĩ chuyên khoa`
+                      : `${arrDoctorId.length} specialist${
+                          arrDoctorId.length === 1 ? "" : "s"
+                        }`}
+                  </span>
+                </span>
+                <span className="ds-pill">
+                  <Stethoscope size={14} />
+                  <span>
+                    {isVi
+                      ? "Đặt lịch khám trực tuyến miễn phí"
+                      : "Free online consultation booking"}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            {descHtml && (
+              <div className="ds-description-card">
+                <div
+                  className={`ds-markdown-body ${
+                    expandedDesc ? "is-expanded" : "is-clamped"
+                  }`}
+                  dangerouslySetInnerHTML={{ __html: descHtml }}
+                />
+                <button
+                  type="button"
+                  className="btn-toggle-desc"
+                  onClick={() =>
+                    this.setState((prev) => ({
+                      expandedDesc: !prev.expandedDesc,
+                    }))
+                  }
+                >
+                  <span>
+                    {expandedDesc
+                      ? isVi
+                        ? "Thu gọn giới thiệu"
+                        : "Show less"
+                      : isVi
+                      ? "Xem đầy đủ giới thiệu chuyên khoa"
+                      : "Read full specialty overview"}
+                  </span>
+                  {expandedDesc ? (
+                    <ChevronUp size={15} />
+                  ) : (
+                    <ChevronDown size={15} />
+                  )}
+                </button>
               </div>
             )}
+          </div>
+        </section>
 
-          {arrDoctorId &&
-            arrDoctorId.length > 0 &&
-            arrDoctorId.map((item, index) => {
-              return (
-                <div className="each-doctor" key={index}>
+        {/* Main Doctor Directory */}
+        <main className="ds-container ds-main">
+          {/* Filter Bar */}
+          <div className="ds-toolbar">
+            <div className="ds-toolbar-left">
+              <h2>
+                {isVi
+                  ? `Đội ngũ bác sĩ ${specialtyTitle}`
+                  : `${specialtyTitle} Specialists`}
+              </h2>
+              <p>
+                {isVi
+                  ? "Chọn khung giờ trống trực tiếp bên cạnh từng bác sĩ để đặt khám nhanh."
+                  : "Pick an available slot directly beside any specialist to book."}
+              </p>
+            </div>
+
+            {listProvince && listProvince.length > 0 && (
+              <div className="ds-location-filter">
+                <MapPin size={15} className="loc-ic" />
+                <select
+                  value={selectedLocation}
+                  onChange={this.handleOnchangeSelect}
+                  className="ds-location-select"
+                  aria-label={isVi ? "Lọc theo khu vực" : "Filter by location"}
+                >
+                  {listProvince.map((item, index) => (
+                    <option key={index} value={item.keyMap}>
+                      {isVi ? item.valueVi : item.valueEn}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="ds-state-card">
+              <Loader2 size={28} className="ds-spin" />
+              <p>
+                {isVi
+                  ? "Đang tải thông tin chuyên khoa và bác sĩ..."
+                  : "Loading specialty details and specialists..."}
+              </p>
+            </div>
+          ) : !dataDetailSpecialty || !dataDetailSpecialty.id ? (
+            <div className="ds-state-card">
+              <div className="state-ic">
+                <Info size={24} />
+              </div>
+              <h3>
+                {isVi
+                  ? "Chuyên khoa không tồn tại hoặc chưa được cập nhật dữ liệu."
+                  : "This specialty was not found or has no data yet."}
+              </h3>
+              <Link to="/specialty" className="btn-ds-primary">
+                {isVi ? "Quay lại danh sách chuyên khoa" : "Browse Specialties"}
+              </Link>
+            </div>
+          ) : arrDoctorId.length === 0 ? (
+            <div className="ds-state-card">
+              <div className="state-ic">
+                <Users size={24} />
+              </div>
+              <h3>
+                {isVi
+                  ? "Hiện chưa có bác sĩ nào thuộc chuyên khoa này tại khu vực đã chọn."
+                  : "No specialists available in the selected location."}
+              </h3>
+              <button
+                type="button"
+                className="btn-ds-primary"
+                onClick={() =>
+                  this.handleOnchangeSelect({ target: { value: "ALL" } })
+                }
+              >
+                {isVi ? "Xem tất cả khu vực" : "Show All Locations"}
+              </button>
+            </div>
+          ) : (
+            <div className="ds-doctor-list">
+              {arrDoctorId.map((doctorId) => (
+                <article className="each-doctor" key={doctorId}>
                   <div className="dt-content-left">
-                    <div className="profile-doctor">
-                      <ProfileDoctor
-                        doctorId={item}
-                        isShowDescriptionDoctor={true}
-                        isShowLinkDetail={true}
-                        isShowPrice={true}
-                        //   dataTime={dataTime}
-                      />
-                    </div>
+                    <ProfileDoctor
+                      doctorId={doctorId}
+                      isShowDescriptionDoctor={true}
+                      isShowLinkDetail={true}
+                      isShowPrice={true}
+                    />
                   </div>
                   <div className="dt-content-right">
                     <div className="doctor-schedule">
-                      <DoctorSchedule doctorIdFromParent={item} key={index} />
+                      <DoctorSchedule doctorIdFromParent={doctorId} />
                     </div>
                     <div className="doctor-extra-infor">
-                      <DoctorExtraInfor doctorIdFromParent={item} />
+                      <DoctorExtraInfor doctorIdFromParent={doctorId} />
                     </div>
                   </div>
-                </div>
-              );
-            })}
-        </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </main>
+
+        <HomeFooter />
       </div>
     );
   }
 }
 
-const mapStateToProps = (state) => {
-  return {
-    language: state.app.language,
-  };
-};
+const mapStateToProps = (state) => ({
+  language: state.app.language,
+});
 
-const mapDispatchToProps = (dispatch) => {
-  return {};
-};
-
-export default connect(mapStateToProps, mapDispatchToProps)(DetailSpecialty);
+export default connect(mapStateToProps)(DetailSpecialty);

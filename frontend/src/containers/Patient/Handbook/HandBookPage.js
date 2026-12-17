@@ -230,7 +230,7 @@ const WELLNESS_PILLARS = [
     ],
     ctaVi: "Tư vấn bác sĩ trực tuyến",
     ctaEn: "Online Doctor Consultation",
-    route: "/chat-patient?doctorId=8&topic=mental",
+    route: "/chat-patient?doctorId=17&topic=mental",
   },
 ];
 
@@ -303,7 +303,7 @@ class HandBookPage extends Component {
 
       const [res, doctorRes] = await Promise.all([
         getAllHandBook({ lang }).catch(() => ({ errCode: -1 })),
-        getTopDoctorServices({ limit: 30, lang }).catch(() => ({ errCode: -1 })),
+        getTopDoctorServices(30, lang).catch(() => ({ errCode: -1 })),
       ]);
 
       const doctorMap = new Map();

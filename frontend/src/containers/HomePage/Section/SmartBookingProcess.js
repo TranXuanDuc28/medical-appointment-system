@@ -32,8 +32,13 @@ class SmartBookingProcess extends Component {
       requiresAuth &&
       !(this.props.isLoggedInPatient && this.props.patientInfo)
     ) {
+      const isTicketRoute = route === "/ve-kham";
       toast.info(
-        isVi
+        isTicketRoute
+          ? isVi
+            ? "Vui lòng đăng nhập để xem vé khám và theo dõi hàng đợi trực tiếp."
+            : "Please sign in to view your queue ticket and live queue status."
+          : isVi
           ? "Vui lòng đăng nhập để xem lịch hẹn và mã Check-in FastTrack của bạn."
           : "Please sign in to view your appointments and FastTrack check-in code."
       );
@@ -95,8 +100,9 @@ class SmartBookingProcess extends Component {
         desc: isVi
           ? "Đến quầy tiếp đón quét mã trong 5 giây, không bốc số giấy. Theo dõi số thứ tự và phòng khám trực tiếp theo thời gian thực."
           : "Scan your QR code at reception in 5 seconds—no paper tickets. Track your live queue number and room.",
-        ctaLabel: isVi ? "Theo dõi dễ dàng" : "Hospital care workflow",
-        route: "/medical-facility?tab=process",
+        ctaLabel: isVi ? "Theo dõi dễ dàng" : "Track live queue",
+        route: "/ve-kham",
+        requiresAuth: true,
       },
       {
         num: "04",

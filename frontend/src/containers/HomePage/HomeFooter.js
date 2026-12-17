@@ -1,6 +1,7 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
+import { toast } from "react-toastify";
 import {
   CheckCircle2,
   Facebook,
@@ -11,15 +12,48 @@ import {
   Youtube,
 } from "lucide-react";
 import lifeCareLogoLight from "../../assets/images/lifecare-logo-light.svg";
-import { LANGUAGE } from "../../utils";
+import { LANGUAGE } from "../../utils/constant";
+import LoginModal from "../Auth/LoginModal";
 import "./HomeFooter.scss";
 
 class HomeFooter extends Component {
-  handleNavigate = (path) => {
+  state = {
+    showLoginModal: false,
+    pendingRoute: null,
+  };
+
+  handleNavigate = (path, requiresAuth = false) => {
+    const isVi = this.props.language !== LANGUAGE.EN;
+    if (
+      requiresAuth &&
+      !(this.props.isLoggedInPatient && this.props.patientInfo)
+    ) {
+      toast.info(
+        isVi
+          ? "Vui lòng đăng nhập để tra cứu lịch hẹn của bạn."
+          : "Please sign in to view your appointment history."
+      );
+      this.setState({ showLoginModal: true, pendingRoute: path });
+      return;
+    }
     if (this.props.history) {
       this.props.history.push(path);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+  };
+
+  handleCloseLogin = () => {
+    this.setState({ showLoginModal: false, pendingRoute: null });
+  };
+
+  handleLoginSuccess = () => {
+    const target = this.state.pendingRoute;
+    this.setState({ showLoginModal: false, pendingRoute: null }, () => {
+      if (target && this.props.history) {
+        this.props.history.push(target);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
   };
 
   render() {
@@ -47,18 +81,29 @@ class HomeFooter extends Component {
                   : "Life Care — Comprehensive healthcare platform connecting patients with trusted specialists and hospital care."}
               </p>
               <div className="footer-contact-list">
-                <div className="contact-item">
+                <button
+                  type="button"
+                  className="contact-item contact-link"
+                  onClick={() =>
+                    this.handleNavigate("/medical-facility?tab=floors")
+                  }
+                >
                   <MapPin size={16} />
                   <span>Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng</span>
-                </div>
-                <div className="contact-item">
+                </button>
+                <a href="tel:19002805" className="contact-item contact-link">
                   <Phone size={16} />
-                  <span>Hotline 24/7: <strong>1900-2805</strong></span>
-                </div>
-                <div className="contact-item">
+                  <span>
+                    Hotline 24/7: <strong>1900-2805</strong>
+                  </span>
+                </a>
+                <a
+                  href="mailto:support@lifecare.vn"
+                  className="contact-item contact-link"
+                >
                   <Mail size={16} />
                   <span>support@lifecare.vn</span>
-                </div>
+                </a>
               </div>
             </div>
 
@@ -70,6 +115,9 @@ class HomeFooter extends Component {
               <ul className="footer-links">
                 <li onClick={() => this.handleNavigate("/specialty")}>
                   {isVi ? "Khám chuyên khoa" : "Specialty examination"}
+                </li>
+                <li onClick={() => this.handleNavigate("/hospital")}>
+                  {isVi ? "Giới thiệu bệnh viện" : "About Life Care Hospital"}
                 </li>
                 <li onClick={() => this.handleNavigate("/medical-facility")}>
                   {isVi ? "Khám chữa bệnh tại viện" : "Hospital care"}
@@ -98,8 +146,11 @@ class HomeFooter extends Component {
                 <li onClick={() => this.handleNavigate("/chat-patient")}>
                   {isVi ? "Tư vấn trực tuyến" : "Online consultation"}
                 </li>
-                <li onClick={() => this.handleNavigate("/lich-hen")}>
+                <li onClick={() => this.handleNavigate("/lich-hen", true)}>
                   {isVi ? "Tra cứu lịch hẹn" : "Appointment history"}
+                </li>
+                <li onClick={() => this.handleNavigate("/support")}>
+                  {isVi ? "Trung tâm hỗ trợ" : "Support center"}
                 </li>
               </ul>
             </div>
@@ -124,18 +175,42 @@ class HomeFooter extends Component {
                 </div>
               </div>
               <div className="footer-socials">
-                <span className="social-btn" title="Facebook">
+                <a
+                  className="social-btn"
+                  href="https://www.facebook.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  title="Facebook"
+                >
                   <Facebook size={17} />
-                </span>
-                <span className="social-btn" title="YouTube">
+                </a>
+                <a
+                  className="social-btn"
+                  href="https://www.youtube.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  title="YouTube"
+                >
                   <Youtube size={17} />
-                </span>
-                <span className="social-btn" title="Hotline">
+                </a>
+                <a
+                  className="social-btn"
+                  href="tel:19002805"
+                  aria-label="Hotline 1900-2805"
+                  title="Hotline 1900-2805"
+                >
                   <Phone size={16} />
-                </span>
-                <span className="social-btn" title="Email">
+                </a>
+                <a
+                  className="social-btn"
+                  href="mailto:support@lifecare.vn"
+                  aria-label="Email support@lifecare.vn"
+                  title="support@lifecare.vn"
+                >
                   <Mail size={16} />
-                </span>
+                </a>
               </div>
             </div>
           </div>
@@ -159,6 +234,12 @@ class HomeFooter extends Component {
             </div>
           </div>
         </div>
+        {this.state.showLoginModal && (
+          <LoginModal
+            onClose={this.handleCloseLogin}
+            onLoginSuccess={this.handleLoginSuccess}
+          />
+        )}
       </footer>
     );
   }
@@ -166,8 +247,10 @@ class HomeFooter extends Component {
 
 const mapStateToProps = (state) => {
   return {
-    isLoggedIn: state.user.isLoggedIn,
-    language: state.app.language,
+    isLoggedIn: state.user?.isLoggedIn,
+    isLoggedInPatient: state.patient?.isLoggedInPatient,
+    patientInfo: state.patient?.patientInfo,
+    language: state.app?.language,
   };
 };
 

@@ -11,6 +11,7 @@ import AppointmentHistory, { BLOCKED_TEXT } from "./AppointmentHistory";
 
 jest.mock("react-toastify", () => ({ toast: { success: jest.fn(), error: jest.fn(), warn: jest.fn(), info: jest.fn() } }));
 jest.mock("../HomePage/HomeHeader", () => () => null);
+jest.mock("../HomePage/HomeFooter", () => () => null);
 jest.mock("./RescheduleModal", () => ({ __esModule: true, default: ({ booking, onClose }) => <div className="rs-mock">dời {booking.id}<button className="rs-mock-close" onClick={onClose}>x</button></div> }));
 jest.mock("../../services/queueServices", () => ({ __esModule: true, default: { cancelBooking: jest.fn() } }));
 jest.mock("../../services/userServices", () => ({ getPatientAppointments: jest.fn() }));

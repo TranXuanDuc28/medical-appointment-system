@@ -14,28 +14,40 @@
   }
 
   .ai-icon-circle {
-    width: 60px;
-    height: 60px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    width: 58px;
+    height: 58px;
+    background: #0f766e;
+    border: 2px solid #ffffff;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-    margin-bottom: 8px;
+    box-shadow: 0 8px 22px rgba(15, 118, 110, 0.28);
+    margin-bottom: 6px;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+      background: #115e59;
+      box-shadow: 0 10px 26px rgba(15, 118, 110, 0.34);
+    }
 
     .ai-robot-icon {
       color: white;
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
     }
   }
 
   .ai-text {
     font-size: 12px;
-    color: #333;
-    font-weight: 500;
+    color: #0f172a;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #d5e4e0;
+    padding: 2px 9px;
+    border-radius: 999px;
     text-align: center;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
   }
 
   .model-status {
@@ -81,17 +93,18 @@
   width: 400px;
   height: 500px;
   background: white;
-  border-radius: 15px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  border: 1px solid #d9e7e3;
+  border-radius: 18px;
+  box-shadow: 0 16px 42px rgba(15, 23, 42, 0.16);
   display: flex;
   flex-direction: column;
   z-index: 999;
   overflow: hidden;
 
   .chat-header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: #0f766e;
     color: white;
-    padding: 12px 16px;
+    padding: 13px 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -251,12 +264,12 @@
     .menu-gps-btn {
       width: 100%;
       padding: 8px 12px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
-      border: 1px solid #c7d2fe;
-      color: #4338ca;
+      border-radius: 10px;
+      background: #e8f7f3;
+      border: 1px solid #bfe0d7;
+      color: #0f766e;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -266,9 +279,9 @@
       transition: all 0.2s ease;
 
       &:hover:not(:disabled) {
-        background: #e0e7ff;
+        background: #d8f4ed;
         transform: translateY(-1px);
-        box-shadow: 0 2px 6px rgba(99, 102, 241, 0.2);
+        box-shadow: 0 2px 6px rgba(15, 118, 110, 0.16);
       }
 
       &:disabled {
@@ -311,9 +324,9 @@
         }
 
         &.selected {
-          background: #667eea;
+          background: #0f766e;
           color: #ffffff;
-          border-color: #667eea;
+          border-color: #0f766e;
           font-weight: 600;
         }
       }
@@ -355,16 +368,17 @@
     }
 
     .retry-model-btn {
-      background: #667eea;
+      background: #0f766e;
       color: white;
       border: none;
-      padding: 8px 16px;
-      border-radius: 5px;
+      padding: 8px 18px;
+      border-radius: 999px;
       cursor: pointer;
       margin-top: 10px;
+      font-weight: 600;
 
       &:hover {
-        background: #5a6fd8;
+        background: #115e59;
       }
     }
   }
@@ -387,8 +401,9 @@
 
       &.bot-message {
         align-self: flex-start;
-        background-color: #f0f2f5;
-        color: #333;
+        background-color: #f2faf8;
+        border: 1px solid #dfedea;
+        color: #1e293b;
         border-bottom-left-radius: 5px;
 
         // ✨ Streaming message styling
@@ -399,7 +414,7 @@
 
       &.user-message {
         align-self: flex-end;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background: #0f766e;
         color: white;
         border-bottom-right-radius: 5px;
       }
@@ -454,32 +469,32 @@
         }
 
         a {
-          color: #0071ba;
-          font-weight: 600;
+          color: #0f766e;
+          font-weight: 700;
           text-decoration: none;
-          background: #eaf5fc;
+          background: #e8f7f3;
           padding: 6px 12px;
-          border-radius: 8px;
-          border: 1px solid #bce1f8;
+          border-radius: 999px;
+          border: 1px solid #bfe0d7;
           display: inline-block;
           margin: 6px 0;
-          transition: all 0.25s ease;
-          box-shadow: 0 1px 3px rgba(0, 113, 186, 0.1);
+          transition: all 0.2s ease;
 
           &:hover {
-            background: #0071ba;
+            background: #0f766e;
+            border-color: #0f766e;
             color: #ffffff !important;
             text-decoration: none;
             transform: translateY(-1px);
-            box-shadow: 0 4px 10px rgba(0, 113, 186, 0.25);
+            box-shadow: 0 4px 10px rgba(15, 118, 110, 0.22);
           }
         }
 
         // ✨ Streaming cursor
         .streaming-cursor {
           display: inline-block;
-          background-color: #667eea;
-          color: #667eea;
+          background-color: #0f766e;
+          color: #0f766e;
           animation: blink 1s infinite;
           margin-left: 2px;
           font-weight: bold;
@@ -521,8 +536,8 @@
 
   .location-action-bar {
     padding: 10px 16px;
-    background: linear-gradient(180deg, #f8faff 0%, #f0f4ff 100%);
-    border-top: 1px solid #e2e8f0;
+    background: #f2faf8;
+    border-top: 1px solid #dfedea;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -563,9 +578,9 @@
 
         &:hover:not(:disabled) {
           transform: translateY(-1px);
-          box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
-          border-color: #667eea;
-          color: #4c51bf;
+          box-shadow: 0 3px 8px rgba(15, 118, 110, 0.1);
+          border-color: #0f766e;
+          color: #0f766e;
         }
 
         &:active:not(:disabled) {
@@ -578,15 +593,15 @@
         }
 
         &.gps-chip {
-          background: linear-gradient(135deg, #ebf4ff 0%, #e0e7ff 100%);
-          color: #3730a3;
-          border-color: #a5b4fc;
-          font-weight: 600;
+          background: #d8f4ed;
+          color: #0f766e;
+          border-color: #b5e4d8;
+          font-weight: 700;
 
           &:hover:not(:disabled) {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #0f766e;
             color: #ffffff;
-            border-color: transparent;
+            border-color: #0f766e;
           }
 
           .nav-spin {
@@ -595,9 +610,9 @@
         }
 
         &.selected {
-          background: #4f46e5;
+          background: #0f766e;
           color: #ffffff;
-          border-color: #4338ca;
+          border-color: #0f766e;
           font-weight: 600;
         }
       }
@@ -612,66 +627,68 @@
     gap: 8px;
 
     .suggestion-btn {
-      background: #f0f2f5;
-      border: 1px solid #ddd;
-      border-radius: 20px;
+      background: #f2faf8;
+      border: 1px solid #d5e4e0;
+      border-radius: 999px;
       padding: 6px 12px;
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.3s ease;
-      color: #333;
+      transition: all 0.2s ease;
+      color: #334155;
 
       &:hover {
-        background: #667eea;
+        background: #0f766e;
         color: white;
-        border-color: #667eea;
-        transform: translateY(-1px); // ✨ Subtle lift effect
-        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        border-color: #0f766e;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
       }
     }
   }
 
   .chat-input {
-    padding: 20px;
-    border-top: 1px solid #eee;
+    padding: 16px 18px;
+    border-top: 1px solid #e6efed;
     display: flex;
     gap: 10px;
     align-items: center;
 
     .input-field {
       flex: 1;
-      padding: 12px 16px;
-      border: 1px solid #ddd;
-      border-radius: 25px;
+      padding: 11px 16px;
+      border: 1px solid #d5e4e0;
+      border-radius: 999px;
       outline: none;
       font-size: 14px;
-      transition: border-color 0.3s, box-shadow 0.3s; // ✨ Enhanced transitions
+      transition: border-color 0.2s, box-shadow 0.2s;
 
       &:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); // ✨ Focus glow
+        border-color: #0f766e;
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
       }
 
       &:disabled {
         background-color: #f5f5f5;
         cursor: not-allowed;
-        opacity: 0.6; // ✨ Better disabled state
+        opacity: 0.6;
       }
     }
 
     .send-btn {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: #0f766e;
       color: white;
       border: none;
-      padding: 12px 20px;
-      border-radius: 25px;
+      padding: 11px 20px;
+      border-radius: 999px;
       cursor: pointer;
-      font-weight: 600;
-      transition: transform 0.2s, box-shadow 0.2s; // ✨ Enhanced transitions
+      font-weight: 700;
+      transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
 
       &:hover:not(:disabled) {
-        transform: translateY(-1px); // ✨ Better hover effect
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        background: #115e59;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
       }
 
       &:active:not(:disabled) {
@@ -916,8 +933,8 @@
         color: #e2e8f0;
 
         &:hover {
-          background: #667eea;
-          border-color: #667eea;
+          background: #0f766e;
+          border-color: #0f766e;
         }
       }
     }
@@ -935,8 +952,8 @@
         }
 
         &:focus {
-          border-color: #667eea;
-          box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+          border-color: #14b8a6;
+          box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
         }
       }
     }

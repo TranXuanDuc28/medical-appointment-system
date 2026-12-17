@@ -55,7 +55,7 @@ class WhyChooseLifeCare extends Component {
       {
         image: consultationReal,
         objectPosition: "center 22%",
-        route: "/general-exam",
+        route: "/medical-facility?tab=insurance",
         title: isVi ? "Chăm sóc tận tâm" : "Dedicated Hospital Care",
         desc: isVi
           ? "Luôn đồng hành trước, trong và sau khám; hỗ trợ BHYT thông tuyến minh bạch và hồ sơ sức khỏe số trọn đời."

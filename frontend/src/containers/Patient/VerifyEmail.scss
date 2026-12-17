@@ -1,10 +1,196 @@
-.veriy-email-container {
-  .infor-booking {
-    font-size: 17px;
-    font-weight: 600;
-    margin-top: 30px;
+.verify-email-page {
+  min-height: 100vh;
+  background: #f7fbfa;
+  display: flex;
+  flex-direction: column;
+  color: #1e293b;
+
+  .verify-email-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 20px 64px;
+  }
+
+  .verify-card {
+    width: 100%;
+    max-width: 600px;
+    background: #ffffff;
+    border: 1px solid #d9e7e3;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 12px 34px rgba(15, 23, 42, 0.06);
     text-align: center;
-    text-transform: uppercase;
-    color: red;
+  }
+
+  .verify-loading {
+    padding: 56px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+
+    .verify-spin {
+      color: #0f766e;
+      animation: verifySpin 0.9s linear infinite;
+    }
+
+    h2 {
+      margin: 4px 0 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    p {
+      margin: 0;
+      font-size: 14px;
+      color: #64748b;
+    }
+  }
+
+  .verify-banner {
+    padding: 34px 30px 28px;
+    border-bottom: 1px solid #dfedea;
+
+    &.is-success {
+      background: #e6efed;
+    }
+
+    &.is-error {
+      background: #fef7ed;
+      border-bottom-color: #f5e2c6;
+    }
+
+    .verify-icon-badge {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+
+      &.is-success {
+        background: #ffffff;
+        border: 1px solid #bfe0d7;
+        color: #0f766e;
+      }
+
+      &.is-error {
+        background: #ffffff;
+        border: 1px solid #f5d0a9;
+        color: #b45309;
+      }
+    }
+
+    .verify-script-tagline {
+      display: block;
+      font-family: "Dancing Script", cursive;
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f766e;
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+  }
+
+  .verify-body {
+    padding: 28px 32px 34px;
+
+    .verify-desc {
+      margin: 0 0 26px;
+      font-size: 14.5px;
+      color: #475569;
+      line-height: 1.7;
+    }
+
+    .verify-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+
+      .btn-verify-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: #0f766e;
+        color: #ffffff;
+        border: 1px solid #0f766e;
+        padding: 10px 22px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: background-color 0.18s ease, transform 0.18s ease;
+
+        &:hover {
+          background: #115e59;
+          color: #ffffff;
+          transform: translateY(-1px);
+        }
+      }
+
+      .btn-verify-soft {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: #d8f4ed;
+        color: #0f766e;
+        border: 1px solid #b5e4d8;
+        padding: 10px 18px;
+        border-radius: 999px;
+        font-size: 13.5px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.18s ease;
+
+        &:hover {
+          background: #0f766e;
+          border-color: #0f766e;
+          color: #ffffff;
+        }
+      }
+
+      .btn-verify-outline {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #ffffff;
+        color: #334155;
+        border: 1px solid #d5e4e0;
+        padding: 10px 18px;
+        border-radius: 999px;
+        font-size: 13.5px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.18s ease;
+
+        &:hover {
+          border-color: #0f766e;
+          background: #f2faf8;
+          color: #0f766e;
+        }
+      }
+    }
+  }
+}
+
+@keyframes verifySpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }

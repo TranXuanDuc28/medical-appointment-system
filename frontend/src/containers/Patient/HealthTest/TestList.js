@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useSelector } from "react-redux";
-import { useHistory } from "react-router-dom";
 import {
   Activity,
   ArrowRight,
@@ -17,7 +16,7 @@ import {
   Moon,
   Pill,
   ShieldCheck,
-  Sparkles,
+  Stethoscope,
   Wind,
 } from "lucide-react";
 import {
@@ -25,6 +24,7 @@ import {
   getAssessmentHistoryByUserId,
 } from "../../../services/questionService";
 import { LANGUAGE } from "../../../utils";
+import LoginModal from "../../Auth/LoginModal";
 
 const ICON_MAP = {
   brain: Brain,
@@ -37,13 +37,7 @@ const ICON_MAP = {
   wind: Wind,
 };
 
-const CARD_TONES = [
-  { bg: "#ccfbf1", border: "#99f6e4", color: "#0f766e", accent: "#0d9488" },
-  { bg: "#e0f2fe", border: "#bae6fd", color: "#0369a1", accent: "#0284c7" },
-];
-
 const TestList = ({ onStartTest }) => {
-  const history = useHistory();
   const language = useSelector((state) => state.app.language);
   const patientInfo = useSelector((state) => state.patient.patientInfo);
   const isVi = language !== LANGUAGE.EN;
@@ -53,6 +47,7 @@ const TestList = ({ onStartTest }) => {
   const [pastHistory, setPastHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const fetchTests = useCallback(async () => {
     try {
@@ -66,9 +61,10 @@ const TestList = ({ onStartTest }) => {
       }
 
       if (patientInfo && patientInfo.id) {
-        const histRes = await getAssessmentHistoryByUserId(patientInfo.id, 6).catch(
-          () => null
-        );
+        const histRes = await getAssessmentHistoryByUserId(
+          patientInfo.id,
+          6
+        ).catch(() => null);
         if (histRes && histRes.errCode === 0 && Array.isArray(histRes.data)) {
           setPastHistory(histRes.data);
         }
@@ -103,54 +99,92 @@ const TestList = ({ onStartTest }) => {
 
   return (
     <>
-      {/* Hero Banner */}
+      {/* Calm Daylight Editorial Masthead (Sage Mist #e6efed — zero dark gradients) */}
       <section className="ht-hero">
         <div className="ht-hero-inner">
-          <div className="ht-badge">
-            <Sparkles size={15} />
-            <span>
+          <div className="ht-hero-left">
+            <span className="ht-script-tagline">
               {isVi
-                ? "TẦM SOÁT SỨC KHỎE TRỰC TUYẾN • CHUẨN Y KHOA"
-                : "ONLINE HEALTH SCREENING • CLINICALLY STRUCTURED"}
+                ? "Chủ động lắng nghe sức khỏe mỗi ngày"
+                : "Proactive clinical self-screening"}
             </span>
+            <h1>
+              {isVi ? (
+                <>
+                  Trung Tâm <span>Đánh Giá Sức Khỏe</span> Trực Tuyến
+                </>
+              ) : (
+                <>
+                  Online <span>Health Self-Assessment</span> Center
+                </>
+              )}
+            </h1>
+            <p>
+              {isVi
+                ? "Thực hiện các bộ câu hỏi sàng lọc tiêu chuẩn quốc tế (PHQ-9, GAD-7, ISI, Tim mạch...) để nhận điểm đánh giá nhanh, khuyến nghị cá nhân hóa và gợi ý chuyên khoa phù hợp tại Life Care."
+                : "Complete clinically structured screening scales (PHQ-9, GAD-7, ISI, Cardiovascular Risk) for instant scoring, personalized advice, and Life Care specialty referrals."}
+            </p>
+            <div className="ht-hero-pills">
+              <span className="pill">
+                <CheckCircle2 size={14} />
+                <span>{isVi ? "Hoàn toàn miễn phí" : "100% Free"}</span>
+              </span>
+              <span className="pill">
+                <Clock size={14} />
+                <span>{isVi ? "Chỉ mất 2–4 phút" : "Takes 2–4 mins"}</span>
+              </span>
+              <span className="pill">
+                <ShieldCheck size={14} />
+                <span>
+                  {isVi ? "Bảo mật kết quả cá nhân" : "Private & confidential"}
+                </span>
+              </span>
+            </div>
           </div>
-          <h1>
-            {isVi ? (
-              <>
-                Hệ Thống <span>Đánh Giá Sức Khỏe</span> Thông Minh
-              </>
-            ) : (
-              <>
-                Smart <span>Health Self-Assessment</span> Center
-              </>
-            )}
-          </h1>
-          <p>
-            {isVi
-              ? "Thực hiện các bộ câu hỏi sàng lọc tiêu chuẩn quốc tế (PHQ-9, GAD-7, ISI, Tim mạch) để nhận điểm đánh giá, khuyến nghị cá nhân hóa và gợi ý chuyên khoa phù hợp."
-              : "Complete clinically structured screening questionnaires (PHQ-9, GAD-7, ISI, Cardiovascular Risk) for instant scoring, personalized advice, and specialty referrals."}
-          </p>
-          <div className="ht-hero-pills">
-            <span className="pill">
-              <CheckCircle2 size={15} />
-              {isVi ? "Hoàn toàn miễn phí" : "100% Free"}
-            </span>
-            <span className="pill">
-              <Clock size={15} />
-              {isVi ? "Chỉ mất 2–4 phút" : "Takes only 2–4 mins"}
-            </span>
-            <span className="pill">
-              <ShieldCheck size={15} />
-              {isVi ? "Bảo mật kết quả cá nhân" : "Private & confidential"}
-            </span>
+
+          <div className="ht-hero-summary-card">
+            <div className="summary-card-head">
+              <span className="summary-eyebrow">
+                {isVi ? "CHUẨN SÀNG LỌC Y KHOA" : "CLINICAL SCREENING"}
+              </span>
+              <strong>
+                {isVi
+                  ? "Nhanh gọn, khoa học & dễ hiểu"
+                  : "Fast, structured & actionable"}
+              </strong>
+            </div>
+            <div className="summary-metrics-row">
+              <div className="summary-metric">
+                <strong>{tests.length || 8}</strong>
+                <span>{isVi ? "Bộ sàng lọc" : "Assessments"}</span>
+              </div>
+              <div className="summary-metric-sep" aria-hidden="true" />
+              <div className="summary-metric">
+                <strong>2–4′</strong>
+                <span>{isVi ? "Thực hiện" : "Duration"}</span>
+              </div>
+              <div className="summary-metric-sep" aria-hidden="true" />
+              <div className="summary-metric">
+                <strong>24/7</strong>
+                <span>{isVi ? "Tức thì" : "Instant"}</span>
+              </div>
+            </div>
+            <div className="summary-card-note">
+              <Stethoscope size={15} />
+              <span>
+                {isVi
+                  ? "Gợi ý trực tiếp chuyên khoa & bác sĩ phù hợp ngay sau khi chấm điểm."
+                  : "Automatically recommends the matching Life Care specialty right after scoring."}
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
       <div className="ht-container">
         {loading ? (
-          <div className="text-center py-5 text-muted">
-            <Loader2 size={28} className="ht-spin mb-2" />
+          <div className="ht-loading-wrap">
+            <Loader2 size={28} className="ht-spin" />
             <p>
               {isVi
                 ? "Đang tải danh sách bài đánh giá..."
@@ -160,7 +194,7 @@ const TestList = ({ onStartTest }) => {
         ) : authRequired ? (
           <div className="ht-state-card">
             <div className="state-icon">
-              <Lock size={26} />
+              <Lock size={24} />
             </div>
             <h3>
               {isVi
@@ -174,8 +208,8 @@ const TestList = ({ onStartTest }) => {
             </p>
             <button
               type="button"
-              className="btn btn-primary px-4 py-2 fw-bold"
-              onClick={() => history.push("/login")}
+              className="btn-ht-primary-pill"
+              onClick={() => setShowLoginModal(true)}
             >
               {isVi ? "Đăng nhập ngay" : "Sign In Now"}
             </button>
@@ -183,7 +217,7 @@ const TestList = ({ onStartTest }) => {
         ) : tests.length === 0 ? (
           <div className="ht-state-card">
             <div className="state-icon">
-              <ClipboardList size={26} />
+              <ClipboardList size={24} />
             </div>
             <h3>
               {isVi
@@ -200,6 +234,9 @@ const TestList = ({ onStartTest }) => {
           <>
             <div className="ht-section-head">
               <div>
+                <span className="ht-section-script">
+                  {isVi ? "Bộ câu hỏi chuẩn hóa" : "Standardized screenings"}
+                </span>
                 <h2>
                   {isVi
                     ? "Chọn Bài Test Đánh Giá Phù Hợp"
@@ -219,30 +256,18 @@ const TestList = ({ onStartTest }) => {
             </div>
 
             <div className="ht-grid">
-              {tests.map((test, idx) => {
+              {tests.map((test) => {
                 const IconComp = ICON_MAP[test.icon] || HeartPulse;
-                const tone = CARD_TONES[idx % CARD_TONES.length];
                 const qCount = Array.isArray(test.questions)
                   ? test.questions.length
                   : 0;
                 const estMins = Math.max(2, Math.ceil(qCount * 0.4));
 
                 return (
-                  <div
-                    key={test.id}
-                    className="ht-card"
-                    style={{ borderTopColor: tone.accent }}
-                  >
+                  <article key={test.id} className="ht-card">
                     <div className="ht-card-top">
-                      <div
-                        className="ht-icon-box"
-                        style={{
-                          backgroundColor: tone.bg,
-                          borderColor: tone.border,
-                          color: tone.color,
-                        }}
-                      >
-                        <IconComp size={22} />
+                      <div className="ht-icon-box">
+                        <IconComp size={21} strokeWidth={1.9} />
                       </div>
                       {test.recommendedSpecialty &&
                         test.recommendedSpecialty.name && (
@@ -257,13 +282,13 @@ const TestList = ({ onStartTest }) => {
 
                     <div className="ht-meta-row">
                       <span>
-                        <ClipboardList size={15} />
+                        <ClipboardList size={14} />
                         {isVi
                           ? `${qCount} câu hỏi`
                           : `${qCount} questions`}
                       </span>
                       <span>
-                        <Clock size={15} />
+                        <Clock size={14} />
                         {isVi ? `~${estMins} phút` : `~${estMins} mins`}
                       </span>
                     </div>
@@ -282,11 +307,11 @@ const TestList = ({ onStartTest }) => {
                       }
                     >
                       <span>
-                        {isVi ? "Bắt Đầu Làm Bài Test" : "Start Assessment"}
+                        {isVi ? "Bắt đầu làm bài test" : "Start Assessment"}
                       </span>
-                      <ArrowRight size={16} />
+                      <ArrowRight size={15} />
                     </button>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -294,12 +319,21 @@ const TestList = ({ onStartTest }) => {
             {pastHistory.length > 0 && (
               <div className="ht-history-card">
                 <div className="ht-history-head">
-                  <History size={20} />
-                  <h3>
-                    {isVi
-                      ? "Lịch Sử Đánh Giá Gần Đây Của Bạn"
-                      : "Your Recent Assessment History"}
-                  </h3>
+                  <span className="history-ic-wrap">
+                    <History size={18} />
+                  </span>
+                  <div>
+                    <h3>
+                      {isVi
+                        ? "Lịch Sử Đánh Giá Gần Đây Của Bạn"
+                        : "Your Recent Assessment History"}
+                    </h3>
+                    <span>
+                      {isVi
+                        ? "Lưu trữ riêng tư theo tài khoản bệnh nhân Life Care"
+                        : "Stored privately in your Life Care patient record"}
+                    </span>
+                  </div>
                 </div>
                 <div className="table-responsive">
                   <table className="ht-history-table">
@@ -314,14 +348,20 @@ const TestList = ({ onStartTest }) => {
                     <tbody>
                       {pastHistory.map((item) => (
                         <tr key={item.id}>
-                          <td>{formatDate(item.completed_at || item.createdAt)}</td>
+                          <td>
+                            {formatDate(item.completed_at || item.createdAt)}
+                          </td>
                           <td>
                             <strong>
                               {item.total_score}/{item.max_score}
                             </strong>
                           </td>
                           <td>{Math.round(item.percentage)}%</td>
-                          <td>{item.health_level}</td>
+                          <td>
+                            <span className="history-level-pill">
+                              {item.health_level}
+                            </span>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -332,6 +372,16 @@ const TestList = ({ onStartTest }) => {
           </>
         )}
       </div>
+
+      {showLoginModal && (
+        <LoginModal
+          onClose={() => setShowLoginModal(false)}
+          onLoginSuccess={() => {
+            setShowLoginModal(false);
+            fetchTests();
+          }}
+        />
+      )}
     </>
   );
 };

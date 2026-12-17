@@ -10,8 +10,18 @@
 
   /* 1. EDITORIAL JOURNAL MASTHEAD — BIẾN THỂ HERO RIÊNG CHO /handbook */
   .editorial-masthead {
-    background: linear-gradient(180deg, #ffffff 0%, #f1f8f6 100%);
-    border-bottom: 1px solid #d9e7e3;
+    background-color: #e6efed;
+    background-image: radial-gradient(
+        circle at 12% 35%,
+        rgba(15, 118, 110, 0.06) 0%,
+        rgba(15, 118, 110, 0) 42%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(15, 118, 110, 0.04) 100%
+      );
+    border-bottom: 1px solid #d5e2df;
     padding: 24px 0 20px;
 
     .masthead-inner {

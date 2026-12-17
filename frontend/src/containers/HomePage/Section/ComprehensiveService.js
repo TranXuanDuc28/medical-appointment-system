@@ -65,7 +65,7 @@ const SERVICE_ITEMS = [
   },
   {
     key: "FACILITY",
-    route: "/medical-facility",
+    route: "/medical-facility?tab=process",
     Icon: Building2,
     BadgeIcon: Shield,
     titleVi: "Quy trình & BHYT",
@@ -133,6 +133,7 @@ class ComprehensiveService extends Component {
       return;
     }
     this.props.navigate(item.route);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   handleCloseLogin = () => {
@@ -144,6 +145,7 @@ class ComprehensiveService extends Component {
     this.setState({ showLoginModal: false, pendingRoute: null }, () => {
       if (target) {
         this.props.navigate(target);
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
   };

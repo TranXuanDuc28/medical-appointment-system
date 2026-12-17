@@ -1,220 +1,421 @@
 @import "../../../styles/common.scss";
-.detail-specialty-container {
-  .ds-breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    font-size: 12.5px;
-    color: #64748b;
-    padding: 16px 0 4px;
 
-    a {
+.detail-specialty-container {
+  min-height: 100vh;
+  background: #f7fbfa;
+  display: flex;
+  flex-direction: column;
+  color: #1e293b;
+
+  .ds-container {
+    max-width: 1480px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 24px;
+
+    @media (max-width: 600px) {
+      padding: 0 16px;
+    }
+  }
+
+  /* Breadcrumb Bar */
+  .ds-breadcrumb-strip {
+    background: #ffffff;
+    border-bottom: 1px solid #dfedea;
+    padding: 11px 0;
+
+    .ds-breadcrumb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ds-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: #64748b;
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #0f766e;
+        font-weight: 600;
+        text-decoration: none;
+
+        &:hover {
+          color: #115e59;
+          text-decoration: underline;
+        }
+      }
+
+      .sep {
+        color: #94a3b8;
+        flex-shrink: 0;
+      }
+
+      .current {
+        color: #475569;
+        font-weight: 500;
+      }
+    }
+
+    .btn-ds-back {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      color: #475569;
+      gap: 6px;
+      background: #f7fbfa;
+      border: 1px solid #d5e4e0;
+      color: #334155;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
       font-weight: 600;
       text-decoration: none;
+      transition: all 0.18s ease;
 
       &:hover {
+        background: #e8f7f3;
+        border-color: #99d5c8;
         color: #0f766e;
-        text-decoration: underline;
-      }
-    }
-
-    .sep {
-      color: #94a3b8;
-      flex-shrink: 0;
-    }
-
-    .current {
-      color: #0f766e;
-      font-weight: 700;
-    }
-  }
-
-  .description-specialty {
-    background-color: white !important;
-    padding: 15px;
-    margin: 15px 0;
-
-    @include respond-to(sm) {
-      padding: 12px;
-      margin: 10px 0;
-    }
-
-    @include respond-to(xs) {
-      padding: 10px;
-      margin: 8px 0;
-    }
-
-    h1,
-    h2,
-    h3 {
-      font-size: 25px;
-      font-weight: 600;
-      color: #45c3d2;
-
-      @include respond-to(sm) {
-        font-size: 22px;
-      }
-
-      @include respond-to(xs) {
-        font-size: 20px;
       }
     }
   }
 
-  .search-sp-doctor {
-    .search-sp-doctor-select {
-      height: 40px;
-      padding: 0 10px;
-      border-radius: 7px;
-      border: 1px solid #45c3d2;
-      outline: none;
-      font-size: 16px;
-      color: #d49f00;
+  /* Calm Sage Mist Specialty Masthead */
+  .ds-hero {
+    background: #e6efed;
+    border-bottom: 1px solid #d5e4e0;
+    padding: 34px 0 38px;
 
-      @include respond-to(sm) {
-        height: 38px;
-        padding: 0 8px;
-        font-size: 15px;
-      }
-
-      @include respond-to(xs) {
-        height: 35px;
-        padding: 0 6px;
-        font-size: 14px;
-        width: 100%;
-      }
-    }
-  }
-
-  .detail-specialty-body {
-    padding: 0 100px;
-    background: #eee;
-    display: flex;
-    flex-direction: column;
-
-    @include respond-to(sm) {
-      padding: 0 30px;
+    @media (max-width: 768px) {
+      padding: 24px 0 28px;
     }
 
-    @include respond-to(xs) {
-      padding: 0 15px;
-    }
-  }
+    .ds-hero-top {
+      margin-bottom: 20px;
 
-  .each-doctor {
-    display: flex;
-    width: 100%;
-    min-height: 300px;
-    margin: 15px 0;
-    padding: 10px;
-    background-color: #fff;
-    box-shadow: 0 1px 6px #20212447;
-    border-radius: 8px;
-
-    @include respond-to(sm) {
-      flex-direction: column;
-      min-height: auto;
-      margin: 10px 0;
-      padding: 15px;
-    }
-
-    @include respond-to(xs) {
-      margin: 8px 0;
-      padding: 10px;
-    }
-
-    .dt-content-left {
-      width: 50%;
-      border-right: 1px solid #ddd;
-      padding: 10px 15px;
-
-      @include respond-to(sm) {
-        width: 100%;
-        border-right: none;
-        border-bottom: 1px solid #ddd;
-        padding: 15px 10px;
-        text-align: center;
+      .ds-script-tagline {
+        display: block;
+        font-family: "Dancing Script", cursive;
+        font-size: 23px;
+        font-weight: 700;
+        color: #0f766e;
+        line-height: 1.2;
+        margin-bottom: 6px;
       }
 
-      @include respond-to(xs) {
-        padding: 10px 8px;
-      }
-    }
+      h1 {
+        font-size: 32px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+        margin: 0 0 14px;
+        line-height: 1.24;
 
-    .dt-content-right {
-      width: 50%;
-      padding: 10px;
-
-      @include respond-to(sm) {
-        width: 100%;
-        padding: 15px 10px;
-      }
-
-      @include respond-to(xs) {
-        padding: 10px 8px;
-      }
-
-      .doctor-schedule {
-        .doctor-schedule-container {
-          border-right: unset !important;
+        @media (max-width: 768px) {
+          font-size: 24px;
         }
       }
 
-      .doctor-extra-infor {
-        border-top: 1px solid #ddd;
+      .ds-hero-pills {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+
+        .ds-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #ffffff;
+          border: 1px solid #d5e4e0;
+          color: #334155;
+          font-size: 13px;
+          font-weight: 600;
+          padding: 6px 14px;
+          border-radius: 999px;
+
+          svg {
+            color: #0f766e;
+          }
+        }
+      }
+    }
+
+    .ds-description-card {
+      background: #ffffff;
+      border: 1px solid #d5e4e0;
+      border-radius: 16px;
+      padding: 20px 24px;
+
+      .ds-markdown-body {
+        font-size: 14.5px;
+        line-height: 1.72;
+        color: #334155;
+
+        &.is-clamped {
+          max-height: 155px;
+          overflow: hidden;
+          position: relative;
+
+          &::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.72);
+            pointer-events: none;
+          }
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+          font-size: 16.5px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 14px 0 8px;
+
+          &:first-child {
+            margin-top: 0;
+          }
+        }
+
+        p {
+          margin-bottom: 10px;
+        }
+
+        ul,
+        ol {
+          padding-left: 20px;
+          margin-bottom: 10px;
+
+          li {
+            margin-bottom: 5px;
+
+            &::marker {
+              color: #0f766e;
+            }
+          }
+        }
+      }
+
+      .btn-toggle-desc {
         margin-top: 10px;
-        padding-top: 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: transparent;
+        border: none;
+        padding: 4px 0;
+        color: #0f766e;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
 
-        @include respond-to(sm) {
-          margin-top: 15px;
-          padding-top: 15px;
-        }
-
-        .doctor-extra-infor-container {
-          padding-left: 0 !important;
+        &:hover {
+          color: #115e59;
+          text-decoration: underline;
         }
       }
     }
   }
-}
 
-// Additional responsive styles
-@include respond-to(sm) {
-  .detail-specialty-container {
-    .search-sp-doctor {
-      margin-bottom: 20px;
+  /* Main Doctor List Section */
+  .ds-main {
+    flex: 1;
+    padding-top: 30px;
+    padding-bottom: 60px;
+
+    .ds-toolbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+
+      .ds-toolbar-left {
+        h2 {
+          font-size: 22px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0 0 4px;
+          letter-spacing: -0.015em;
+        }
+
+        p {
+          margin: 0;
+          font-size: 14px;
+          color: #64748b;
+        }
+      }
+
+      .ds-location-filter {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #ffffff;
+        border: 1px solid #cde2dc;
+        border-radius: 999px;
+        padding: 6px 14px;
+        transition: border-color 0.18s ease;
+
+        &:focus-within {
+          border-color: #0f766e;
+          box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+        }
+
+        .loc-ic {
+          color: #0f766e;
+          flex-shrink: 0;
+        }
+
+        .ds-location-select {
+          border: none;
+          background: transparent;
+          outline: none;
+          font-size: 13.5px;
+          font-weight: 600;
+          color: #0f172a;
+          cursor: pointer;
+          padding-right: 4px;
+        }
+      }
+    }
+
+    .ds-state-card {
+      background: #ffffff;
+      border: 1px solid #d9e7e3;
+      border-radius: 18px;
+      padding: 46px 24px;
       text-align: center;
+      max-width: 560px;
+      margin: 16px auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+
+      .state-ic {
+        width: 54px;
+        height: 54px;
+        border-radius: 15px;
+        background: #e8f7f3;
+        color: #0f766e;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      h3 {
+        font-size: 18px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+      }
+
+      p {
+        margin: 0;
+        font-size: 14px;
+        color: #64748b;
+      }
+
+      .btn-ds-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: #0f766e;
+        color: #ffffff;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        margin-top: 6px;
+
+        &:hover {
+          background: #115e59;
+        }
+      }
+    }
+
+    .ds-doctor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
 
     .each-doctor {
-      .dt-content-left,
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      background: #ffffff;
+      border: 1px solid #d9e7e3;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 3px 14px rgba(15, 23, 42, 0.035);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+      &:hover {
+        border-color: #b5ddd3;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+      }
+
+      @media (max-width: 992px) {
+        grid-template-columns: 1fr;
+      }
+
+      .dt-content-left {
+        padding: 24px 26px;
+        border-right: 1px solid #e6efed;
+        background: #ffffff;
+
+        @media (max-width: 992px) {
+          border-right: none;
+          border-bottom: 1px solid #e6efed;
+          padding: 20px;
+        }
+      }
+
       .dt-content-right {
-        .doctor-schedule,
+        padding: 22px 26px;
+        background: #fcfefe;
+
+        @media (max-width: 992px) {
+          padding: 20px;
+        }
+
         .doctor-extra-infor {
-          text-align: center;
+          border-top: 1px solid #e6efed;
+          margin-top: 16px;
+          padding-top: 16px;
         }
       }
     }
   }
 }
 
-@include respond-to(xs) {
-  .detail-specialty-container {
-    .description-specialty {
-      margin-bottom: 20px;
-    }
+.ds-spin {
+  color: #0f766e;
+  animation: dsSpin 0.9s linear infinite;
+}
 
-    .detail-specialty-body {
-      margin-top: 20px;
-    }
-
-    .each-doctor {
-      margin-bottom: 20px;
-    }
+@keyframes dsSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }

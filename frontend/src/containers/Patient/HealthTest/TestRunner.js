@@ -66,9 +66,11 @@ const TestRunner = ({ testId, initialTitle, onComplete, onBack }) => {
 
   if (loading) {
     return (
-      <div className="ht-container-narrow text-center py-5 text-muted">
-        <Loader2 size={30} className="ht-spin mb-2" />
-        <p>{isVi ? "Đang tải bộ câu hỏi..." : "Loading questions..."}</p>
+      <div className="ht-container-narrow">
+        <div className="ht-loading-wrap">
+          <Loader2 size={28} className="ht-spin" />
+          <p>{isVi ? "Đang tải bộ câu hỏi..." : "Loading questions..."}</p>
+        </div>
       </div>
     );
   }
@@ -78,12 +80,18 @@ const TestRunner = ({ testId, initialTitle, onComplete, onBack }) => {
       <div className="ht-container-narrow">
         <div className="ht-state-card">
           <div className="state-icon">
-            <ClipboardList size={26} />
+            <ClipboardList size={24} />
           </div>
           <h3>
-            {isVi ? "Không tìm thấy câu hỏi cho bài test này" : "No questions found for this test"}
+            {isVi
+              ? "Không tìm thấy câu hỏi cho bài test này"
+              : "No questions found for this test"}
           </h3>
-          <button type="button" className="btn btn-primary" onClick={onBack}>
+          <button
+            type="button"
+            className="btn-ht-primary-pill"
+            onClick={onBack}
+          >
             {isVi ? "Quay lại danh sách" : "Back to Tests"}
           </button>
         </div>
@@ -141,7 +149,12 @@ const TestRunner = ({ testId, initialTitle, onComplete, onBack }) => {
       {/* Progress Header */}
       <div className="ht-runner-header">
         <div className="runner-top-row">
-          <h2>{testTitle}</h2>
+          <div>
+            <span className="runner-script-label">
+              {isVi ? "Bài sàng lọc Life Care" : "Life Care Screening"}
+            </span>
+            <h2>{testTitle}</h2>
+          </div>
           <span className="step-pill">
             {isVi
               ? `Câu ${current + 1} / ${questions.length}`
@@ -169,7 +182,9 @@ const TestRunner = ({ testId, initialTitle, onComplete, onBack }) => {
       {/* Question Card */}
       <div className="ht-question-card">
         <div className="q-title">
-          <span className="q-num">#{current + 1}</span>
+          <span className="q-num">
+            {String(current + 1).padStart(2, "0")}
+          </span>
           <span>{currentQuestion.question_text}</span>
         </div>
 
@@ -183,8 +198,11 @@ const TestRunner = ({ testId, initialTitle, onComplete, onBack }) => {
                 onClick={() => handleSelect(option)}
                 className={`ht-option-btn ${isSelected ? "selected" : ""}`}
               >
-                <span>{option.option_text}</span>
-                {isSelected && <CheckCircle2 size={20} />}
+                <span className="opt-left">
+                  <span className="opt-radio" aria-hidden="true" />
+                  <span className="opt-text">{option.option_text}</span>
+                </span>
+                {isSelected && <CheckCircle2 size={19} className="opt-check" />}
               </button>
             );
           })}
@@ -200,12 +218,12 @@ const TestRunner = ({ testId, initialTitle, onComplete, onBack }) => {
         >
           {current === 0 ? (
             <>
-              <Home size={16} />
+              <Home size={15} />
               <span>{isVi ? "Danh sách bài test" : "All Tests"}</span>
             </>
           ) : (
             <>
-              <ArrowLeft size={16} />
+              <ArrowLeft size={15} />
               <span>{isVi ? "Câu trước" : "Previous"}</span>
             </>
           )}
@@ -220,12 +238,12 @@ const TestRunner = ({ testId, initialTitle, onComplete, onBack }) => {
           {current < questions.length - 1 ? (
             <>
               <span>{isVi ? "Câu tiếp theo" : "Next Question"}</span>
-              <ArrowRight size={16} />
+              <ArrowRight size={15} />
             </>
           ) : (
             <>
-              <span>{isVi ? "Xem Kết Quả" : "Submit & View Results"}</span>
-              <CheckCircle2 size={16} />
+              <span>{isVi ? "Xem kết quả" : "Submit & View Results"}</span>
+              <CheckCircle2 size={15} />
             </>
           )}
         </button>

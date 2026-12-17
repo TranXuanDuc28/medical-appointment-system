@@ -9,15 +9,20 @@
   display: flex;
   flex-direction: column;
 
-  /* 1. COMPACT FINDER MASTHEAD HERO (KIỂU A) — NỀN DỊU CHUYỂN TÔNG MƯỢT + KHUNG ẢNH BO GÓC + THẺ LỌC GỐI MÉP */
+  /* 1. COMPACT FINDER MASTHEAD HERO (KIỂU A) — NỀN SAGE MIST #e6efed PHA ÁNH TEAL DỊU MẮT ĐỒNG BỘ /medical-facility */
   .doctor-hero-banner {
-    background: linear-gradient(
-      180deg,
-      #f6fbf9 0%,
-      #edf5f3 72%,
-      #e6efed 100%
-    );
-    border-bottom: 1px solid #d5e4e0;
+    background-color: #e6efed;
+    background-image: radial-gradient(
+        circle at 12% 35%,
+        rgba(15, 118, 110, 0.065) 0%,
+        rgba(15, 118, 110, 0) 44%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(15, 118, 110, 0.045) 100%
+      );
+    border-bottom: 1px solid #d5e2df;
     padding: 28px 0 56px;
     color: #0f172a;
 

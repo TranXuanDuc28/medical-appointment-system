@@ -37,6 +37,7 @@ class HandBook extends Component {
 
   handleClickHandBook = (id) => {
     this.props.history.push(`/handbook/${id}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   render() {
@@ -59,7 +60,10 @@ class HandBook extends Component {
               <button
                 type="button"
                 className="btn-section"
-                onClick={() => this.props.history.push("/handbook")}
+                onClick={() => {
+                  this.props.history.push("/handbook");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
               >
                 <span>
                   <FormattedMessage id="homepage.more-infor" />

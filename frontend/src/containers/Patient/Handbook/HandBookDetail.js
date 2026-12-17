@@ -1,13 +1,15 @@
 import React, { Component } from "react";
-import { withRouter } from "react-router-dom";
+import { Link, withRouter } from "react-router-dom";
 import { connect } from "react-redux";
 import { toast } from "react-toastify";
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   Calendar,
   CalendarCheck,
+  ChevronRight,
   ClipboardList,
   Clock,
   Eye,
@@ -30,6 +32,7 @@ import {
   getAllDetailHandBookById,
   getRelatedHandBooks,
 } from "../../../services/userServices";
+import { getTopDoctorServices } from "../../../services/doctorServices";
 import LoadingSpinner from "../../../components/LoadingSpinner";
 import { LANGUAGE } from "../../../utils";
 import "./HandBookDetail.scss";
@@ -48,6 +51,24 @@ const CATEGORY_EN_MAP = {
   "sản phụ khoa": "Obstetrics & Gynecology",
   "cẩm nang": "Health Guide",
 };
+
+const normalizeText = (value = "") =>
+  String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .trim();
+
+const stripDoctorTitle = (value = "") =>
+  normalizeText(value)
+    .replace(
+      /\b(giao su|pho giao su|pgs\.?\s*ts\.?|tien si|thac si|ths\.?|bac si|bs\.?\s*ckii|bs\.?\s*cki|bs\.?|prof\.?|assoc\.?\s*prof\.?|dr\.?|md|phd)\b/g,
+      " "
+    )
+    .replace(/[.,·/-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 const localizeCategory = (rawCategory, isVi) => {
   if (!rawCategory) return isVi ? "Cẩm nang y tế" : "Health Guide";
@@ -169,17 +190,22 @@ class HandBookDetail extends Component {
     this.state = {
       data: null,
       relatedArticles: [],
+      doctorMap: {},
       loading: true,
       error: null,
       headings: [],
       activeHeadingId: "",
       readMinutes: 3,
+      readProgress: 0,
     };
     this.observer = null;
   }
 
   componentDidMount() {
     this.loadData();
+    window.addEventListener("scroll", this.handleScrollProgress, {
+      passive: true,
+    });
   }
 
   componentDidUpdate(prevProps) {
@@ -195,7 +221,23 @@ class HandBookDetail extends Component {
     if (this.observer) {
       this.observer.disconnect();
     }
+    window.removeEventListener("scroll", this.handleScrollProgress);
   }
+
+  handleScrollProgress = () => {
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    const docHeight =
+      document.documentElement.scrollHeight -
+      document.documentElement.clientHeight;
+    if (docHeight <= 0) {
+      if (this.state.readProgress !== 0) this.setState({ readProgress: 0 });
+      return;
+    }
+    const pct = Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100)));
+    if (pct !== this.state.readProgress) {
+      this.setState({ readProgress: pct });
+    }
+  };
 
   loadData = async () => {
     const id = this.props.match.params.id;
@@ -211,6 +253,7 @@ class HandBookDetail extends Component {
       relatedArticles: [],
       headings: [],
       activeHeadingId: "",
+      readProgress: 0,
     });
 
     const isVi = this.props.language !== LANGUAGE.EN;
@@ -223,11 +266,35 @@ class HandBookDetail extends Component {
     }
 
     try {
-      const res = await getAllDetailHandBookById({
-        id,
-        lang: this.props.language,
-      });
+      const [res, doctorRes] = await Promise.all([
+        getAllDetailHandBookById({
+          id,
+          lang: this.props.language,
+        }),
+        getTopDoctorServices(30, isVi ? "vi" : "en").catch(() => ({
+          errCode: -1,
+        })),
+      ]);
+
       if (this.props.match.params.id !== id) return;
+
+      const doctorMap = {};
+      if (
+        doctorRes &&
+        doctorRes.errCode === 0 &&
+        Array.isArray(doctorRes.data)
+      ) {
+        doctorRes.data.forEach((doc) => {
+          const nameKey = stripDoctorTitle(
+            `${doc.firstName || ""} ${doc.lastName || ""}`
+          );
+          const revKey = stripDoctorTitle(
+            `${doc.lastName || ""} ${doc.firstName || ""}`
+          );
+          if (nameKey && doc.id) doctorMap[nameKey] = doc.id;
+          if (revKey && doc.id) doctorMap[revKey] = doc.id;
+        });
+      }
 
       if (res && res.data) {
         const rawHtml = res.data?.handbookMarkdown?.contentHTML || "";
@@ -240,6 +307,7 @@ class HandBookDetail extends Component {
               ...res.data,
               contentHTML: processed.html,
             },
+            doctorMap,
             headings: processed.headings,
             activeHeadingId: processed.headings[0]?.id || "",
             readMinutes,
@@ -279,6 +347,47 @@ class HandBookDetail extends Component {
           : "An error occurred while loading the article",
       });
     }
+  };
+
+  resolveDoctorIdByName = (name = "") => {
+    const key = stripDoctorTitle(name);
+    if (!key) return null;
+    return this.state.doctorMap[key] || null;
+  };
+
+  renderLinkedPeople = (peopleList = [], fallbackText = "") => {
+    const list =
+      Array.isArray(peopleList) && peopleList.length > 0
+        ? peopleList
+        : fallbackText
+        ? [fallbackText]
+        : [];
+    const isVi = this.props.language !== LANGUAGE.EN;
+
+    return list.map((person, idx) => {
+      const docId = this.resolveDoctorIdByName(person);
+      return (
+        <React.Fragment key={`${person}-${idx}`}>
+          {idx > 0 && <span className="person-sep">, </span>}
+          {docId ? (
+            <Link
+              to={`/detail-doctor/${docId}`}
+              className="person-doctor-link"
+              title={
+                isVi
+                  ? `Xem hồ sơ & lịch khám của ${person}`
+                  : `View profile & booking slots for ${person}`
+              }
+            >
+              <span>{person}</span>
+              <ArrowUpRight size={13} className="person-arrow" />
+            </Link>
+          ) : (
+            <strong className="person-plain">{person}</strong>
+          )}
+        </React.Fragment>
+      );
+    });
   };
 
   generateSlug = (text) => {
@@ -423,7 +532,7 @@ class HandBookDetail extends Component {
     }
 
     if (shareUrl) {
-      window.open(shareUrl, "_blank", "width=600,height=450");
+      window.open(shareUrl, "_blank", "noopener,noreferrer,width=600,height=450");
     }
   };
 
@@ -437,6 +546,7 @@ class HandBookDetail extends Component {
       headings,
       activeHeadingId,
       readMinutes,
+      readProgress,
     } = this.state;
 
     if (loading) {
@@ -461,7 +571,7 @@ class HandBookDetail extends Component {
           <div className="error-container">
             <div className="error-card">
               <div className="error-icon">
-                {error ? <AlertTriangle size={34} /> : <FileText size={34} />}
+                {error ? <AlertTriangle size={32} /> : <FileText size={32} />}
               </div>
               <h3>
                 {error
@@ -485,7 +595,9 @@ class HandBookDetail extends Component {
               >
                 <ArrowLeft size={16} />
                 <span>
-                  {isVi ? "Quay lại Cẩm nang sống khỏe" : "Back to Healthy Living"}
+                  {isVi
+                    ? "Quay lại Cẩm nang sống khỏe"
+                    : "Back to Healthy Living"}
                 </span>
               </button>
             </div>
@@ -499,8 +611,15 @@ class HandBookDetail extends Component {
     const categoryLabel = localizeCategory(data.category, isVi);
     const articleCtx = resolveArticleContext(data.category, articleTitle);
     const ctxSpecLabel = isVi ? articleCtx.labelVi : articleCtx.labelEn;
+    const matchedAuthorDoctorId =
+      data.authors?.length > 0
+        ? this.resolveDoctorIdByName(data.authors[0])
+        : null;
+    const consultDoctorId = matchedAuthorDoctorId || articleCtx.doctorId;
+
     const coverImage =
-      data.image && (data.image.startsWith("http") || data.image.startsWith("data:"))
+      data.image &&
+      (data.image.startsWith("http") || data.image.startsWith("data:"))
         ? data.image
         : DEFAULT_COVER_IMAGE;
     const renderedHtml =
@@ -510,9 +629,17 @@ class HandBookDetail extends Component {
       <div className="handbook-detail-page">
         <HomeHeader isShowBanner={false} />
 
+        {/* Subtle Reading Progress Bar */}
+        <div className="reading-progress-track" aria-hidden="true">
+          <div
+            className="reading-progress-fill"
+            style={{ width: `${readProgress}%` }}
+          />
+        </div>
+
         {/* Breadcrumb */}
         <div className="breadcrumb-strip">
-          <div className="hb-detail-container">
+          <div className="hb-detail-container breadcrumb-row">
             <nav className="hb-breadcrumb" aria-label="breadcrumb">
               <button
                 type="button"
@@ -521,115 +648,148 @@ class HandBookDetail extends Component {
                 <Home size={14} />
                 <span>{isVi ? "Trang chủ" : "Home"}</span>
               </button>
-              <span className="sep">/</span>
+              <ChevronRight size={14} className="sep-ic" />
               <button
                 type="button"
                 onClick={() => this.props.history.push("/handbook")}
               >
-                <span>{isVi ? "Sống khỏe" : "Healthy Living"}</span>
+                <span>{isVi ? "Cẩm nang sống khỏe" : "Healthy Living"}</span>
               </button>
-              <span className="sep">/</span>
+              <ChevronRight size={14} className="sep-ic" />
               <span className="current" title={articleTitle}>
                 {articleTitle}
               </span>
             </nav>
+
+            <button
+              type="button"
+              className="btn-back-list"
+              onClick={() => this.props.history.push("/handbook")}
+            >
+              <ArrowLeft size={14} />
+              <span>{isVi ? "Tất cả bài viết" : "All Articles"}</span>
+            </button>
           </div>
         </div>
 
-        {/* Hero Banner */}
-        <section className="handbook-banner">
-          <div
-            className="banner-bg"
-            style={{ backgroundImage: `url(${coverImage})` }}
-          ></div>
-          <div className="banner-overlay"></div>
-          <div className="hb-detail-container banner-inner">
-            <div className="banner-grid">
-              <div className="banner-text">
-                <span className="banner-category">{categoryLabel}</span>
-                <h1 className="banner-title">{articleTitle}</h1>
-                <div className="banner-meta">
+        {/* Calm Editorial Masthead (Sage Mist #e6efed — zero dark gradients) */}
+        <section className="handbook-masthead">
+          <div className="hb-detail-container">
+            <div className="masthead-grid">
+              <div className="masthead-text">
+                <div className="masthead-top-row">
+                  <span className="masthead-script-eyebrow">
+                    {isVi
+                      ? "Cẩm nang y khoa Life Care"
+                      : "Life Care Medical Journal"}
+                  </span>
+                  <span className="masthead-category-pill">{categoryLabel}</span>
+                </div>
+
+                <h1 className="masthead-title">{articleTitle}</h1>
+
+                <div className="masthead-meta">
                   <span className="meta-item">
-                    <Calendar size={15} />
+                    <Calendar size={14} />
                     <span>
                       {data.published ||
                         (isVi ? "Chưa cập nhật" : "Not published")}
                     </span>
                   </span>
+                  <span className="meta-dot" aria-hidden="true">
+                    •
+                  </span>
                   <span className="meta-item">
-                    <Clock size={15} />
+                    <Clock size={14} />
                     <span>
                       {isVi
                         ? `${readMinutes} phút đọc`
                         : `${readMinutes} min read`}
                     </span>
                   </span>
+                  <span className="meta-dot" aria-hidden="true">
+                    •
+                  </span>
                   <span className="meta-item">
-                    <Eye size={15} />
+                    <Eye size={14} />
                     <span>
                       {data.views || 0} {isVi ? "lượt xem" : "views"}
                     </span>
                   </span>
                 </div>
+
+                {/* Author & Clinical Reviewer Cards inside Masthead */}
+                <div className="masthead-people-row">
+                  <div className="person-chip">
+                    <span className="person-ic">
+                      <UserCheck size={15} />
+                    </span>
+                    <div className="person-body">
+                      <span className="lbl">
+                        {isVi ? "Tác giả biên soạn" : "Written by"}
+                      </span>
+                      <div className="val">
+                        {this.renderLinkedPeople(data.authors, "Life Care Team")}
+                      </div>
+                    </div>
+                  </div>
+
+                  {data.reviewers?.length > 0 && (
+                    <div className="person-chip">
+                      <span className="person-ic">
+                        <ShieldCheck size={15} />
+                      </span>
+                      <div className="person-body">
+                        <span className="lbl">
+                          {isVi
+                            ? "Kiểm duyệt chuyên môn"
+                            : "Medically reviewed by"}
+                        </span>
+                        <div className="val">
+                          {this.renderLinkedPeople(data.reviewers)}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="banner-cover-wrap">
-                <div
-                  className="banner-cover"
-                  style={{ backgroundImage: `url(${coverImage})` }}
-                  role="img"
-                  aria-label={articleTitle}
-                ></div>
+
+              <div className="masthead-cover-wrap">
+                <div className="masthead-cover-frame">
+                  <img
+                    src={coverImage}
+                    alt={articleTitle}
+                    className="masthead-cover-img"
+                    onError={(e) => {
+                      e.target.src = DEFAULT_COVER_IMAGE;
+                    }}
+                  />
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Main Body */}
+        {/* Main 2-Column Reading Workspace */}
         <main className="hb-detail-container hb-main-grid">
-          {/* Left: Nội dung bài viết */}
+          {/* Left: Article Content Sheet */}
           <article className="article-column">
             <div className="content-wrapper">
-              {/* Khối Tác giả & Kiểm duyệt y khoa */}
-              <div className="article-meta-bar">
-                <div className="meta-people">
-                  <div className="meta-chip">
-                    <UserCheck size={16} />
-                    <div>
-                      <span className="lbl">
-                        {isVi ? "Tác giả biên soạn" : "Written by"}
-                      </span>
-                      <strong>
-                        {data.authors?.length > 0
-                          ? data.authors.join(", ")
-                          : "Life Care Team"}
-                      </strong>
-                    </div>
-                  </div>
-                  {data.reviewers?.length > 0 && (
-                    <div className="meta-chip is-reviewed">
-                      <ShieldCheck size={16} />
-                      <div>
-                        <span className="lbl">
-                          {isVi ? "Kiểm duyệt chuyên môn" : "Medically reviewed by"}
-                        </span>
-                        <strong>{data.reviewers.join(", ")}</strong>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div className="meta-updated">
-                  <span className="verified-badge">
-                    <ShieldCheck size={13} />
+              {/* Compact Clinical Verification Bar */}
+              <div className="article-verify-strip">
+                <span className="verified-pill">
+                  <ShieldCheck size={14} />
+                  <span>
                     {isVi ? "Kiến thức chuẩn y khoa" : "Clinically Verified"}
                   </span>
-                  <span className="updated-date">
-                    {isVi ? "Cập nhật:" : "Updated:"}{" "}
-                    {data.updated || data.published || "—"}
-                  </span>
-                </div>
+                </span>
+                <span className="updated-date">
+                  {isVi ? "Cập nhật gần nhất:" : "Last updated:"}{" "}
+                  <strong>{data.updated || data.published || "—"}</strong>
+                </span>
               </div>
 
-              {/* Nội dung HTML có sẵn anchor ID cho Mục lục */}
+              {/* Article HTML Body with Anchors */}
               <div className="article-content">
                 {renderedHtml ? (
                   <div
@@ -639,7 +799,7 @@ class HandBookDetail extends Component {
                 ) : null}
               </div>
 
-              {/* Khuyến cáo miễn trừ y khoa */}
+              {/* Calm Medical Disclaimer */}
               <div className="medical-disclaimer">
                 <Info size={18} />
                 <p>
@@ -649,7 +809,7 @@ class HandBookDetail extends Component {
                 </p>
               </div>
 
-              {/* Chia sẻ bài viết */}
+              {/* Share Article Row */}
               <div className="social-sharing">
                 <span className="share-title">
                   {isVi ? "Chia sẻ bài viết này:" : "Share this article:"}
@@ -657,26 +817,26 @@ class HandBookDetail extends Component {
                 <div className="share-buttons">
                   <button
                     type="button"
-                    className="share-btn is-fb"
+                    className="share-btn"
                     onClick={() => this.handleShare("facebook")}
                   >
-                    <Facebook size={15} />
+                    <Facebook size={14} />
                     <span>Facebook</span>
                   </button>
                   <button
                     type="button"
-                    className="share-btn is-tw"
+                    className="share-btn"
                     onClick={() => this.handleShare("twitter")}
                   >
-                    <Twitter size={15} />
+                    <Twitter size={14} />
                     <span>Twitter</span>
                   </button>
                   <button
                     type="button"
-                    className="share-btn is-li"
+                    className="share-btn"
                     onClick={() => this.handleShare("linkedin")}
                   >
-                    <Linkedin size={15} />
+                    <Linkedin size={14} />
                     <span>LinkedIn</span>
                   </button>
                   <button
@@ -684,7 +844,7 @@ class HandBookDetail extends Component {
                     className="share-btn is-copy"
                     onClick={() => this.handleShare("copy")}
                   >
-                    <Link2 size={15} />
+                    <Link2 size={14} />
                     <span>{isVi ? "Sao chép link" : "Copy link"}</span>
                   </button>
                 </div>
@@ -692,14 +852,14 @@ class HandBookDetail extends Component {
             </div>
           </article>
 
-          {/* Right: Sidebar Sticky */}
+          {/* Right: Sticky Editorial Sidebar */}
           <aside className="sidebar-column">
             <div className="sidebar-sticky">
-              {/* 1. Mục lục bài viết (TOC) */}
+              {/* 1. Table of Contents */}
               {headings.length > 0 && (
                 <div className="sidebar-card toc-card">
                   <div className="card-head">
-                    <List size={17} />
+                    <List size={16} />
                     <h5>{isVi ? "Nội dung chính" : "Table of Contents"}</h5>
                   </div>
                   <ul className="toc-list">
@@ -728,10 +888,10 @@ class HandBookDetail extends Component {
                 </div>
               )}
 
-              {/* 2. Đặt lịch khám đúng chuyên khoa của bài viết */}
-              <div className="sidebar-card cta-card accent-teal">
-                <div className="cta-icon-box teal">
-                  <CalendarCheck size={22} />
+              {/* 2. Specialty Booking Card (Sage Mist #eaf2f0 — zero gradients) */}
+              <div className="sidebar-card cta-card is-sage">
+                <div className="cta-icon-box">
+                  <CalendarCheck size={20} />
                 </div>
                 <h5>
                   {isVi
@@ -760,10 +920,10 @@ class HandBookDetail extends Component {
                 </button>
               </div>
 
-              {/* 3. Tư vấn trực tuyến với Bác sĩ & Bài test tầm soát */}
-              <div className="sidebar-card cta-card accent-sky">
-                <div className="cta-icon-box sky">
-                  <MessageSquare size={22} />
+              {/* 3. Online Consult & Health Test Card (Clean Daylight White) */}
+              <div className="sidebar-card cta-card">
+                <div className="cta-icon-box is-mint">
+                  <MessageSquare size={20} />
                 </div>
                 <h5>
                   {isVi ? "Tư vấn & Tầm soát nhanh" : "Consult & Self-Screen"}
@@ -776,16 +936,18 @@ class HandBookDetail extends Component {
                 <div className="cta-stack">
                   <button
                     type="button"
-                    className="btn-cta-sky"
+                    className="btn-cta-soft"
                     onClick={() =>
                       this.props.history.push(
-                        `/chat-patient?doctorId=${articleCtx.doctorId}`
+                        `/chat-patient?doctorId=${consultDoctorId}`
                       )
                     }
                   >
                     <MessageSquare size={15} />
                     <span>
-                      {isVi ? "Chat với bác sĩ chuyên khoa" : "Chat with Specialist"}
+                      {isVi
+                        ? "Chat với bác sĩ chuyên khoa"
+                        : "Chat with Specialist"}
                     </span>
                   </button>
                   <button
@@ -806,12 +968,17 @@ class HandBookDetail extends Component {
           </aside>
         </main>
 
-        {/* Bài viết liên quan */}
+        {/* Related Articles */}
         {relatedArticles.length > 0 && (
           <section className="related-articles-section">
             <div className="hb-detail-container">
               <div className="related-head">
-                <h2>{isVi ? "Bài viết liên quan" : "Related Articles"}</h2>
+                <div>
+                  <span className="related-script-eyebrow">
+                    {isVi ? "Đọc tiếp cùng Life Care" : "Continue reading"}
+                  </span>
+                  <h2>{isVi ? "Bài viết liên quan" : "Related Articles"}</h2>
+                </div>
                 <button
                   type="button"
                   className="btn-view-all-hb"
@@ -845,6 +1012,7 @@ class HandBookDetail extends Component {
                         <img
                           src={relImg}
                           alt={relTitle}
+                          loading="lazy"
                           onError={(e) => {
                             e.target.src = DEFAULT_COVER_IMAGE;
                           }}
@@ -855,10 +1023,16 @@ class HandBookDetail extends Component {
                           {localizeCategory(item.category, isVi)}
                         </span>
                         <h5 className="related-title">{relTitle}</h5>
-                        <div className="related-meta">
-                          <Calendar size={13} />
-                          <span>
-                            {item.published || (isVi ? "Gần đây" : "Recent")}
+                        <div className="related-footer">
+                          <span className="related-meta">
+                            <Calendar size={13} />
+                            <span>
+                              {item.published || (isVi ? "Gần đây" : "Recent")}
+                            </span>
+                          </span>
+                          <span className="related-read-cue">
+                            <span>{isVi ? "Đọc tiếp" : "Read"}</span>
+                            <ArrowRight size={13} />
                           </span>
                         </div>
                       </div>
