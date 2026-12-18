@@ -254,8 +254,9 @@ async function updateKey(id, patch = {}) {
     updates.cooldownUntil = null;
     updates.lastError = null;
   }
-  await row.update(updates);
-  return sanitizeKeyRow(row);
+  await db.AiApiKey.update(updates, { where: { id } });
+  const updated = await db.AiApiKey.findByPk(id);
+  return sanitizeKeyRow(updated);
 }
 
 async function deleteKey(id) {
@@ -338,14 +339,17 @@ async function recordSuccess(keyId) {
   try {
     const row = await db.AiApiKey.findByPk(keyId);
     if (!row) return;
-    await row.update({
-      status: KEY_STATUS.ACTIVE,
-      cooldownUntil: null,
-      lastError: null,
-      lastUsedAt: new Date(),
-      requestCount: Number(row.requestCount || 0) + 1,
-      successCount: Number(row.successCount || 0) + 1,
-    });
+    await db.AiApiKey.update(
+      {
+        status: KEY_STATUS.ACTIVE,
+        cooldownUntil: null,
+        lastError: null,
+        lastUsedAt: new Date(),
+        requestCount: Number(row.requestCount || 0) + 1,
+        successCount: Number(row.successCount || 0) + 1,
+      },
+      { where: { id: keyId } }
+    );
   } catch (e) {
     logger.warn(`[AiKeyPool] recordSuccess error: ${e.message}`);
   }
@@ -358,14 +362,17 @@ async function recordFailure(keyId, statusCode, errorMessage) {
     const row = await db.AiApiKey.findByPk(keyId);
     if (!row) return verdict;
     const cooldownUntil = verdict.cooldownMs ? new Date(Date.now() + verdict.cooldownMs) : null;
-    await row.update({
-      status: verdict.nextStatus,
-      cooldownUntil,
-      lastUsedAt: new Date(),
-      lastError: String(errorMessage || verdict.reason).slice(0, 490),
-      requestCount: Number(row.requestCount || 0) + 1,
-      errorCount: Number(row.errorCount || 0) + 1,
-    });
+    await db.AiApiKey.update(
+      {
+        status: verdict.nextStatus,
+        cooldownUntil,
+        lastUsedAt: new Date(),
+        lastError: String(errorMessage || verdict.reason).slice(0, 490),
+        requestCount: Number(row.requestCount || 0) + 1,
+        errorCount: Number(row.errorCount || 0) + 1,
+      },
+      { where: { id: keyId } }
+    );
   } catch (e) {
     logger.warn(`[AiKeyPool] recordFailure error: ${e.message}`);
   }

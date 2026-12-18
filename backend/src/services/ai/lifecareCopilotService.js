@@ -1,6 +1,5 @@
 "use strict";
 
-const { Op } = require("sequelize");
 const db = require("../../models/index");
 const logger = require("../../utils/logger");
 const triageService = require("./triageService");
@@ -72,65 +71,59 @@ function clearSemanticCache() {
   semanticCache.clear();
 }
 
-function startOfDayMs(offsetDays = 0) {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + offsetDays);
-  return d.getTime();
+function vnDateStr(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return d.toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+}
+
+function dateStrToMs(dateStr) {
+  return String(new Date(`${dateStr}T00:00:00+07:00`).getTime());
 }
 
 async function fetchLiveDoctorsAndSlots({ specialtyHint = "", queryNorm = "", limit = 3 } = {}) {
   try {
-    const doctors = await db.User.findAll({
-      where: { roleId: "R2" },
-      attributes: ["id", "firstName", "lastName", "image", "positionId"],
-      include: [
-        {
-          model: db.Doctor_Infor,
-          attributes: ["specialtyId", "priceId", "nameClinic"],
-          include: [
-            { model: db.Allcode, as: "priceTypeData", attributes: ["valueVi", "valueEn"] },
-            {
-              model: db.Specialty,
-              as: "specialty",
-              attributes: ["id", "name"],
-              include: [
-                {
-                  model: db.Specialty_Translation,
-                  as: "translations",
-                  where: { lang: "vi" },
-                  required: false,
-                  attributes: ["name"],
-                },
-              ],
-            },
-          ],
-        },
-        { model: db.Allcode, as: "positionData", attributes: ["valueVi", "valueEn"] },
-      ],
-      limit: 30,
-    });
+    const doctors = await db.sequelize.query(
+      `SELECT u.id, u.first_name AS firstName, u.last_name AS lastName,
+              dp.specialty_id AS specialtyId,
+              COALESCE(st.name, 'Nội tổng quát') AS specialtyName,
+              COALESCE(pr.numeric_value, 300000) AS priceVal,
+              COALESCE(pos.label_vi, 'Bác sĩ') AS positionVi
+       FROM users u
+       JOIN doctor_profiles dp ON dp.doctor_id = u.id
+       LEFT JOIN specialty_translations st ON st.specialty_id = dp.specialty_id AND st.lang = 'vi'
+       LEFT JOIN reference_codes pr ON pr.code = dp.price_code
+       LEFT JOIN reference_codes pos ON pos.code = u.position_code
+       WHERE u.is_active = 1
+       ORDER BY u.id ASC
+       LIMIT 30`,
+      { type: db.Sequelize.QueryTypes.SELECT }
+    );
 
-    const todayMs = startOfDayMs(0);
-    const tomorrowMs = startOfDayMs(1);
-    const schedules = await db.Schedule.findAll({
-      where: {
-        date: { [Op.in]: [String(todayMs), String(tomorrowMs)] },
-      },
-      include: [{ model: db.Allcode, as: "timeTypeData", attributes: ["keyMap", "valueVi", "valueEn"] }],
-      raw: false,
-    }).catch(() => []);
+    const todayStr = vnDateStr(0);
+    const tomorrowStr = vnDateStr(1);
+    const slotsRows = await db.sequelize
+      .query(
+        `SELECT s.doctor_id AS doctorId, DATE_FORMAT(s.work_date, '%Y-%m-%d') AS workDate,
+                s.time_code AS timeCode,
+                COALESCE(CONCAT(LEFT(ts.start_time, 5), ' - ', LEFT(ts.end_time, 5)), s.time_code) AS timeLabel
+         FROM appointment_slots s
+         LEFT JOIN time_slots ts ON ts.code = s.time_code
+         WHERE s.work_date IN (?, ?)
+         ORDER BY s.work_date ASC, s.time_code ASC`,
+        { replacements: [todayStr, tomorrowStr], type: db.Sequelize.QueryTypes.SELECT }
+      )
+      .catch(() => []);
 
     const slotMap = new Map();
-    for (const sc of schedules) {
+    for (const sc of slotsRows) {
       const docId = Number(sc.doctorId);
       const list = slotMap.get(docId) || [];
-      const isToday = String(sc.date) === String(todayMs);
+      const isToday = sc.workDate === todayStr;
       list.push({
-        dateMs: String(sc.date),
+        dateMs: dateStrToMs(sc.workDate),
         dateLabel: isToday ? "Hôm nay" : "Ngày mai",
-        timeType: sc.timeType,
-        timeLabel: (sc.timeTypeData && sc.timeTypeData.valueVi) || sc.timeType,
+        timeType: sc.timeCode,
+        timeLabel: sc.timeLabel,
       });
       slotMap.set(docId, list);
     }
@@ -138,16 +131,7 @@ async function fetchLiveDoctorsAndSlots({ specialtyHint = "", queryNorm = "", li
     const hintNorm = normalizeVi(specialtyHint);
     const scored = doctors.map((d) => {
       const fullName = `${d.firstName || ""} ${d.lastName || ""}`.trim();
-      const specObj = d.Doctor_Infor && d.Doctor_Infor.specialty;
-      const specName =
-        (specObj && specObj.translations && specObj.translations[0] && specObj.translations[0].name) ||
-        (specObj && specObj.name) ||
-        "Nội tổng quát";
-      const specId = (d.Doctor_Infor && Number(d.Doctor_Infor.specialtyId)) || null;
-      const priceVi =
-        (d.Doctor_Infor && d.Doctor_Infor.priceTypeData && d.Doctor_Infor.priceTypeData.valueVi) ||
-        "300000";
-      const positionVi = (d.positionData && d.positionData.valueVi) || "Bác sĩ";
+      const specName = d.specialtyName || "Nội tổng quát";
       const nameNorm = normalizeVi(fullName);
       const specNorm = normalizeVi(specName);
 
@@ -160,10 +144,10 @@ async function fetchLiveDoctorsAndSlots({ specialtyHint = "", queryNorm = "", li
         score,
         id: Number(d.id),
         name: fullName,
-        position: positionVi,
-        specialtyId: specId,
+        position: d.positionVi || "Bác sĩ",
+        specialtyId: d.specialtyId ? Number(d.specialtyId) : null,
         specialty: specName,
-        price: Number(String(priceVi).replace(/[^\d]/g, "")) || 300000,
+        price: Number(d.priceVal) || 300000,
         slots: (slotMap.get(Number(d.id)) || []).slice(0, 4),
       };
     });
@@ -178,43 +162,31 @@ async function fetchLiveDoctorsAndSlots({ specialtyHint = "", queryNorm = "", li
 
 async function fetchLiveWaitSummary() {
   try {
-    const rooms = await db.Room.findAll({
-      where: { isActive: true },
-      attributes: ["id", "code", "name", "floor"],
-      order: [["floor", "ASC"], ["code", "ASC"]],
-      raw: true,
-    });
-    if (!rooms.length) return [];
+    const todayStr = vnDateStr(0);
+    const rows = await db.sequelize.query(
+      `SELECT r.id AS roomId, r.code, r.name, r.floor,
+              SUM(CASE WHEN v.status = 'WAITING' THEN 1 ELSE 0 END) AS waiting,
+              SUM(CASE WHEN v.status IN ('CALLED', 'IN_PROGRESS') THEN 1 ELSE 0 END) AS serving
+       FROM rooms r
+       LEFT JOIN visits v ON v.room_id = r.id AND v.visit_date = ? AND v.status IN ('WAITING', 'CALLED', 'IN_PROGRESS')
+       WHERE r.is_active = 1
+       GROUP BY r.id, r.code, r.name, r.floor
+       ORDER BY r.floor ASC, r.code ASC`,
+      { replacements: [todayStr], type: db.Sequelize.QueryTypes.SELECT }
+    );
 
-    const today = new Date().toISOString().slice(0, 10);
-    const activeTickets = await db.QueueTicket.findAll({
-      where: {
-        queueDate: today,
-        status: { [Op.in]: ["WAITING", "CALLED", "IN_PROGRESS"] },
-      },
-      attributes: ["roomId", "status"],
-      raw: true,
-    }).catch(() => []);
-
-    const counts = new Map();
-    for (const t of activeTickets) {
-      const c = counts.get(Number(t.roomId)) || { waiting: 0, serving: 0 };
-      if (t.status === "WAITING") c.waiting += 1;
-      else c.serving += 1;
-      counts.set(Number(t.roomId), c);
-    }
-
-    return rooms.map((r) => {
-      const c = counts.get(Number(r.id)) || { waiting: 0, serving: 0 };
-      const estWaitMin = c.waiting * 12;
+    return rows.map((r) => {
+      const waiting = Number(r.waiting) || 0;
+      const serving = Number(r.serving) || 0;
+      const estWaitMin = waiting * 12;
       const level = estWaitMin >= 30 ? "BUSY" : estWaitMin >= 15 ? "MODERATE" : "LOW";
       return {
-        roomId: Number(r.id),
+        roomId: Number(r.roomId),
         code: r.code,
         name: r.name,
         floor: r.floor,
-        waiting: c.waiting,
-        serving: c.serving,
+        waiting,
+        serving,
         estWaitMin,
         level,
       };
@@ -227,12 +199,14 @@ async function fetchLiveWaitSummary() {
 
 async function fetchGroundedCitations(queryNorm, specialtyHint = "") {
   try {
-    const handbooks = await db.HandBook.findAll({
-      attributes: ["id", "title", "category"],
-      order: [["id", "DESC"]],
-      limit: 30,
-      raw: true,
-    });
+    const handbooks = await db.sequelize.query(
+      `SELECT h.id, h.category, ht.title
+       FROM handbooks h
+       JOIN handbook_translations ht ON ht.handbook_id = h.id AND ht.lang = 'vi'
+       ORDER BY h.id DESC
+       LIMIT 30`,
+      { type: db.Sequelize.QueryTypes.SELECT }
+    );
     const tokens = normalizeVi(`${queryNorm} ${specialtyHint}`)
       .split(/\s+/)
       .filter((w) => w.length >= 3);
@@ -290,31 +264,32 @@ async function fetchPatientPersonalStatus(userId) {
       attributes: ["id", "firstName", "lastName", "phoneNumber", "email"],
       raw: true,
     });
-    const todayStart = String(startOfDayMs(0));
-    const bookings = await db.Booking.findAll({
-      where: {
-        patientId: userId,
-        date: { [Op.gte]: todayStart },
-        status: { [Op.in]: ["HELD", "CONFIRMED"] },
-      },
-      include: [
-        { model: db.Allcode, as: "timeTypeDataPatient", attributes: ["valueVi"] },
-      ],
-      order: [["date", "ASC"]],
-      limit: 3,
-      raw: false,
-    }).catch(() => []);
+    const todayStr = vnDateStr(0);
+    const bookings = await db.sequelize
+      .query(
+        `SELECT a.id, DATE_FORMAT(a.work_date, '%Y-%m-%d') AS workDate,
+                COALESCE(CONCAT(LEFT(ts.start_time, 5), ' - ', LEFT(ts.end_time, 5)), a.time_code) AS timeLabel, a.status
+         FROM appointments a
+         LEFT JOIN time_slots ts ON ts.code = a.time_code
+         WHERE a.booked_by_user_id = ? AND a.work_date >= ? AND a.status IN ('HELD', 'CONFIRMED')
+         ORDER BY a.work_date ASC, a.time_code ASC
+         LIMIT 3`,
+        { replacements: [userId, todayStr], type: db.Sequelize.QueryTypes.SELECT }
+      )
+      .catch(() => []);
 
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const activeTicket = await db.QueueTicket.findOne({
-      where: {
-        patientId: userId,
-        queueDate: todayStr,
-        status: { [Op.in]: ["WAITING", "CALLED", "IN_PROGRESS"] },
-      },
-      order: [["id", "DESC"]],
-      raw: true,
-    }).catch(() => null);
+    const activeTicketRows = await db.sequelize
+      .query(
+        `SELECT v.display_no AS displayNo, v.status
+         FROM visits v
+         JOIN account_patients ap ON ap.patient_id = v.patient_id
+         WHERE ap.user_id = ? AND v.visit_date = ? AND v.status IN ('WAITING', 'CALLED', 'IN_PROGRESS')
+         ORDER BY v.id DESC
+         LIMIT 1`,
+        { replacements: [userId, todayStr], type: db.Sequelize.QueryTypes.SELECT }
+      )
+      .catch(() => []);
+    const activeTicket = activeTicketRows[0] || null;
 
     return {
       user: user
@@ -327,15 +302,15 @@ async function fetchPatientPersonalStatus(userId) {
         : null,
       upcomingBookings: bookings.map((b) => ({
         id: Number(b.id),
-        dateMs: String(b.date),
-        timeLabel: (b.timeTypeDataPatient && b.timeTypeDataPatient.valueVi) || b.timeType,
+        dateMs: dateStrToMs(b.workDate),
+        timeLabel: `${b.timeLabel} (${b.workDate})`,
         status: b.status,
       })),
       activeTicket: activeTicket
         ? {
             displayNo: activeTicket.displayNo,
             status: activeTicket.status,
-            estimatedWaitMin: activeTicket.estimatedWaitMin,
+            estimatedWaitMin: 12,
           }
         : null,
     };
