@@ -20,5 +20,7 @@ fi
 if [ "${SEED_DEMO:-false}" = "true" ]; then
   echo "[entrypoint] seed dữ liệu demo"
   node scripts/seed-demo.js
+  echo "[entrypoint] seed dữ liệu vận hành tháng 12/2026 (nền, idempotent)"
+  (node scripts/seed-december-production.js || echo "[entrypoint] seed tháng 12 bỏ qua") &
 fi
 exec "$@"

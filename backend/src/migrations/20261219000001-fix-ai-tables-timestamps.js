@@ -3,6 +3,7 @@
 /**
  * Chuẩn hoá tên cột thời gian của ai_api_keys & chat_feedbacks sang snake_case (created_at, updated_at)
  * để khớp cấu hình global `underscored: true` của Sequelize (models/index.js).
+ * Dùng raw ALTER TABLE ... CHANGE COLUMN để tránh lỗi Sequelize bọc chuỗi 'CURRENT_TIMESTAMP' trên MySQL 8.
  */
 module.exports = {
   async up(queryInterface) {
@@ -21,10 +22,14 @@ module.exports = {
           .catch(() => {});
       }
       if (cols.createdAt && !cols.created_at) {
-        await queryInterface.renameColumn(tableName, "createdAt", "created_at");
+        await queryInterface.sequelize.query(
+          `ALTER TABLE \`${tableName}\` CHANGE COLUMN \`createdAt\` \`created_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`
+        );
       }
       if (cols.updatedAt && !cols.updated_at) {
-        await queryInterface.renameColumn(tableName, "updatedAt", "updated_at");
+        await queryInterface.sequelize.query(
+          `ALTER TABLE \`${tableName}\` CHANGE COLUMN \`updatedAt\` \`updated_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`
+        );
       }
       if (hasRatingIdx && cols.createdAt && !cols.created_at) {
         await queryInterface
