@@ -12,6 +12,7 @@ import ManageHandbook from "../containers/System/HandBook/ManageHandbook";
 import ManageQuestion from "../containers/System/Question/ManageQuestion";
 import RbacManage from "../containers/System/Admin/RbacManage";
 import SettingsManage from "../containers/System/Admin/SettingsManage";
+import ManageAiTokens from "../containers/System/Admin/ManageAiTokens";
 import {
   getHomePathByRole,
   RoleRoute,
@@ -62,6 +63,12 @@ class System extends Component {
               <RoleRoute
                 path="/system/settings"
                 component={SettingsManage}
+                allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
+                userInfo={userInfo}
+              />
+              <RoleRoute
+                path="/system/ai-tokens"
+                component={ManageAiTokens}
                 allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
                 userInfo={userInfo}
               />

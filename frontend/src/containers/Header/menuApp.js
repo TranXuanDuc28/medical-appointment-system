@@ -15,6 +15,10 @@ export const adminMenu = [
         name: "menu.admin.settings",
         link: "/system/settings",
       },
+      {
+        name: "menu.admin.ai-tokens",
+        link: "/system/ai-tokens",
+      },
     ],
   },
   {

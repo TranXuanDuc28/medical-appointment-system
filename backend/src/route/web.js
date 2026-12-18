@@ -18,6 +18,7 @@ import settingsController from "../controllers/settingsController";
 import queueController from "../controllers/queueController";
 import feedbackController from "../controllers/feedbackController";
 import aiController from "../controllers/aiController";
+import chatbotController from "../controllers/chatbotController";
 import notificationController from "../controllers/notificationController";
 import { selfOrPermission, doctorSelf } from "../middleware/ownership";
 import { medicalRecordPolicy, appointmentReadPolicy } from "../middleware/policies";
@@ -86,6 +87,20 @@ let initWebRoutes = (app) => {
   router.post("/api/ai/triage", aiLimiter, aiController.triage);
   router.get("/api/ai/status", aiController.status);
   router.get("/api/ai/metrics", aiController.metrics);
+  // Smart AI Token Pool (Admin) & Life Care AI Copilot
+  router.get("/api/admin/ai-keys", chatbotController.listAiKeys);
+  router.post("/api/admin/ai-keys", chatbotController.createAiKey);
+  router.post("/api/admin/ai-keys/bulk", chatbotController.bulkCreateAiKeys);
+  router.put("/api/admin/ai-keys/:id", chatbotController.updateAiKey);
+  router.delete("/api/admin/ai-keys/:id", chatbotController.deleteAiKey);
+  router.post("/api/admin/ai-keys/:id/test", chatbotController.testAiKey);
+  router.post("/api/admin/ai-keys/:id/reset", chatbotController.resetAiKey);
+  router.get("/api/admin/chatbot/feedback-stats", chatbotController.feedbackStats);
+  router.post("/api/chatbot/message", aiLimiter, chatbotController.chatMessage);
+  router.post("/api/chatbot/analyze-image", aiLimiter, chatbotController.analyzeImage);
+  router.post("/api/chatbot/soap-summary", aiLimiter, chatbotController.soapSummary);
+  router.post("/api/chatbot/quick-book", bookingLimiter, chatbotController.quickBook);
+  router.post("/api/chatbot/feedback", chatbotController.submitFeedback);
   // Thông báo của chính người dùng (nhắc hẹn, sắp đến lượt...)
   router.get("/api/notifications", notificationController.list);
   router.get("/api/notifications/unread-count", notificationController.unreadCount);
