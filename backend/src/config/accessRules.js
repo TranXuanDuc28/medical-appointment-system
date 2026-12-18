@@ -79,6 +79,21 @@ module.exports = {
     ["GET", "/api/ai/status", [P.AI_METRICS_READ]],
     ["GET", "/api/ai/metrics", [P.AI_METRICS_READ]],
 
+    // ---- Smart AI Token Pool (Admin) & Life Care AI Copilot ----
+    ["GET", "/api/admin/ai-keys", [P.SETTINGS_MANAGE]],
+    ["POST", "/api/admin/ai-keys", [P.SETTINGS_MANAGE]],
+    ["POST", "/api/admin/ai-keys/bulk", [P.SETTINGS_MANAGE]],
+    ["PUT", "/api/admin/ai-keys/:id", [P.SETTINGS_MANAGE]],
+    ["DELETE", "/api/admin/ai-keys/:id", [P.SETTINGS_MANAGE]],
+    ["POST", "/api/admin/ai-keys/:id/test", [P.SETTINGS_MANAGE]],
+    ["POST", "/api/admin/ai-keys/:id/reset", [P.SETTINGS_MANAGE]],
+    ["GET", "/api/admin/chatbot/feedback-stats", [P.ANALYTICS_READ, P.SETTINGS_MANAGE]],
+    ["POST", "/api/chatbot/message", PUBLIC],
+    ["POST", "/api/chatbot/analyze-image", PUBLIC],
+    ["POST", "/api/chatbot/soap-summary", PUBLIC],
+    ["POST", "/api/chatbot/quick-book", PUBLIC],
+    ["POST", "/api/chatbot/feedback", PUBLIC],
+
     // ---- Hàng đợi (quyền chi tiết + kiểm tra chủ vé/bác sĩ nằm trong queueService) ----
     ["POST", "/api/queue/check-in", AUTH], // nhân viên có queue:checkin hoặc chính bệnh nhân đặt lịch
     ["GET", "/api/queue/today-bookings", [P.QUEUE_CHECKIN, P.BOOKING_READ_ANY]],

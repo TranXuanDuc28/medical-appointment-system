@@ -42,6 +42,7 @@
       "crud-redux": "Quản lý người dùng",
       "rbac": "Phân quyền và nhật ký",
       "settings": "Cấu hình hàng đợi",
+      "ai-tokens": "Quản lý AI Token",
       "hospital": "Bệnh viện",
       "manage-hospital": "Thông tin bệnh viện",
       "specialty": "Chuyên khoa",

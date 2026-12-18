@@ -42,6 +42,7 @@
       "crud-redux": "Manage User",
       "rbac": "Roles, permissions and audit log",
       "settings": "Queue settings",
+      "ai-tokens": "AI Token Pool",
       "hospital": "Hospital",
       "manage-hospital": "Hospital information",
       "specialty": "Specialties",
