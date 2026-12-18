@@ -3,6 +3,23 @@ import { connect } from "react-redux";
 import moment from "moment";
 import { toast } from "react-toastify";
 import { ClipLoader } from "react-spinners";
+import {
+  Banknote,
+  Calculator,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  CreditCard,
+  Inbox,
+  MapPin,
+  Phone,
+  Printer,
+  QrCode,
+  RefreshCw,
+  Search,
+  Stethoscope,
+  X,
+} from "lucide-react";
 import DatePicker from "../../../components/Input/DatePicker";
 import { getAllPatientForDoctor } from "../../../services/userServices";
 import PaymentModal from "./PaymentModal";
@@ -329,10 +346,7 @@ class ManagePaymentPatient extends Component {
       dataModal,
       isOpenReceiptModal,
       dataReceipt,
-      isShowLoading,
     } = this.state;
-
-    const { user } = this.props;
 
     // Filter calculations
     const normalizedKeyword = searchKeyword.trim().toLowerCase();
@@ -379,34 +393,26 @@ class ManagePaymentPatient extends Component {
 
     return (
       <div className="manage-cashier-container">
-        {/* Top Header */}
+        {/* Top Header Card */}
         <div className="cashier-page-header">
           <div className="header-left">
-            <h1 className="header-title">
-              <i className="fa fa-calculator text-primary me-2"></i>
-              Quản lý Viện phí & Thu ngân
-            </h1>
-            <p className="header-desc">
-              Theo dõi hồ sơ viện phí, thu tiền tại quầy và đối soát giao dịch
-              thanh toán trực tuyến theo thời gian thực
-            </p>
+            <div className="header-icon-tile">
+              <Calculator size={22} strokeWidth={2} />
+            </div>
+            <div>
+              <h1 className="header-title">Quản lý Viện phí & Thu ngân</h1>
+              <p className="header-desc">
+                Theo dõi hồ sơ viện phí, thu tiền tại quầy và đối soát giao dịch
+                thanh toán trực tuyến theo thời gian thực.
+              </p>
+            </div>
           </div>
 
           <div className="header-right">
-            <div className="cashier-badge">
-              <div className="cashier-avatar">
-                <i className="fa fa-user-circle"></i>
-              </div>
-              <div className="cashier-info">
-                <div className="cashier-role">Thu ngân ca trực</div>
-                <div className="cashier-name">
-                  {user ? `${user.firstName || ""} ${user.lastName || ""}` : "Guest"}
-                </div>
-              </div>
-              <span className="live-pill">
-                <span className="live-dot"></span> Sẵn sàng
-              </span>
-            </div>
+            <span className="live-pill">
+              <span className="live-dot" />
+              Ca trực sẵn sàng
+            </span>
           </div>
         </div>
 
@@ -419,7 +425,7 @@ class ManagePaymentPatient extends Component {
             onClick={() => this.setState({ statusFilter: "ALL" })}
           >
             <div className="stat-icon total">
-              <i className="fa fa-list-alt"></i>
+              <ClipboardList size={22} />
             </div>
             <div className="stat-content">
               <div className="stat-label">Tổng lượt bệnh nhân</div>
@@ -434,7 +440,7 @@ class ManagePaymentPatient extends Component {
             onClick={() => this.setState({ statusFilter: "UNPAID" })}
           >
             <div className="stat-icon waiting">
-              <i className="fa fa-hourglass-half"></i>
+              <Clock size={22} />
             </div>
             <div className="stat-content">
               <div className="stat-label">Chờ thanh toán</div>
@@ -449,7 +455,7 @@ class ManagePaymentPatient extends Component {
             onClick={() => this.setState({ statusFilter: "PAID" })}
           >
             <div className="stat-icon paid">
-              <i className="fa fa-check-circle"></i>
+              <CheckCircle2 size={22} />
             </div>
             <div className="stat-content">
               <div className="stat-label">Đã thanh toán</div>
@@ -459,7 +465,7 @@ class ManagePaymentPatient extends Component {
 
           <div className="stat-card stat-revenue">
             <div className="stat-icon revenue">
-              <i className="fas fa-money-bill-wave"></i>
+              <Banknote size={22} />
             </div>
             <div className="stat-content">
               <div className="stat-label">Tổng doanh thu thực thu</div>
@@ -475,7 +481,7 @@ class ManagePaymentPatient extends Component {
           <div className="toolbar-left">
             {/* Search Box */}
             <div className="search-input-wrap">
-              <i className="fa fa-search search-icon"></i>
+              <Search size={15} className="search-icon" />
               <input
                 type="text"
                 placeholder="Tìm theo tên bệnh nhân, SĐT, mã booking..."
@@ -487,10 +493,12 @@ class ManagePaymentPatient extends Component {
               />
               {searchKeyword && (
                 <button
+                  type="button"
                   className="clear-search-btn"
                   onClick={() => this.setState({ searchKeyword: "" })}
+                  aria-label="Xóa tìm kiếm"
                 >
-                  <i className="fa fa-times-circle"></i>
+                  <X size={14} />
                 </button>
               )}
             </div>
@@ -552,11 +560,12 @@ class ManagePaymentPatient extends Component {
             )}
 
             <button
+              type="button"
               className="refresh-btn"
               title="Làm mới dữ liệu"
               onClick={this.getDataPatient}
             >
-              <i className="fas fa-sync-alt"></i>
+              <RefreshCw size={15} />
             </button>
           </div>
         </div>
@@ -565,7 +574,7 @@ class ManagePaymentPatient extends Component {
         <div className="cashier-table-card">
           {loading ? (
             <div className="table-loading-box">
-              <ClipLoader color="#0284c7" size={40} />
+              <ClipLoader color="#0f766e" size={38} />
               <div className="mt-3 text-muted">Đang tải danh sách viện phí...</div>
             </div>
           ) : (
@@ -635,13 +644,13 @@ class ManagePaymentPatient extends Component {
                               </span>
                             </div>
                             <div className="patient-sub-meta">
-                              <span>
-                                <i className="fa fa-phone me-1"></i>
+                              <span className="meta-chip">
+                                <Phone size={12} />
                                 {item.patientData?.phoneNumber || "---"}
                               </span>
                               {item.patientData?.address && (
-                                <span className="ms-2">
-                                  <i className="fa fa-map-marker me-1"></i>
+                                <span className="meta-chip ms-2">
+                                  <MapPin size={12} />
                                   {item.patientData.address}
                                 </span>
                               )}
@@ -649,7 +658,8 @@ class ManagePaymentPatient extends Component {
                           </td>
                           <td>
                             <div className="doctor-main-name">
-                              👨‍⚕️ {doctorName || "Bác sĩ phụ trách"}
+                              <Stethoscope size={13} />
+                              <span>{doctorName || "Bác sĩ phụ trách"}</span>
                             </div>
                             <div className="specialty-val">
                               {specialtyName}
@@ -672,14 +682,12 @@ class ManagePaymentPatient extends Component {
                           <td style={{ textAlign: "center" }}>
                             {isPaid ? (
                               <span className="payment-method-badge">
-                                <i
-                                  className={`fa ${
-                                    item.invoice?.paymentMethod === "TRANSFER_QR"
-                                      ? "fa-qrcode text-info"
-                                      : "fa-money-bill-wave text-success"
-                                  } me-1`}
-                                ></i>
-                                {paymentMethod}
+                                {item.invoice?.paymentMethod === "TRANSFER_QR" ? (
+                                  <QrCode size={13} />
+                                ) : (
+                                  <Banknote size={13} />
+                                )}
+                                <span>{paymentMethod}</span>
                               </span>
                             ) : (
                               <span className="text-muted small">Chưa thu</span>
@@ -688,30 +696,32 @@ class ManagePaymentPatient extends Component {
                           <td style={{ textAlign: "center" }}>
                             {isPaid ? (
                               <span className="status-badge paid">
-                                <i className="fa fa-check-circle me-1"></i> Đã thanh toán
+                                <CheckCircle2 size={13} /> Đã thanh toán
                               </span>
                             ) : (
                               <span className="status-badge pending">
-                                <i className="fas fa-clock me-1"></i> Chờ thanh toán
+                                <Clock size={13} /> Chờ thanh toán
                               </span>
                             )}
                           </td>
                           <td style={{ textAlign: "center" }}>
                             {isPaid ? (
                               <button
+                                type="button"
                                 className="action-btn btn-receipt"
                                 title="In biên lai viện phí"
                                 onClick={() => this.handleOpenReceipt(item)}
                               >
-                                <i className="fa fa-print me-1"></i> In biên lai
+                                <Printer size={14} /> In biên lai
                               </button>
                             ) : (
                               <button
+                                type="button"
                                 className="action-btn btn-pay"
                                 title="Thu viện phí ngay"
                                 onClick={() => this.handleBtnPayment(item)}
                               >
-                                <i className="fa fa-credit-card me-1"></i> Thu tiền ngay
+                                <CreditCard size={14} /> Thu tiền ngay
                               </button>
                             )}
                           </td>
@@ -722,7 +732,9 @@ class ManagePaymentPatient extends Component {
                     <tr>
                       <td colSpan="9" className="text-center py-5">
                         <div className="empty-cashier-box">
-                          <i className="fa fa-inbox fa-3x text-muted mb-3"></i>
+                          <div className="empty-icon-wrap">
+                            <Inbox size={28} strokeWidth={1.7} />
+                          </div>
                           <div className="fw-bold fs-6 text-dark">
                             Không có hồ sơ nào phù hợp với bộ lọc
                           </div>
