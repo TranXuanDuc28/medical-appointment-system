@@ -1,20 +1,39 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
+import {
+  FileText,
+  Image as ImageIcon,
+  Info,
+  RotateCcw,
+  Save,
+  Stethoscope,
+} from "lucide-react";
 import "./ManageSpecialty.scss";
 import MarkdownIt from "markdown-it";
 import MdEditor from "react-markdown-editor-lite";
-import { CommonUtils, LANGUAGE } from "../../../utils";
+import { CommonUtils, LANGUAGE, CRUD_ACTION } from "../../../utils";
 import {
   createNewSpecialty,
   getAllDetailSpecialtyById,
   getAllSpecialty,
 } from "../../../services/userServices";
 import { toast } from "react-toastify";
-import { CRUD_ACTION } from "../../../utils";
 import Lightbox from "react-image-lightbox";
 import Select from "react-select";
 
 const mdParser = new MarkdownIt();
+
+const LIFECARE_SELECT_THEME = (theme) => ({
+  ...theme,
+  borderRadius: 8,
+  colors: {
+    ...theme.colors,
+    primary: "#0f766e",
+    primary75: "#0d9488",
+    primary50: "#ccfbf1",
+    primary25: "#e8f7f3",
+  },
+});
 
 class ManageSpecialty extends Component {
   constructor(props) {
@@ -200,145 +219,190 @@ class ManageSpecialty extends Component {
   };
   render() {
     const { hasOldData, isSubmitting } = this.state;
+    const isVi = this.props.language !== LANGUAGE.EN;
     return (
       <div className="manage-specialty-container">
-        <div className="container-fluid py-4">
-          <div className="text-center mb-4">
-            <h3 className="ms-title fw-bold">Quản lý chuyên khoa</h3>
-            <p className="text-muted">Thêm chuyên khoa mới vào hệ thống</p>
-          </div>
-          <div className="row justify-content-center">
-            <div className="col-12">
-              <div className="card shadow-sm">
-                <div className="card-body">
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      this.handleSaveNewSpecialty();
-                    }}
-                  >
-                    <div className="row mb-3">
-                      <div className="col-md-6 mb-3 mb-md-0">
-                        <label className="form-label fw-bold">
-                          <i className="fas fa-stethoscope me-2"></i>
-                          Tên chuyên khoa <span className="text-danger">*</span>
-                        </label>
-                        {/* Select specialty có sẵn */}
-                        <Select
-                          value={this.state.selectedOption}
-                          onChange={this.handleChangeSelect}
-                          options={this.state.arrAllSpecialty}
-                          placeholder="Chọn chuyên khoa có sẵn..."
-                        />
-                        <input
-                          className="form-control mt-2"
-                          type="text"
-                          placeholder="Nhập tên chuyên khoa..."
-                          value={this.state.name}
-                          onChange={(event) =>
-                            this.handleOnchangeInput(event, "name")
-                          }
-                        />
-                      </div>
-                      <div className="col-md-6">
-                        <label className="form-label fw-bold">
-                          <i className="fas fa-image me-2"></i>
-                          Ảnh chuyên khoa
-                        </label>
-                        <input
-                          className="form-control"
-                          type="file"
-                          accept="image/*"
-                          ref={(ref) => (this.fileInputRef = ref)}
-                          onChange={this.handleOnchangeImage}
-                        />
-                        <small className="form-text text-muted">
-                          Chọn ảnh đại diện cho chuyên khoa (JPG, PNG, GIF)
-                        </small>
-                        {this.state.imageBase64 && (
-                          <div
-                            className="previewImage"
-                            style={{
-                              backgroundImage: `url(${this.state.previewImageUrl})`,
-                            }}
-                            onClick={() => {
-                              this.openPreviewImage();
-                            }}
-                          ></div>
-                        )}
-                      </div>
-                    </div>
-                    <div className="mb-3">
-                      <label className="form-label fw-bold">
-                        <i className="fas fa-info-circle me-2"></i>
-                        Mô tả ngắn chuyên khoa (hiển thị trên thẻ card)
-                      </label>
-                      <textarea
-                        className="form-control"
-                        rows="2"
-                        placeholder="Nhập mô tả ngắn gọn về bệnh lý điều trị của chuyên khoa..."
-                        value={this.state.description}
-                        onChange={(event) =>
-                          this.handleOnchangeInput(event, "description")
-                        }
-                      />
-                    </div>
-                    <div className="mb-3">
-                      <label className="form-label fw-bold">
-                        <i className="fas fa-edit me-2"></i>
-                        Mô tả chuyên khoa <span className="text-danger">*</span>
-                      </label>
-                      <MdEditor
-                        style={{ height: "300px" }}
-                        renderHTML={(text) => mdParser.render(text)}
-                        onChange={this.handleEditorChange}
-                        value={this.state.contentMarkdown}
-                        placeholder="Nhập mô tả chuyên khoa..."
-                      />
-                      <small className="form-text text-muted">
-                        Sử dụng Markdown để định dạng nội dung.
-                      </small>
-                    </div>
-                    <div className="d-flex justify-content-end gap-2">
-                      <button
-                        type="button"
-                        className="btn btn-secondary "
-                        onClick={this.resetForm}
-                        disabled={isSubmitting}
-                      >
-                        <i className="fas fa-undo me-2"></i>
-                        Làm mới
-                      </button>
-                      <button
-                        type="submit"
-                        className="btn-save-specialty"
-                        disabled={isSubmitting}
-                      >
-                        {isSubmitting ? (
-                          <>
-                            <span
-                              className="spinner-border spinner-border-sm me-2"
-                              role="status"
-                              aria-hidden="true"
-                            ></span>
-                            Đang lưu...
-                          </>
-                        ) : hasOldData ? (
-                          <>
-                            <i className="fas fa-edit me-2"></i>
-                            Cập nhật chuyên khoa
-                          </>
-                        ) : (
-                          <>
-                            <i className="fas fa-save me-2"></i>
-                            Lưu chuyên khoa
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </form>
-                </div>
+        <div className="ms-admin-shell">
+          <div className="ms-header-card">
+            <div className="ms-header-left">
+              <div className="ms-header-icon">
+                <Stethoscope size={22} />
               </div>
+              <div>
+                <h2>
+                  {isVi ? "Quản lý chuyên khoa" : "Specialty Management"}
+                </h2>
+                <p>
+                  {isVi
+                    ? "Thêm mới hoặc cập nhật thông tin, ảnh đại diện và mô tả chi tiết cho từng chuyên khoa."
+                    : "Create or update clinical specialty details, cover photos, and descriptions."}
+                </p>
+              </div>
+            </div>
+            <div className="ms-header-actions">
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                onClick={this.resetForm}
+                disabled={isSubmitting}
+              >
+                <RotateCcw size={14} />
+                <span>{isVi ? "Làm mới" : "Reset"}</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary fw-bold"
+                onClick={() => this.handleSaveNewSpecialty()}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <span
+                      className="spinner-border spinner-border-sm"
+                      role="status"
+                      aria-hidden="true"
+                    ></span>
+                    <span>{isVi ? "Đang lưu..." : "Saving..."}</span>
+                  </>
+                ) : (
+                  <>
+                    <Save size={15} />
+                    <span>
+                      {hasOldData
+                        ? isVi
+                          ? "Cập nhật chuyên khoa"
+                          : "Update Specialty"
+                        : isVi
+                        ? "Lưu chuyên khoa"
+                        : "Save Specialty"}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="card shadow-sm ms-form-card">
+            <div className="card-body">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  this.handleSaveNewSpecialty();
+                }}
+              >
+                <div className="row g-3 mb-3">
+                  <div className="col-md-6">
+                    <label className="form-label fw-bold ms-label-ic">
+                      <Stethoscope size={15} />
+                      <span>
+                        {isVi ? "Tên chuyên khoa" : "Specialty Name"}{" "}
+                        <span className="text-danger">*</span>
+                      </span>
+                    </label>
+                    <Select
+                      value={this.state.selectedOption}
+                      onChange={this.handleChangeSelect}
+                      options={this.state.arrAllSpecialty}
+                      placeholder={
+                        isVi
+                          ? "Chọn chuyên khoa có sẵn để sửa..."
+                          : "Select an existing specialty..."
+                      }
+                      theme={LIFECARE_SELECT_THEME}
+                    />
+                    <input
+                      className="form-control mt-2"
+                      type="text"
+                      placeholder={
+                        isVi
+                          ? "Nhập tên chuyên khoa..."
+                          : "Enter specialty name..."
+                      }
+                      value={this.state.name}
+                      onChange={(event) =>
+                        this.handleOnchangeInput(event, "name")
+                      }
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label fw-bold ms-label-ic">
+                      <ImageIcon size={15} />
+                      <span>{isVi ? "Ảnh chuyên khoa" : "Specialty Image"}</span>
+                    </label>
+                    <input
+                      className="form-control"
+                      type="file"
+                      accept="image/*"
+                      ref={(ref) => (this.fileInputRef = ref)}
+                      onChange={this.handleOnchangeImage}
+                    />
+                    <small className="form-text text-muted">
+                      {isVi
+                        ? "Chọn ảnh đại diện cho chuyên khoa (JPG, PNG, GIF)"
+                        : "Choose cover image (JPG, PNG, GIF)"}
+                    </small>
+                    {this.state.imageBase64 && (
+                      <div
+                        className="previewImage"
+                        style={{
+                          backgroundImage: `url(${this.state.previewImageUrl})`,
+                        }}
+                        onClick={() => {
+                          this.openPreviewImage();
+                        }}
+                      ></div>
+                    )}
+                  </div>
+                </div>
+                <div className="mb-3">
+                  <label className="form-label fw-bold ms-label-ic">
+                    <Info size={15} />
+                    <span>
+                      {isVi
+                        ? "Mô tả ngắn chuyên khoa (hiển thị trên thẻ card)"
+                        : "Short Summary (shown on cards)"}
+                    </span>
+                  </label>
+                  <textarea
+                    className="form-control"
+                    rows="2"
+                    placeholder={
+                      isVi
+                        ? "Nhập mô tả ngắn gọn về bệnh lý điều trị của chuyên khoa..."
+                        : "Enter a brief summary of treated conditions..."
+                    }
+                    value={this.state.description}
+                    onChange={(event) =>
+                      this.handleOnchangeInput(event, "description")
+                    }
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label fw-bold ms-label-ic">
+                    <FileText size={15} />
+                    <span>
+                      {isVi ? "Mô tả chuyên khoa" : "Detailed Description"}{" "}
+                      <span className="text-danger">*</span>
+                    </span>
+                  </label>
+                  <MdEditor
+                    style={{ height: "340px" }}
+                    renderHTML={(text) => mdParser.render(text)}
+                    onChange={this.handleEditorChange}
+                    value={this.state.contentMarkdown}
+                    placeholder={
+                      isVi
+                        ? "Nhập mô tả chi tiết chuyên khoa..."
+                        : "Enter detailed specialty description..."
+                    }
+                  />
+                  <small className="form-text text-muted">
+                    {isVi
+                      ? "Sử dụng Markdown để định dạng nội dung."
+                      : "Use Markdown to format content."}
+                  </small>
+                </div>
+              </form>
             </div>
           </div>
         </div>

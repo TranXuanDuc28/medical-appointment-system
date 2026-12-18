@@ -31,6 +31,10 @@
   },
   "menu": {
     "admin": {
+      "group-system": "System",
+      "group-clinical": "Clinical",
+      "group-operations": "Operations",
+      "group-content": "Content",
       "manage-user": "Users system",
       "manage-doctor": "Manage doctors",
       "manage-admin": "Manage admins",
@@ -41,7 +45,7 @@
       "hospital": "Hospital",
       "manage-hospital": "Hospital information",
       "specialty": "Specialties",
-      "manage-specialty": "Mangage specilties",
+      "manage-specialty": "Manage specialties",
       "handbook": "Handbook",
       "manage-handbook": "Manage handbook",
       "manage-question": "Health questions"

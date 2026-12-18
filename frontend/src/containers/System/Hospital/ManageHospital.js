@@ -1,5 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import {
+  Building2,
+  FileText,
+  Image as ImageIcon,
+  MapPin,
+  Phone,
+  RotateCcw,
+  Save,
+} from "lucide-react";
 import MarkdownIt from "markdown-it";
 import MdEditor from "react-markdown-editor-lite";
 import Lightbox from "react-image-lightbox";
@@ -9,17 +18,23 @@ import { getHospital, saveHospital } from "../../../services/userServices";
 import "./ManageHospital.scss";
 
 const mdParser = new MarkdownIt();
-const EMPTY = { name: "", address: "", phoneNumber: "", contentHTML: "", contentMarkdown: "", image: "" };
+const EMPTY = {
+  name: "",
+  address: "",
+  phoneNumber: "",
+  contentHTML: "",
+  contentMarkdown: "",
+  image: "",
+};
 
 /**
- * Thông tin bệnh viện (v3 pha 6b): hệ thống chỉ có một bệnh viện nên không còn chọn/thêm phòng khám.
- * Nội dung theo từng ngôn ngữ (vi/en); chưa có bản dịch thì ô nhập khởi đầu bằng bản tiếng Việt.
+ * Thông tin bệnh viện: quản lý nội dung hiển thị ở trang chủ và trang giới thiệu (/hospital).
  */
 export default function ManageHospital() {
   const appLang = useSelector((state) => state.app.language);
   const [lang, setLang] = useState(appLang === "en" ? "en" : "vi");
   const [form, setForm] = useState(EMPTY);
-  const [newImage, setNewImage] = useState(""); // base64 ảnh mới chọn (rỗng = giữ ảnh cũ)
+  const [newImage, setNewImage] = useState("");
   const [fallback, setFallback] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -49,6 +64,7 @@ export default function ManageHospital() {
     }
     setEditorKey((k) => k + 1);
   }, [lang]);
+
   useEffect(() => {
     load();
   }, [load]);
@@ -64,7 +80,7 @@ export default function ManageHospital() {
   };
 
   const save = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     if (busy) return;
     if (!form.name.trim()) {
       toast.error("Vui lòng nhập tên bệnh viện");
@@ -86,93 +102,179 @@ export default function ManageHospital() {
         load();
       } else toast.error((res && res.errMessage) || "Lưu không thành công");
     } catch (err) {
-      toast.error((err && err.response && err.response.data && err.response.data.errMessage) || "Không kết nối được máy chủ");
+      toast.error(
+        (err &&
+          err.response &&
+          err.response.data &&
+          err.response.data.errMessage) ||
+          "Không kết nối được máy chủ"
+      );
     }
     setBusy(false);
   };
 
   return (
     <div className="manage-hospital-container">
-      <div className="container-fluid">
-        <div className="text-center mb-4">
-          <h3 className="fw-bold">Thông tin bệnh viện</h3>
-          <p className="text-muted">Nội dung hiển thị ở trang chủ và trang giới thiệu bệnh viện</p>
-        </div>
-        <div className="card">
-          <div className="card-body">
-            <div className="btn-group mb-3" role="group" aria-label="Ngôn ngữ">
+      <div className="mh-shell">
+        <div className="mh-header-card">
+          <div className="mh-header-left">
+            <div className="mh-header-icon">
+              <Building2 size={22} />
+            </div>
+            <div>
+              <h2>Thông tin bệnh viện</h2>
+              <p>
+                Nội dung hiển thị ở trang chủ và trang giới thiệu bệnh viện
+                (/hospital).
+              </p>
+            </div>
+          </div>
+
+          <div className="mh-header-actions">
+            <div className="mh-lang-switch" role="group" aria-label="Ngôn ngữ">
               {["vi", "en"].map((l) => (
                 <button
                   key={l}
                   type="button"
                   data-lang={l}
-                  className={`btn ${lang === l ? "btn-primary" : "btn-outline-primary"}`}
+                  className={`mh-lang-btn ${lang === l ? "active" : ""}`}
                   onClick={() => setLang(l)}
                 >
                   {l === "vi" ? "Tiếng Việt" : "English"}
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={load}
+              disabled={busy}
+            >
+              <RotateCcw size={14} />
+              <span>Hoàn tác</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary fw-bold"
+              onClick={save}
+              disabled={busy}
+            >
+              <Save size={15} />
+              <span>{busy ? "Đang lưu..." : "Lưu thông tin"}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="card shadow-sm mh-form-card">
+          <div className="card-body">
             {fallback && (
-              <div className="alert alert-warning py-2">
-                Chưa có bản dịch cho ngôn ngữ này, đang hiện bản tiếng Việt. Lưu để tạo bản dịch mới.
+              <div className="alert alert-warning py-2 mb-3">
+                Chưa có bản dịch cho ngôn ngữ này, đang hiện bản tiếng Việt. Lưu
+                để tạo bản dịch mới.
               </div>
             )}
+
             <form onSubmit={save}>
-              <div className="form-group mb-3">
-                <label className="form-label fw-bold">
-                  <i className="fas fa-hospital me-2"></i>Tên bệnh viện <span className="text-danger">*</span>
-                </label>
-                <input className="form-control" name="name" value={form.name} onChange={set("name")} maxLength={255} />
+              <div className="row g-3 mb-3">
+                <div className="col-md-6">
+                  <label className="form-label fw-bold mh-label-ic">
+                    <Building2 size={15} />
+                    <span>
+                      Tên bệnh viện <span className="text-danger">*</span>
+                    </span>
+                  </label>
+                  <input
+                    className="form-control"
+                    name="name"
+                    value={form.name}
+                    onChange={set("name")}
+                    maxLength={255}
+                  />
+                </div>
+                <div className="col-md-6">
+                  <label className="form-label fw-bold mh-label-ic">
+                    <MapPin size={15} />
+                    <span>Địa chỉ</span>
+                  </label>
+                  <input
+                    className="form-control"
+                    name="address"
+                    value={form.address}
+                    onChange={set("address")}
+                    maxLength={255}
+                  />
+                </div>
               </div>
-              <div className="form-group mb-3">
-                <label className="form-label fw-bold">
-                  <i className="fas fa-map-marker-alt me-2"></i>Địa chỉ
-                </label>
-                <input className="form-control" name="address" value={form.address} onChange={set("address")} maxLength={255} />
+
+              <div className="row g-3 mb-4">
+                <div className="col-md-6">
+                  <label className="form-label fw-bold mh-label-ic">
+                    <Phone size={15} />
+                    <span>Số điện thoại (dùng chung mọi ngôn ngữ)</span>
+                  </label>
+                  <input
+                    className="form-control"
+                    name="phoneNumber"
+                    value={form.phoneNumber}
+                    onChange={set("phoneNumber")}
+                    maxLength={32}
+                  />
+                </div>
+                <div className="col-md-6">
+                  <label className="form-label fw-bold mh-label-ic">
+                    <ImageIcon size={15} />
+                    <span>Ảnh đại diện (dùng chung mọi ngôn ngữ)</span>
+                  </label>
+                  <input
+                    className="form-control"
+                    type="file"
+                    accept="image/*"
+                    onChange={pickImage}
+                  />
+                  {form.image && (
+                    <div
+                      className="previewImage"
+                      style={{ backgroundImage: `url(${form.image})` }}
+                      onClick={() => setLightbox(true)}
+                    />
+                  )}
+                </div>
               </div>
-              <div className="form-group mb-3">
-                <label className="form-label fw-bold">
-                  <i className="fas fa-phone me-2"></i>Số điện thoại (dùng chung mọi ngôn ngữ)
-                </label>
-                <input className="form-control" name="phoneNumber" value={form.phoneNumber} onChange={set("phoneNumber")} maxLength={32} />
-              </div>
-              <div className="form-group mb-3">
-                <label className="form-label fw-bold">
-                  <i className="fas fa-image me-2"></i>Ảnh đại diện (dùng chung mọi ngôn ngữ)
-                </label>
-                <input className="form-control" type="file" accept="image/*" onChange={pickImage} />
-                {form.image && (
-                  <div className="previewImage" style={{ backgroundImage: `url(${form.image})` }} onClick={() => setLightbox(true)} />
-                )}
-              </div>
-              <div className="form-group mb-3">
-                <label className="form-label fw-bold">
-                  <i className="fas fa-edit me-2"></i>Giới thiệu
+
+              <div className="mb-3">
+                <label className="form-label fw-bold mh-label-ic">
+                  <FileText size={15} />
+                  <span>Giới thiệu chi tiết</span>
                 </label>
                 <MdEditor
                   key={editorKey}
-                  style={{ height: "300px" }}
+                  style={{ height: "360px" }}
                   renderHTML={(text) => mdParser.render(text)}
-                  onChange={({ html, text }) => setForm((f) => ({ ...f, contentHTML: html, contentMarkdown: text }))}
+                  onChange={({ html, text }) =>
+                    setForm((f) => ({
+                      ...f,
+                      contentHTML: html,
+                      contentMarkdown: text,
+                    }))
+                  }
                   value={form.contentMarkdown}
                   placeholder="Nhập giới thiệu bệnh viện (Markdown)..."
                 />
-                <small className="form-text text-muted">Dùng Markdown; tiêu đề cấp 2 (##) tạo mục lục ở trang giới thiệu.</small>
-              </div>
-              <div className="d-flex justify-content-end gap-2">
-                <button type="button" className="btn btn-secondary" onClick={load} disabled={busy}>
-                  <i className="fas fa-undo me-2"></i>Hoàn tác
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={busy}>
-                  {busy ? "Đang lưu..." : "Lưu thông tin"}
-                </button>
+                <small className="form-text text-muted">
+                  Dùng Markdown; tiêu đề cấp 2 (##) tạo mục lục ở trang giới
+                  thiệu.
+                </small>
               </div>
             </form>
           </div>
         </div>
       </div>
-      {lightbox && <Lightbox mainSrc={form.image} onCloseRequest={() => setLightbox(false)} />}
+      {lightbox && (
+        <Lightbox
+          mainSrc={form.image}
+          onCloseRequest={() => setLightbox(false)}
+        />
+      )}
     </div>
   );
 }

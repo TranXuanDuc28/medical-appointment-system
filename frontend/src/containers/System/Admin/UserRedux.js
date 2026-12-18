@@ -495,7 +495,7 @@ class UserRedux extends Component {
                     })}
                 </select>
               </div>
-              <div className="col-12 mt-2">
+              <div className="col-md-6">
                 <div className="preview-img-container">
                   <label className="form-label fw-bold d-block mb-2">
                     <i className="fas fa-camera me-2 text-primary"></i>
@@ -568,7 +568,7 @@ class UserRedux extends Component {
                   </div>
                 </div>
               </div>
-              <div className="col-12 mt-3 d-flex gap-2">
+              <div className="col-md-3 d-flex align-items-end justify-content-md-end gap-2">
                 <button
                   className={
                     this.state.action === CRUD_ACTION.UPDATE
@@ -582,8 +582,8 @@ class UserRedux extends Component {
                   <i
                     className={
                       this.state.action === CRUD_ACTION.UPDATE
-                        ? "fas fa-edit me-2"
-                        : "fas fa-plus me-2"
+                        ? "fas fa-edit"
+                        : "fas fa-plus"
                     }
                   ></i>
                   {this.state.action === CRUD_ACTION.UPDATE ? (
@@ -597,7 +597,7 @@ class UserRedux extends Component {
                     className="btn btn-secondary px-3"
                     onClick={() => this.handleCancelEdit()}
                   >
-                    <i className="fas fa-times me-2"></i>
+                    <i className="fas fa-times"></i>
                     <FormattedMessage id="manage-user.cancel-edit" />
                   </button>
                 )}

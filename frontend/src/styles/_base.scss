@@ -128,3 +128,104 @@ body {
     }
   }
 }
+
+/* Life Care Clinical Teal theme override for Bootstrap utilities inside Staff/Admin portals */
+.system-container {
+  --bs-primary: #0f766e;
+  --bs-primary-rgb: 15, 118, 110;
+  --bs-link-color: #0f766e;
+  --bs-link-hover-color: #115e59;
+  background-color: #f4f7f6;
+  min-height: calc(100vh - 60px);
+  padding-bottom: 36px;
+
+  .container {
+    max-width: 1520px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .btn {
+    height: auto;
+    min-height: 36px;
+    line-height: 1.35;
+    padding: 7px 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 10px;
+  }
+
+  .btn-sm {
+    min-height: 32px;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+
+  .shadow-sm.bg-white,
+  .card {
+    border: 1px solid #dce7e4 !important;
+    border-radius: 16px !important;
+  }
+
+  .text-primary {
+    color: #0f766e !important;
+  }
+
+  .bg-primary {
+    background-color: #0f766e !important;
+  }
+
+  .border-primary {
+    border-color: #0f766e !important;
+  }
+
+  .btn-primary {
+    background-color: #0f766e !important;
+    border-color: #0f766e !important;
+    color: #ffffff !important;
+
+    &:hover,
+    &:focus,
+    &:active {
+      background-color: #115e59 !important;
+      border-color: #115e59 !important;
+      color: #ffffff !important;
+    }
+  }
+
+  .btn-outline-primary {
+    color: #0f766e !important;
+    border-color: #0f766e !important;
+    background-color: transparent;
+
+    &:hover,
+    &:focus,
+    &:active {
+      background-color: #0f766e !important;
+      border-color: #0f766e !important;
+      color: #ffffff !important;
+    }
+  }
+
+  .form-control:focus,
+  .form-select:focus {
+    border-color: #0f766e;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+  }
+
+  .page-item.active .page-link {
+    background-color: #0f766e;
+    border-color: #0f766e;
+  }
+
+  .page-link {
+    color: #0f766e;
+
+    &:hover {
+      color: #115e59;
+      background-color: #f2faf8;
+    }
+  }
+}

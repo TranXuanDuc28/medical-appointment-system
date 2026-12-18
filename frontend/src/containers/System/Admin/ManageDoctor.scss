@@ -1,191 +1,98 @@
 @import "../../../styles/common.scss";
+
 .manage-doctor-container {
-  background: #f8f9fa;
-  min-height: 100vh;
-  padding: 30px 0;
+  background: #f4f7f6;
+  min-height: calc(100vh - 60px);
+  padding: 20px 24px 44px;
 
-  @include respond-to(sm) {
-    padding: 0 3%;
+  @media (max-width: 600px) {
+    padding: 16px;
   }
 
-  @include respond-to(xs) {
-    padding: 0 2%;
+  .md-shell {
+    max-width: 1520px;
+    margin: 0 auto;
   }
 
-  .manage-doctor-title {
-    font-size: 22px;
-    font-weight: 600;
-    text-align: center;
-    padding: 20px;
-
-    @include respond-to(sm) {
-      font-size: 20px;
-      padding: 15px;
-    }
-
-    @include respond-to(xs) {
-      font-size: 18px;
-      padding: 10px;
-    }
-  }
-
-  .more-infor {
-    width: 100%;
+  .md-header-card {
+    background: #ffffff;
+    border: 1px solid #dce7e4;
+    border-radius: 16px;
+    padding: 18px 22px;
+    margin-bottom: 18px;
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 
-    @include respond-to(sm) {
-      flex-direction: column;
-      gap: 20px;
+    .md-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
-    @include respond-to(xs) {
-      gap: 15px;
+    .md-header-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #e8f7f3;
+      color: #0f766e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
-    .content-left {
-      width: 50%;
-      padding-right: 30px;
-
-      @include respond-to(sm) {
-        width: 100%;
-        padding-right: 0;
-      }
+    h2 {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 3px;
     }
 
-    .content-right {
-      width: 50%;
-
-      @include respond-to(sm) {
-        width: 100%;
-      }
+    p {
+      font-size: 13px;
+      color: #64748b;
+      margin: 0;
     }
+  }
+
+  .md-form-card {
+    background: #ffffff;
+    border: 1px solid #dce7e4;
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+
+    .card-body {
+      padding: 22px 24px;
+    }
+  }
+
+  .md-label-ic {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    svg {
+      color: #0f766e;
+      flex-shrink: 0;
+    }
+  }
+
+  .md-save-btn {
+    min-width: 156px;
+    border-radius: 10px;
   }
 
   .manage-doctor-editor {
-    margin: 30px 0px;
+    margin-top: 8px;
 
-    @include respond-to(sm) {
-      margin: 20px 0;
-    }
-
-    @include respond-to(xs) {
-      margin: 15px 0;
-    }
-  }
-
-  .btn-edit-doctor {
-    background: #ffb300;
-    border: none;
-    color: #fff;
-    font-weight: 600;
-    padding: 10px 0;
-
-    margin: auto;
-    margin-bottom: 20px;
-    min-width: 160px;
-    font-size: 16px;
-    height: auto;
-    border-radius: 6px;
-
-    @include respond-to(sm) {
-      margin-bottom: 15px;
-      font-size: 14px;
-    }
-
-    @include respond-to(xs) {
-      padding: 8px 12px;
-      margin-bottom: 10px;
-      font-size: 13px;
-    }
-
-    &:hover {
-      opacity: 0.9;
-    }
-  }
-
-  .btn-save-doctor {
-    background: #2d1fe6;
-    border: none;
-    color: #fff;
-    font-weight: 600;
-    padding: 10px 0;
-
-    margin: auto;
-    margin-bottom: 20px;
-    min-width: 160px;
-    height: auto;
-    font-size: 16px;
-    border-radius: 6px;
-
-    @include respond-to(sm) {
-      margin-bottom: 15px;
-      font-size: 14px;
-    }
-
-    @include respond-to(xs) {
-      padding: 8px 12px;
-      margin-bottom: 10px;
-      font-size: 13px;
-    }
-
-    &:hover {
-      opacity: 0.9;
-    }
-  }
-
-  .more-infor-detail {
-    display: flex;
-    padding: 2px;
-    flex-wrap: wrap;
-
-    @include respond-to(sm) {
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    @include respond-to(xs) {
-      gap: 8px;
-    }
-  }
-
-  .card {
-    border-radius: 12px;
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.07);
-    border: none;
-  }
-
-  .form-label {
-    font-weight: 600;
-    color: #333;
-  }
-}
-
-// Additional responsive styles
-@include respond-to(sm) {
-  .manage-doctor-container {
-    .more-infor {
-      .content-left,
-      .content-right {
-        text-align: center;
-      }
-    }
-
-    .btn-edit-doctor,
-    .btn-save-doctor {
-      width: 100%;
-      justify-content: center;
-    }
-  }
-}
-
-@include respond-to(xs) {
-  .manage-doctor-container {
-    .manage-doctor-title {
-      margin-bottom: 20px;
-    }
-
-    .more-infor {
-      margin-bottom: 25px;
+    .rc-md-editor {
+      border-radius: 12px;
+      border-color: #dce7e4;
+      overflow: hidden;
     }
   }
 }

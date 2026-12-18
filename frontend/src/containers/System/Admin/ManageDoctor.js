@@ -1,21 +1,28 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
+import { FileText, Info, Plus, Save, Stethoscope } from "lucide-react";
 import * as actions from "../../../store/actions";
 import MarkdownIt from "markdown-it";
 import MdEditor from "react-markdown-editor-lite";
 import "react-markdown-editor-lite/lib/index.css";
 import Select from "react-select";
-import { values } from "lodash";
 import { CRUD_ACTION, LANGUAGE } from "../../../utils";
 import "./ManageDoctor.scss";
 import { getDetailDoctorByIdServices } from "../../../services/doctorServices";
-import { FormattedMessage } from "react-intl";
 
 const mdParser = new MarkdownIt(/* Markdown-it options */);
-const options = [
-  { values: "Tran Xuan Duc", label: "Tran Xuan Duc" },
-  { values: "Tran Duc", label: "Tran Duc" },
-];
+
+const LIFECARE_SELECT_THEME = (theme) => ({
+  ...theme,
+  borderRadius: 8,
+  colors: {
+    ...theme.colors,
+    primary: "#0f766e",
+    primary75: "#0d9488",
+    primary50: "#ccfbf1",
+    primary25: "#e8f7f3",
+  },
+});
 
 class ManageDoctor extends Component {
   constructor(props) {
@@ -289,181 +296,216 @@ class ManageDoctor extends Component {
     return result;
   };
   render() {
-    let { hasOldData, listSpecialty } = this.state;
+    let { hasOldData } = this.state;
+    const isVi = this.props.language !== LANGUAGE.EN;
     return (
       <div className="manage-doctor-container">
-        <div className="container-fluid py-4">
-          <div className="text-center mb-4">
-            <h3 className="manage-doctor-title fw-bold">
-              Quản lý thông tin bác sĩ
-            </h3>
-            <p className="text-muted">
-              Tạo mới hoặc chỉnh sửa thông tin bác sĩ
-            </p>
+        <div className="md-shell">
+          <div className="md-header-card">
+            <div className="md-header-left">
+              <div className="md-header-icon">
+                <Stethoscope size={22} />
+              </div>
+              <div>
+                <h2>
+                  {isVi ? "Quản lý thông tin bác sĩ" : "Doctor Profile Management"}
+                </h2>
+                <p>
+                  {isVi
+                    ? "Cập nhật chuyên khoa, giá khám, mô tả ngắn và hồ sơ chuyên môn chi tiết của bác sĩ."
+                    : "Manage specialist department, consultation fees, summary, and clinical biography."}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => this.handleSaveContentMarkdown()}
+              className={
+                hasOldData === true
+                  ? "btn btn-warning fw-bold md-save-btn"
+                  : "btn btn-primary fw-bold md-save-btn"
+              }
+            >
+              {hasOldData === true ? (
+                <>
+                  <Save size={15} />
+                  <span>{isVi ? "Lưu thông tin" : "Save Changes"}</span>
+                </>
+              ) : (
+                <>
+                  <Plus size={15} />
+                  <span>{isVi ? "Tạo thông tin" : "Create Profile"}</span>
+                </>
+              )}
+            </button>
           </div>
-          <div className="row justify-content-center">
-            <div className="col-12">
-              <div className="card shadow-sm">
-                <div className="card-body">
-                  {/* Chọn bác sĩ và mô tả */}
-                  <div className="row mb-3">
-                    <div className="col-md-6 mb-3 mb-md-0">
-                      <label className="form-label fw-bold">
-                        <i className="fas fa-user-md me-2"></i>
-                        Chọn bác sĩ
-                      </label>
-                      <Select
-                        value={this.state.selectedOption}
-                        onChange={this.handleChangeSelect}
-                        options={this.state.arrAllDoctor}
-                        placeholder="Chọn bác sĩ"
-                      />
-                    </div>
-                    <div className="col-md-6">
-                      <label className="form-label fw-bold">
-                        <i className="fas fa-info-circle me-2"></i>
-                        Thông tin giới thiệu
-                      </label>
-                      <textarea
-                        className="form-control"
-                        rows="4"
-                        onChange={(event) =>
-                          this.handleOnChangeText(event, "description")
-                        }
-                        value={this.state.description}
-                        placeholder="Nhập mô tả ngắn về bác sĩ..."
-                      ></textarea>
-                    </div>
-                  </div>
-                  {/* Thông tin chi tiết */}
-                  <div className="row mb-3">
-                    <div className="col-md-4 mb-3 mb-md-0">
-                      <label className="form-label fw-bold">
-                        Giá khám bệnh
-                      </label>
-                      <Select
-                        value={this.state.selectedPrice}
-                        onChange={this.handleChangeSelectDoctorInfor}
-                        options={this.state.arrAllPrice}
-                        name="selectedPrice"
-                        placeholder="Chọn giá"
-                      />
-                    </div>
-                    <div className="col-md-4 mb-3 mb-md-0">
-                      <label className="form-label fw-bold">
-                        Phương thức thanh toán
-                      </label>
-                      <Select
-                        value={this.state.selectedPayment}
-                        onChange={this.handleChangeSelectDoctorInfor}
-                        options={this.state.arrAllPayment}
-                        name="selectedPayment"
-                        placeholder="Chọn phương thức"
-                      />
-                    </div>
-                    <div className="col-md-4">
-                      <label className="form-label fw-bold">Tỉnh thành</label>
-                      <Select
-                        value={this.state.selectedProvince}
-                        onChange={this.handleChangeSelectDoctorInfor}
-                        options={this.state.arrAllProvince}
-                        name="selectedProvince"
-                        placeholder="Chọn tỉnh thành"
-                      />
-                    </div>
-                  </div>
-                  <div className="row mb-3">
-                    <div className="col-md-4 mb-3 mb-md-0">
-                      <label className="form-label fw-bold">
-                        Nơi khám (tuỳ chọn)
-                      </label>
-                      <input
-                        type="text"
-                        onChange={(event) =>
-                          this.handleOnChangeText(event, "nameClinic")
-                        }
-                        value={this.state.nameClinic}
-                        className="form-control"
-                        placeholder="Ví dụ: Khu khám tự nguyện, tầng 2"
-                      />
-                    </div>
-                    <div className="col-md-4 mb-3 mb-md-0">
-                      <label className="form-label fw-bold">
-                        Địa chỉ nơi khám (tuỳ chọn)
-                      </label>
-                      <input
-                        type="text"
-                        onChange={(event) =>
-                          this.handleOnChangeText(event, "addressClinic")
-                        }
-                        value={this.state.addressClinic}
-                        className="form-control"
-                        placeholder="Để trống nếu dùng địa chỉ bệnh viện"
-                      />
-                    </div>
-                    <div className="col-md-4">
-                      <label className="form-label fw-bold">Ghi chú</label>
-                      <input
-                        type="text"
-                        onChange={(event) =>
-                          this.handleOnChangeText(event, "note")
-                        }
-                        value={this.state.note}
-                        className="form-control"
-                        placeholder="Nhập ghi chú"
-                      />
-                    </div>
-                  </div>
-                  <div className="row mb-3">
-                    <div className="col-md-12 mb-3 mb-md-0">
-                      <label className="form-label fw-bold">Chuyên khoa</label>
-                      <Select
-                        value={this.state.selectedSpecialty}
-                        options={this.state.listSpecialty}
-                        placeholder="Chọn chuyên khoa"
-                        onChange={this.handleChangeSelectDoctorInfor}
-                        name="selectedSpecialty"
-                      />
-                    </div>
-                  </div>
-                  {/* Markdown Editor */}
-                  <div className="manage-doctor-editor mb-3">
-                    <label className="form-label fw-bold mb-2">
-                      <i className="fas fa-edit me-2"></i>
-                      Nội dung chi tiết
+
+          <div className="card shadow-sm md-form-card">
+            <div className="card-body">
+              {/* Chọn bác sĩ, Chuyên khoa & Mô tả */}
+              <div className="row g-3 mb-3">
+                <div className="col-md-5 d-flex flex-column gap-3">
+                  <div>
+                    <label className="form-label fw-bold md-label-ic">
+                      <Stethoscope size={15} />
+                      <span>{isVi ? "Chọn bác sĩ" : "Select Doctor"}</span>
                     </label>
-                    <MdEditor
-                      style={{ height: "350px" }}
-                      renderHTML={(text) => mdParser.render(text)}
-                      onChange={this.handleEditorChange}
-                      value={this.state.contentMarkdown}
-                      placeholder="Nhập nội dung chi tiết về bác sĩ..."
+                    <Select
+                      value={this.state.selectedOption}
+                      onChange={this.handleChangeSelect}
+                      options={this.state.arrAllDoctor}
+                      placeholder={isVi ? "Chọn bác sĩ..." : "Select a doctor..."}
+                      theme={LIFECARE_SELECT_THEME}
                     />
                   </div>
-                  {/* Action Button */}
-                  <div className="d-flex justify-content-end">
-                    <button
-                      onClick={() => this.handleSaveContentMarkdown()}
-                      className={
-                        hasOldData === true
-                          ? "btn btn-warning btn-edit-doctor"
-                          : "btn btn-primary btn-save-doctor"
-                      }
-                    >
-                      {hasOldData === true ? (
-                        <>
-                          <i className="fas fa-save me-2"></i>
-                          Lưu thông tin
-                        </>
-                      ) : (
-                        <>
-                          <i className="fas fa-plus me-2"></i>
-                          Tạo thông tin
-                        </>
-                      )}
-                    </button>
+                  <div>
+                    <label className="form-label fw-bold">
+                      {isVi ? "Chuyên khoa" : "Specialty"}
+                    </label>
+                    <Select
+                      value={this.state.selectedSpecialty}
+                      options={this.state.listSpecialty}
+                      placeholder={isVi ? "Chọn chuyên khoa" : "Select specialty"}
+                      onChange={this.handleChangeSelectDoctorInfor}
+                      name="selectedSpecialty"
+                      theme={LIFECARE_SELECT_THEME}
+                    />
                   </div>
                 </div>
+                <div className="col-md-7">
+                  <label className="form-label fw-bold md-label-ic">
+                    <Info size={15} />
+                    <span>{isVi ? "Thông tin giới thiệu" : "Short Introduction"}</span>
+                  </label>
+                  <textarea
+                    className="form-control"
+                    rows="5"
+                    onChange={(event) =>
+                      this.handleOnChangeText(event, "description")
+                    }
+                    value={this.state.description}
+                    placeholder={
+                      isVi
+                        ? "Nhập mô tả ngắn về kinh nghiệm, thế mạnh chuyên môn của bác sĩ..."
+                        : "Enter a brief clinical summary..."
+                    }
+                  ></textarea>
+                </div>
+              </div>
+
+              {/* Thông số khám bệnh */}
+              <div className="row g-3 mb-3">
+                <div className="col-md-4">
+                  <label className="form-label fw-bold">
+                    {isVi ? "Giá khám bệnh" : "Consultation Fee"}
+                  </label>
+                  <Select
+                    value={this.state.selectedPrice}
+                    onChange={this.handleChangeSelectDoctorInfor}
+                    options={this.state.arrAllPrice}
+                    name="selectedPrice"
+                    placeholder={isVi ? "Chọn giá" : "Select price"}
+                    theme={LIFECARE_SELECT_THEME}
+                  />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label fw-bold">
+                    {isVi ? "Phương thức thanh toán" : "Payment Method"}
+                  </label>
+                  <Select
+                    value={this.state.selectedPayment}
+                    onChange={this.handleChangeSelectDoctorInfor}
+                    options={this.state.arrAllPayment}
+                    name="selectedPayment"
+                    placeholder={isVi ? "Chọn phương thức" : "Select payment"}
+                    theme={LIFECARE_SELECT_THEME}
+                  />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label fw-bold">
+                    {isVi ? "Tỉnh thành" : "Province / City"}
+                  </label>
+                  <Select
+                    value={this.state.selectedProvince}
+                    onChange={this.handleChangeSelectDoctorInfor}
+                    options={this.state.arrAllProvince}
+                    name="selectedProvince"
+                    placeholder={isVi ? "Chọn tỉnh thành" : "Select province"}
+                    theme={LIFECARE_SELECT_THEME}
+                  />
+                </div>
+              </div>
+
+              <div className="row g-3 mb-4">
+                <div className="col-md-4">
+                  <label className="form-label fw-bold">
+                    {isVi ? "Nơi khám (tuỳ chọn)" : "Clinic Room (optional)"}
+                  </label>
+                  <input
+                    type="text"
+                    onChange={(event) =>
+                      this.handleOnChangeText(event, "nameClinic")
+                    }
+                    value={this.state.nameClinic}
+                    className="form-control"
+                    placeholder={
+                      isVi
+                        ? "Ví dụ: Khu khám tự nguyện, tầng 2"
+                        : "e.g., Floor 2 Outpatient Wing"
+                    }
+                  />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label fw-bold">
+                    {isVi ? "Địa chỉ nơi khám (tuỳ chọn)" : "Clinic Address (optional)"}
+                  </label>
+                  <input
+                    type="text"
+                    onChange={(event) =>
+                      this.handleOnChangeText(event, "addressClinic")
+                    }
+                    value={this.state.addressClinic}
+                    className="form-control"
+                    placeholder={
+                      isVi
+                        ? "Để trống nếu dùng địa chỉ bệnh viện"
+                        : "Leave blank to use hospital address"
+                    }
+                  />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label fw-bold">
+                    {isVi ? "Ghi chú" : "Notes"}
+                  </label>
+                  <input
+                    type="text"
+                    onChange={(event) =>
+                      this.handleOnChangeText(event, "note")
+                    }
+                    value={this.state.note}
+                    className="form-control"
+                    placeholder={isVi ? "Nhập ghi chú" : "Enter notes"}
+                  />
+                </div>
+              </div>
+
+              {/* Markdown Editor */}
+              <div className="manage-doctor-editor mb-3">
+                <label className="form-label fw-bold mb-2 md-label-ic">
+                  <FileText size={15} />
+                  <span>{isVi ? "Nội dung chi tiết & Quá trình công tác" : "Detailed Clinical Biography"}</span>
+                </label>
+                <MdEditor
+                  style={{ height: "400px" }}
+                  renderHTML={(text) => mdParser.render(text)}
+                  onChange={this.handleEditorChange}
+                  value={this.state.contentMarkdown}
+                  placeholder={
+                    isVi
+                      ? "Nhập nội dung chi tiết về bác sĩ..."
+                      : "Enter detailed biography..."
+                  }
+                />
               </div>
             </div>
           </div>

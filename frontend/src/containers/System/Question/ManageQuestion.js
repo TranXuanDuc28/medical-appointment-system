@@ -1,5 +1,13 @@
 import React, { Component } from "react";
-import axios from "axios";
+import { toast } from "react-toastify";
+import {
+  ClipboardList,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   createNewQuestion,
   editQuestion,
@@ -11,6 +19,19 @@ import {
 } from "../../../services/questionService";
 import CreatableSelect from "react-select/creatable";
 import { LANGUAGE } from "../../../utils";
+import "./ManageQuestion.scss";
+
+const LIFECARE_SELECT_THEME = (theme) => ({
+  ...theme,
+  borderRadius: 10,
+  colors: {
+    ...theme.colors,
+    primary: "#0f766e",
+    primary75: "#0d9488",
+    primary50: "#ccfbf1",
+    primary25: "#e8f7f3",
+  },
+});
 
 class ManageQuestion extends Component {
   state = {
@@ -34,11 +55,19 @@ class ManageQuestion extends Component {
     let res = await getAllCategoryQuestions();
     if (res && res.errCode === 0) {
       let dataSelect = this.buildDataInputSelect(res.data);
-      this.setState({
-        arrCategoryQuestion: dataSelect,
-        selectedCategory: null,
-        questions: [],
-      });
+      const firstCat = dataSelect[0] || null;
+      this.setState(
+        {
+          arrCategoryQuestion: dataSelect,
+          selectedCategory: firstCat,
+          questions: [],
+        },
+        () => {
+          if (firstCat && firstCat.value) {
+            this.fetchQuestionsByCategory(firstCat.value);
+          }
+        }
+      );
     }
   };
 
@@ -59,7 +88,6 @@ class ManageQuestion extends Component {
   fetchQuestionsByCategory = async (categoryId) => {
     try {
       const res = await getAllQuestions({ category_question_id: categoryId });
-      console.log("Fetched questions:", res);
       this.setState({
         questions: res.data || [],
         selectedQuestion: null,
@@ -85,6 +113,7 @@ class ManageQuestion extends Component {
     let res = await createNewCategoryQuestion({ title: inputValue });
     if (res && res.errCode === 0) {
       const newOption = { value: res.data.id, label: res.data.title };
+      toast.success(`Đã tạo bài test "${res.data.title}"`);
       this.setState(
         (prev) => ({
           arrCategoryQuestion: [...prev.arrCategoryQuestion, newOption],
@@ -121,7 +150,6 @@ class ManageQuestion extends Component {
   handleSelectQuestion = async (q) => {
     try {
       const res = await getQuestionById(q.id);
-      console.log("Question details:", res);
       this.setState({
         selectedQuestion: q,
         question_text: q.question_text,
@@ -136,7 +164,7 @@ class ManageQuestion extends Component {
         isEditing: true,
       });
     } catch (err) {
-      alert("Lỗi tải đáp án!");
+      toast.error("Lỗi tải đáp án của câu hỏi!");
     }
   };
 
@@ -160,9 +188,14 @@ class ManageQuestion extends Component {
       isEditing,
       selectedCategory,
     } = this.state;
-    if (!question_text.trim()) return alert("Vui lòng nhập nội dung câu hỏi!");
-    if (!selectedCategory || !selectedCategory.value)
-      return alert("Vui lòng chọn bài test (category)!");
+    if (!question_text.trim()) {
+      toast.warn("Vui lòng nhập nội dung câu hỏi!");
+      return;
+    }
+    if (!selectedCategory || !selectedCategory.value) {
+      toast.warn("Vui lòng chọn bài test (category)!");
+      return;
+    }
 
     try {
       let questionId = selectedQuestion?.id;
@@ -174,6 +207,7 @@ class ManageQuestion extends Component {
           options: optionInputs,
           id: questionId,
         });
+        toast.success("Đã cập nhật câu hỏi!");
       } else {
         await createNewQuestion({
           question_text,
@@ -181,11 +215,12 @@ class ManageQuestion extends Component {
           is_active,
           options: optionInputs,
         });
+        toast.success("Đã thêm câu hỏi mới!");
       }
       this.fetchQuestionsByCategory(selectedCategory.value);
       this.handleResetForm();
     } catch (err) {
-      alert("Lỗi lưu câu hỏi!");
+      toast.error("Lỗi lưu câu hỏi!");
     }
   };
 
@@ -193,12 +228,13 @@ class ManageQuestion extends Component {
     if (!window.confirm("Bạn chắc chắn muốn xóa câu hỏi này?")) return;
     try {
       await deleteQuestion(id);
+      toast.success("Đã xóa câu hỏi!");
       if (this.state.selectedCategory && this.state.selectedCategory.value) {
         this.fetchQuestionsByCategory(this.state.selectedCategory.value);
       }
       this.handleResetForm();
     } catch (err) {
-      alert("Lỗi xóa câu hỏi!");
+      toast.error("Lỗi xóa câu hỏi!");
     }
   };
 
@@ -215,147 +251,209 @@ class ManageQuestion extends Component {
     } = this.state;
 
     return (
-      <div className="container mt-4">
-        <h2 className="fw-bold mb-4 text-primary text-center">
-          Quản lý Câu hỏi Trắc nghiệm
-        </h2>
+      <div className="manage-question-page">
+        <div className="mq-admin-shell">
+          {/* Unified Header Card + Category Selector */}
+          <div className="mq-header-card">
+            <div className="mq-header-left">
+              <div className="mq-header-icon">
+                <ClipboardList size={22} />
+              </div>
+              <div>
+                <h2>Quản lý Câu hỏi Trắc nghiệm</h2>
+                <p>
+                  Chọn bài kiểm tra sức khỏe để xem, thêm mới hoặc chỉnh sửa bộ
+                  câu hỏi và thang điểm đánh giá.
+                </p>
+              </div>
+            </div>
 
-        <div className="mb-3">
-          <label className="form-label">
-            Chọn hoặc tạo bài test (category)
-          </label>
-          <CreatableSelect
-            value={selectedCategory}
-            onChange={this.handleCategoryChange}
-            options={arrCategoryQuestion}
-            placeholder="Chọn hoặc nhập tên bài kiểm tra..."
-            onCreateOption={this.handleCreateCategory}
-          />
-        </div>
-
-        <div className="row">
-          {/* Danh sách câu hỏi */}
-          <div className="col-md-6 mb-3">
-            <h5 className="fw-semibold">Danh sách câu hỏi</h5>
-            <ul className="list-group">
-              {questions.map((q) => (
-                <li
-                  key={q.id}
-                  className={`list-group-item list-group-item-action ${
-                    selectedQuestion?.id === q.id ? "active" : ""
-                  }`}
-                  onClick={() => this.handleSelectQuestion(q)}
-                >
-                  <div className="fw-medium">{q.question_text}</div>
-                  <small className="text-muted">
-                    {q.is_active ? "Hiện" : "Ẩn"}
-                  </small>
-                  <button
-                    className="btn btn-sm btn-outline-danger float-end"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      this.handleDelete(q.id);
-                    }}
-                  >
-                    Xóa
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="mq-category-picker">
+              <label>Chọn hoặc tạo bài test (category)</label>
+              <CreatableSelect
+                value={selectedCategory}
+                onChange={this.handleCategoryChange}
+                options={arrCategoryQuestion}
+                placeholder="Chọn hoặc nhập tên bài kiểm tra..."
+                onCreateOption={this.handleCreateCategory}
+                theme={LIFECARE_SELECT_THEME}
+              />
+            </div>
           </div>
 
-          {/* Form thêm/sửa câu hỏi */}
-          <div className="col-md-6">
-            <h5 className="fw-semibold">
-              {isEditing ? "Sửa câu hỏi" : "Thêm câu hỏi mới"}
-            </h5>
-            <form onSubmit={this.handleSubmit} className="card p-3 shadow-sm">
-              <div className="mb-3">
-                <label className="form-label">Nội dung câu hỏi</label>
-                <textarea
-                  name="question_text"
-                  value={question_text}
-                  onChange={this.handleInputChange}
-                  className="form-control"
-                  rows={2}
-                  required
-                />
+          <div className="mq-workspace-grid">
+            {/* Left: Question List */}
+            <section className="mq-list-card">
+              <div className="mq-card-head">
+                <h4>Danh sách câu hỏi</h4>
+                <span className="mq-count-pill">
+                  {questions.length} câu hỏi
+                </span>
               </div>
-              <div className="mb-3">
-                <label className="form-label">Trạng thái</label>
-                <select
-                  name="is_active"
-                  value={is_active ? "true" : "false"}
-                  onChange={(e) =>
-                    this.setState({ is_active: e.target.value === "true" })
-                  }
-                  className="form-select"
-                >
-                  <option value="true">Hiện</option>
-                  <option value="false">Ẩn</option>
-                </select>
-              </div>
-              <div className="mb-3">
-                <label className="form-label">Đáp án/Lựa chọn</label>
-                {optionInputs.map((opt, idx) => (
-                  <div key={idx} className="input-group mb-2">
-                    <input
-                      type="text"
-                      placeholder={`Đáp án ${idx + 1}`}
-                      value={opt.option_text}
-                      onChange={(e) =>
-                        this.handleOptionChange(
-                          idx,
-                          "option_text",
-                          e.target.value
-                        )
-                      }
-                      className="form-control"
-                      required
-                    />
-                    <input
-                      type="number"
-                      placeholder="Điểm"
-                      value={opt.score}
-                      onChange={(e) =>
-                        this.handleOptionChange(idx, "score", e.target.value)
-                      }
-                      className="form-control"
-                      style={{ maxWidth: "100px" }}
-                      required
-                    />
-                    {optionInputs.length > 1 && (
-                      <button
-                        type="button"
-                        className="btn btn-outline-danger"
-                        onClick={() => this.handleRemoveOption(idx)}
+
+              {questions.length === 0 ? (
+                <div className="mq-empty-box">
+                  {selectedCategory
+                    ? "Bài test này chưa có câu hỏi nào. Hãy thêm câu hỏi mới ở khung bên phải."
+                    : "Vui lòng chọn một bài test phía trên để xem danh sách câu hỏi."}
+                </div>
+              ) : (
+                <ul className="mq-question-list">
+                  {questions.map((q, index) => {
+                    const isSelected = selectedQuestion?.id === q.id;
+                    return (
+                      <li
+                        key={q.id}
+                        className={`mq-question-item ${
+                          isSelected ? "is-selected" : ""
+                        }`}
+                        onClick={() => this.handleSelectQuestion(q)}
                       >
-                        X
-                      </button>
-                    )}
+                        <span className="mq-q-index">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <div className="mq-q-content">
+                          <div className="mq-q-text">{q.question_text}</div>
+                          <span
+                            className={`mq-status-badge ${
+                              q.is_active ? "is-active" : "is-hidden"
+                            }`}
+                          >
+                            {q.is_active ? "Đang hiện" : "Đang ẩn"}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-danger mq-del-btn"
+                          title="Xóa câu hỏi"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            this.handleDelete(q.id);
+                          }}
+                        >
+                          <Trash2 size={14} />
+                          <span>Xóa</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            {/* Right: Sticky Add / Edit Question Form */}
+            <aside className="mq-form-col">
+              <form onSubmit={this.handleSubmit} className="mq-form-card">
+                <div className="mq-card-head">
+                  <h4>{isEditing ? "Chỉnh sửa câu hỏi" : "Thêm câu hỏi mới"}</h4>
+                  {isEditing && (
+                    <span className="mq-edit-badge">Đang chỉnh sửa</span>
+                  )}
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label fw-bold">Nội dung câu hỏi</label>
+                  <textarea
+                    name="question_text"
+                    value={question_text}
+                    onChange={this.handleInputChange}
+                    className="form-control"
+                    rows={3}
+                    placeholder="Nhập câu hỏi sàng lọc cho bệnh nhân..."
+                    required
+                  />
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label fw-bold">Trạng thái hiển thị</label>
+                  <select
+                    name="is_active"
+                    value={is_active ? "true" : "false"}
+                    onChange={(e) =>
+                      this.setState({ is_active: e.target.value === "true" })
+                    }
+                    className="form-select"
+                  >
+                    <option value="true">Hiện</option>
+                    <option value="false">Ẩn</option>
+                  </select>
+                </div>
+
+                <div className="mb-3">
+                  <div className="mq-opt-header">
+                    <label className="form-label fw-bold mb-0">
+                      Nội dung đáp án
+                    </label>
+                    <span className="mq-score-lbl">Điểm</span>
                   </div>
-                ))}
-                <button
-                  type="button"
-                  className="btn btn-link text-primary"
-                  onClick={this.handleAddOption}
-                >
-                  + Thêm đáp án
-                </button>
-              </div>
-              <div className="d-flex gap-2">
-                <button type="submit" className="btn btn-primary">
-                  {isEditing ? "Cập nhật" : "Thêm mới"}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={this.handleResetForm}
-                >
-                  Làm mới
-                </button>
-              </div>
-            </form>
+
+                  <div className="mq-opt-list">
+                    {optionInputs.map((opt, idx) => (
+                      <div key={idx} className="mq-opt-row">
+                        <input
+                          type="text"
+                          placeholder={`Đáp án ${idx + 1}`}
+                          value={opt.option_text}
+                          onChange={(e) =>
+                            this.handleOptionChange(
+                              idx,
+                              "option_text",
+                              e.target.value
+                            )
+                          }
+                          className="form-control"
+                          required
+                        />
+                        <input
+                          type="number"
+                          placeholder="0"
+                          value={opt.score}
+                          onChange={(e) =>
+                            this.handleOptionChange(idx, "score", e.target.value)
+                          }
+                          className="form-control mq-score-input"
+                          required
+                        />
+                        {optionInputs.length > 1 && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-danger mq-opt-rm"
+                            title="Bỏ đáp án"
+                            onClick={() => this.handleRemoveOption(idx)}
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="mq-add-opt-btn"
+                    onClick={this.handleAddOption}
+                  >
+                    <Plus size={14} />
+                    <span>Thêm đáp án</span>
+                  </button>
+                </div>
+
+                <div className="mq-form-actions">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={this.handleResetForm}
+                  >
+                    <RotateCcw size={14} />
+                    <span>Làm mới</span>
+                  </button>
+                  <button type="submit" className="btn btn-primary fw-bold">
+                    {isEditing ? <Save size={15} /> : <Plus size={15} />}
+                    <span>{isEditing ? "Cập nhật câu hỏi" : "Thêm câu hỏi"}</span>
+                  </button>
+                </div>
+              </form>
+            </aside>
           </div>
         </div>
       </div>

@@ -1,6 +1,16 @@
 import React, { Component } from "react";
 import { connect } from "react-redux";
-import { FormattedMessage } from "react-intl";
+import {
+  BookOpen,
+  Calendar,
+  FileText,
+  Image as ImageIcon,
+  RotateCcw,
+  Save,
+  Tag,
+  User,
+  UserCheck,
+} from "lucide-react";
 import MarkdownIt from "markdown-it";
 import MdEditor from "react-markdown-editor-lite";
 import { CommonUtils, CRUD_ACTION, LANGUAGE } from "../../../utils";
@@ -11,11 +21,22 @@ import {
 } from "../../../services/userServices";
 import { toast } from "react-toastify";
 import "./ManageHandbook.scss";
-import CreatableSelect from "react-select/creatable";
 import Lightbox from "react-image-lightbox";
 import Select from "react-select";
 
 const mdParser = new MarkdownIt(/* Markdown-it options */);
+
+const LIFECARE_SELECT_THEME = (theme) => ({
+  ...theme,
+  borderRadius: 8,
+  colors: {
+    ...theme.colors,
+    primary: "#0f766e",
+    primary75: "#0d9488",
+    primary50: "#ccfbf1",
+    primary25: "#e8f7f3",
+  },
+});
 
 class ManageHandBook extends Component {
   constructor(props) {
@@ -263,268 +284,276 @@ class ManageHandBook extends Component {
 
   render() {
     let { isSubmitting, hasOldData } = this.state;
-    console.log("state", this.state);
+    const isVi = this.props.language !== LANGUAGE.EN;
 
     return (
       <div className="manage-handbook-container">
-        <div className="container-fluid">
-          <div className="text-center mb-4">
-            <h3 className="fw-bold">Quản lý cẩm nang</h3>
-            <p className="text-muted">Thêm cẩm nang mới vào hệ thống</p>
+        <div className="mhb-shell">
+          <div className="mhb-header-card">
+            <div className="mhb-header-left">
+              <div className="mhb-header-icon">
+                <BookOpen size={22} />
+              </div>
+              <div>
+                <h2>{isVi ? "Quản lý cẩm nang" : "Health Handbook Manager"}</h2>
+                <p>
+                  {isVi
+                    ? "Soạn mới hoặc chỉnh sửa bài viết kiến thức y khoa hiển thị trên cổng Sống khỏe."
+                    : "Create or update doctor-reviewed articles for the Healthy Living portal."}
+                </p>
+              </div>
+            </div>
+            <div className="mhb-header-actions">
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                onClick={this.resetForm}
+                disabled={isSubmitting}
+              >
+                <RotateCcw size={14} />
+                <span>{isVi ? "Làm mới" : "Reset"}</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary fw-bold"
+                onClick={() => this.handleSaveNewHandBook()}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <span
+                      className="spinner-border spinner-border-sm"
+                      role="status"
+                      aria-hidden="true"
+                    ></span>
+                    <span>{isVi ? "Đang lưu..." : "Saving..."}</span>
+                  </>
+                ) : (
+                  <>
+                    <Save size={15} />
+                    <span>
+                      {hasOldData
+                        ? isVi
+                          ? "Cập nhật cẩm nang"
+                          : "Update Article"
+                        : isVi
+                        ? "Lưu cẩm nang"
+                        : "Save Article"}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
-          <div className="row">
-            <div className="col-12">
-              <div className="card">
-                <div className="card-body">
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      this.handleSaveNewHandBook();
-                    }}
-                  >
-                    {/* Basic Information */}
-                    <div className="row mb-4">
-                      <div className="col-md-8">
-                        <div className="form-group mb-3">
-                          <label className="form-label fw-bold">
-                            <i className="fas fa-heading me-2"></i>
-                            Tiêu đề cẩm nang{" "}
-                            <span className="text-danger">*</span>
-                          </label>
-                          <Select
-                            value={this.state.selectedOption}
-                            onChange={this.handleChangeSelect}
-                            options={this.state.arrAllHandBook}
-                            placeholder="Chọn cẩm nang có sẵn..."
-                          />
-                          <input
-                            className="form-control mt-2"
-                            type="text"
-                            placeholder="Nhập tên cẩm nang..."
-                            value={this.state.title}
-                            onChange={(event) =>
-                              this.handleOnchangeInput(event, "title")
-                            }
-                            required
-                          />
-                        </div>
-                      </div>
+          <div className="card shadow-sm mhb-form-card">
+            <div className="card-body">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  this.handleSaveNewHandBook();
+                }}
+              >
+                {/* Row 1: Title + Category & Cover Image */}
+                <div className="row g-3 mb-3">
+                  <div className="col-md-7">
+                    <label className="form-label fw-bold mhb-label-ic">
+                      <BookOpen size={15} />
+                      <span>
+                        {isVi ? "Tiêu đề cẩm nang" : "Article Title"}{" "}
+                        <span className="text-danger">*</span>
+                      </span>
+                    </label>
+                    <Select
+                      value={this.state.selectedOption}
+                      onChange={this.handleChangeSelect}
+                      options={this.state.arrAllHandBook}
+                      placeholder={
+                        isVi
+                          ? "Chọn cẩm nang có sẵn để chỉnh sửa..."
+                          : "Select existing article..."
+                      }
+                      theme={LIFECARE_SELECT_THEME}
+                    />
+                    <input
+                      className="form-control mt-2"
+                      type="text"
+                      placeholder={
+                        isVi ? "Nhập tên cẩm nang..." : "Enter article title..."
+                      }
+                      value={this.state.title}
+                      onChange={(event) =>
+                        this.handleOnchangeInput(event, "title")
+                      }
+                      required
+                    />
+                  </div>
 
-                      <div className="col-md-4">
-                        <div className="form-group mb-3">
-                          <label className="form-label fw-bold">
-                            <i className="fas fa-tag me-2"></i>
-                            Danh mục <span className="text-danger">*</span>
-                          </label>
-                          <select
-                            className="form-select"
-                            value={this.state.category}
-                            onChange={(event) =>
-                              this.handleOnchangeInput(event, "category")
-                            }
-                          >
-                            <option value="Cẩm nang">Cẩm nang</option>
-                            <option value="Sức khỏe">Sức khỏe</option>
-                            <option value="Dinh dưỡng">Dinh dưỡng</option>
-                            <option value="Thể thao">Thể thao</option>
-                            <option value="Tâm lý">Tâm lý</option>
-                            <option value="Bệnh lý">Bệnh lý</option>
-                            <option value="Thuốc">Thuốc</option>
-                            <option value="Khác">Khác</option>
-                          </select>
-                        </div>
-                      </div>
+                  <div className="col-md-5 d-flex flex-column gap-2">
+                    <div>
+                      <label className="form-label fw-bold mhb-label-ic">
+                        <Tag size={15} />
+                        <span>
+                          {isVi ? "Danh mục" : "Category"}{" "}
+                          <span className="text-danger">*</span>
+                        </span>
+                      </label>
+                      <select
+                        className="form-select"
+                        value={this.state.category}
+                        onChange={(event) =>
+                          this.handleOnchangeInput(event, "category")
+                        }
+                      >
+                        <option value="Cẩm nang">Cẩm nang</option>
+                        <option value="Sức khỏe">Sức khỏe</option>
+                        <option value="Dinh dưỡng">Dinh dưỡng</option>
+                        <option value="Thể thao">Thể thao</option>
+                        <option value="Tâm lý">Tâm lý</option>
+                        <option value="Bệnh lý">Bệnh lý</option>
+                        <option value="Thuốc">Thuốc</option>
+                        <option value="Khác">Khác</option>
+                      </select>
                     </div>
 
-                    {/* Authors and Reviewers */}
-                    <div className="row mb-4">
-                      <div className="col-md-6">
-                        <div className="form-group mb-3">
-                          <label className="form-label fw-bold">
-                            <i className="fas fa-user-edit me-2"></i>
-                            Tác giả <span className="text-danger">*</span>
-                          </label>
-                          <input
-                            className="form-control"
-                            type="text"
-                            placeholder="Nhập tên tác giả..."
-                            value={this.state.authors}
-                            onChange={(event) =>
-                              this.handleOnchangeInput(event, "authors")
-                            }
-                          />
-                          <small className="form-text text-muted">
-                            Có thể nhập nhiều tác giả, phân cách bằng dấu phẩy
-                          </small>
-                        </div>
-                      </div>
-
-                      <div className="col-md-6">
-                        <div className="form-group mb-3">
-                          <label className="form-label fw-bold">
-                            <i className="fas fa-user-check me-2"></i>
-                            Người kiểm duyệt
-                          </label>
-                          <input
-                            className="form-control"
-                            type="text"
-                            placeholder="Nhập tên người kiểm duyệt..."
-                            value={this.state.reviewers}
-                            onChange={(event) =>
-                              this.handleOnchangeInput(event, "reviewers")
-                            }
-                          />
-                          <small className="form-text text-muted">
-                            Có thể nhập nhiều người, phân cách bằng dấu phẩy
-                          </small>
-                        </div>
-                      </div>
+                    <div>
+                      <label className="form-label fw-bold mhb-label-ic">
+                        <ImageIcon size={15} />
+                        <span>{isVi ? "Ảnh đại diện" : "Cover Image"}</span>
+                      </label>
+                      <input
+                        className="form-control"
+                        type="file"
+                        accept="image/*"
+                        ref={(ref) => (this.fileInputRef = ref)}
+                        onChange={(event) => this.handleOnchangeImage(event)}
+                      />
+                      {this.state.imageBase64 && (
+                        <div
+                          className="previewImage"
+                          style={{
+                            backgroundImage: `url(${this.state.previewImageUrl})`,
+                          }}
+                          onClick={() => {
+                            this.openPreviewImage();
+                          }}
+                        ></div>
+                      )}
                     </div>
-
-                    {/* Dates */}
-                    <div className="row mb-4">
-                      <div className="col-md-6">
-                        <div className="form-group mb-3">
-                          <label className="form-label fw-bold">
-                            <i className="fas fa-calendar-plus me-2"></i>
-                            Ngày xuất bản
-                          </label>
-                          <input
-                            className="form-control"
-                            type="date"
-                            value={this.state.published}
-                            onChange={(event) =>
-                              this.handleOnchangeInput(event, "published")
-                            }
-                          />
-                        </div>
-                      </div>
-
-                      <div className="col-md-6">
-                        <div className="form-group mb-3">
-                          <label className="form-label fw-bold">
-                            <i className="fas fa-calendar-check me-2"></i>
-                            Ngày cập nhật cuối
-                          </label>
-                          <input
-                            className="form-control"
-                            type="date"
-                            value={this.state.updated}
-                            onChange={(event) =>
-                              this.handleOnchangeInput(event, "updated")
-                            }
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Image */}
-                    <div className="row mb-4">
-                      <div className="col-12">
-                        <div className="form-group mb-3">
-                          <label className="form-label fw-bold">
-                            <i className="fas fa-image me-2"></i>
-                            Ảnh đại diện
-                          </label>
-                          <input
-                            className="form-control"
-                            type="file"
-                            accept="image/*"
-                            ref={(ref) => (this.fileInputRef = ref)}
-                            onChange={(event) =>
-                              this.handleOnchangeImage(event)
-                            }
-                          />
-                          <small className="form-text text-muted">
-                            Chọn ảnh đại diện cho cẩm nang (JPG, PNG, GIF)
-                          </small>
-                          {this.state.imageBase64 && (
-                            <div
-                              className="previewImage"
-                              style={{
-                                backgroundImage: `url(${this.state.previewImageUrl})`,
-                              }}
-                              onClick={() => {
-                                this.openPreviewImage();
-                              }}
-                            ></div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Table of Contents */}
-
-                    {/* Content Editor */}
-                    <div className="row mb-4">
-                      <div className="col-12">
-                        <div className="form-group mb-3">
-                          <label className="form-label fw-bold">
-                            <i className="fas fa-edit me-2"></i>
-                            Nội dung cẩm nang{" "}
-                            <span className="text-danger">*</span>
-                          </label>
-                          <MdEditor
-                            style={{ height: "400px" }}
-                            renderHTML={(text) => mdParser.render(text)}
-                            onChange={this.handleEditorChange}
-                            value={this.state.contentMarkdown}
-                            placeholder="Nhập nội dung cẩm nang..."
-                          />
-                          <small className="form-text text-muted">
-                            Sử dụng Markdown để định dạng nội dung. Hỗ trợ tiêu
-                            đề, danh sách, bảng, hình ảnh, v.v.
-                          </small>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="row">
-                      <div className="col-12">
-                        <div className="d-flex justify-content-end gap-2">
-                          <button
-                            type="button"
-                            className="btn btn-secondary"
-                            onClick={this.resetForm}
-                            disabled={isSubmitting}
-                          >
-                            <i className="fas fa-undo me-2"></i>
-                            Làm mới
-                          </button>
-                          <button
-                            type="submit"
-                            className="btn btn-primary"
-                            disabled={isSubmitting}
-                          >
-                            {isSubmitting ? (
-                              <>
-                                <span
-                                  className="spinner-border spinner-border-sm me-2"
-                                  role="status"
-                                  aria-hidden="true"
-                                ></span>
-                                Đang lưu...
-                              </>
-                            ) : hasOldData ? (
-                              <>
-                                <i className="fas fa-edit me-2"></i>
-                                Cập nhật cẩm nang
-                              </>
-                            ) : (
-                              <>
-                                <i className="fas fa-save me-2"></i>
-                                Lưu cẩm nang
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </form>
+                  </div>
                 </div>
-              </div>
+
+                {/* Row 2: 4-column Metadata (Authors, Reviewers, Published, Updated) */}
+                <div className="row g-3 mb-3">
+                  <div className="col-md-3">
+                    <label className="form-label fw-bold mhb-label-ic">
+                      <User size={15} />
+                      <span>
+                        {isVi ? "Tác giả" : "Authors"}{" "}
+                        <span className="text-danger">*</span>
+                      </span>
+                    </label>
+                    <input
+                      className="form-control"
+                      type="text"
+                      placeholder={
+                        isVi ? "Nhập tên tác giả..." : "Enter authors..."
+                      }
+                      value={this.state.authors}
+                      onChange={(event) =>
+                        this.handleOnchangeInput(event, "authors")
+                      }
+                    />
+                    <small className="form-text text-muted">
+                      {isVi
+                        ? "Nhiều người cách nhau dấu phẩy"
+                        : "Comma-separated"}
+                    </small>
+                  </div>
+
+                  <div className="col-md-3">
+                    <label className="form-label fw-bold mhb-label-ic">
+                      <UserCheck size={15} />
+                      <span>{isVi ? "Người kiểm duyệt" : "Reviewers"}</span>
+                    </label>
+                    <input
+                      className="form-control"
+                      type="text"
+                      placeholder={
+                        isVi
+                          ? "Nhập tên người kiểm duyệt..."
+                          : "Enter reviewers..."
+                      }
+                      value={this.state.reviewers}
+                      onChange={(event) =>
+                        this.handleOnchangeInput(event, "reviewers")
+                      }
+                    />
+                    <small className="form-text text-muted">
+                      {isVi
+                        ? "Nhiều người cách nhau dấu phẩy"
+                        : "Comma-separated"}
+                    </small>
+                  </div>
+
+                  <div className="col-md-3">
+                    <label className="form-label fw-bold mhb-label-ic">
+                      <Calendar size={15} />
+                      <span>{isVi ? "Ngày xuất bản" : "Published Date"}</span>
+                    </label>
+                    <input
+                      className="form-control"
+                      type="date"
+                      value={this.state.published}
+                      onChange={(event) =>
+                        this.handleOnchangeInput(event, "published")
+                      }
+                    />
+                  </div>
+
+                  <div className="col-md-3">
+                    <label className="form-label fw-bold mhb-label-ic">
+                      <Calendar size={15} />
+                      <span>{isVi ? "Ngày cập nhật cuối" : "Last Updated"}</span>
+                    </label>
+                    <input
+                      className="form-control"
+                      type="date"
+                      value={this.state.updated}
+                      onChange={(event) =>
+                        this.handleOnchangeInput(event, "updated")
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* Row 3: Content Editor */}
+                <div>
+                  <label className="form-label fw-bold mhb-label-ic">
+                    <FileText size={15} />
+                    <span>
+                      {isVi ? "Nội dung cẩm nang" : "Article Content"}{" "}
+                      <span className="text-danger">*</span>
+                    </span>
+                  </label>
+                  <MdEditor
+                    style={{ height: "380px" }}
+                    renderHTML={(text) => mdParser.render(text)}
+                    onChange={this.handleEditorChange}
+                    value={this.state.contentMarkdown}
+                    placeholder={
+                      isVi
+                        ? "Nhập nội dung cẩm nang..."
+                        : "Enter article content..."
+                    }
+                  />
+                  <small className="form-text text-muted">
+                    {isVi
+                      ? "Sử dụng Markdown để định dạng nội dung. Hỗ trợ tiêu đề, danh sách, bảng, hình ảnh..."
+                      : "Use Markdown for headings, lists, tables, and images."}
+                  </small>
+                </div>
+              </form>
             </div>
           </div>
         </div>
