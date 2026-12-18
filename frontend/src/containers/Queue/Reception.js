@@ -261,7 +261,7 @@ function RecentList({ items, onSelect, txt }) {
   );
 }
 
-function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, txt }) {
+function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCancelBooking, txt }) {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -381,8 +381,8 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, txt }
               {filtered.map((b) => {
                 const activeTicket = b.ticket && b.ticket.status !== "CANCELLED" ? b.ticket : null;
                 const canCheckIn = b.status === "CONFIRMED" && !activeTicket;
-                const canCancel = (b.status === "CONFIRMED" || b.status === "HELD") && !activeTicket;
-                const canReschedule = b.status === "CONFIRMED" && !activeTicket && (b.rescheduleCount || 0) < maxReschedules;
+                const canCancel = canCancelBooking && (b.status === "CONFIRMED" || b.status === "HELD") && !activeTicket;
+                const canReschedule = canCancelBooking && b.status === "CONFIRMED" && !activeTicket && (b.rescheduleCount || 0) < maxReschedules;
                 const stMeta = txt.bookingStatus[b.status] || { label: b.status, cls: "pending" };
                 return (
                   <tr key={b.id}>
@@ -471,7 +471,7 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, txt }
   );
 }
 
-function CheckInPanel({ onIssued, onViewBookingTicket, refreshKey, txt, lang }) {
+function CheckInPanel({ onIssued, onViewBookingTicket, canCancelBooking, refreshKey, txt, lang }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
@@ -557,6 +557,7 @@ function CheckInPanel({ onIssued, onViewBookingTicket, refreshKey, txt, lang }) 
         refreshKey={bkTick + refreshKey}
         onCheckedIn={onIssued}
         onViewBookingTicket={onViewBookingTicket}
+        canCancelBooking={canCancelBooking}
         txt={txt}
       />
 
@@ -1187,13 +1188,16 @@ export default function Reception() {
   const [canWalkIn, setCanWalkIn] = useState(
     () => (userInfo && userInfo.roleId) === "R5"
   );
+  const [canCancelBooking, setCanCancelBooking] = useState(
+    () => (userInfo && (userInfo.roleId === "R5" || userInfo.roleId === "R1"))
+  );
   const [tab, setTab] = useState("checkin");
   const [result, setResult] = useState(null);
   const [recent, setRecent] = useState(() => loadRecentStorage());
   const [ticketsById, setTicketsById] = useState({});
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Đồng bộ quyền đăng ký vãng lai thực tế từ RBAC (/api/rbac/me)
+  // Đồng bộ quyền đăng ký vãng lai & huỷ/dời lịch thực tế từ RBAC (/api/rbac/me)
   useEffect(() => {
     let alive = true;
     axios
@@ -1203,6 +1207,7 @@ export default function Reception() {
         if (res && Array.isArray(res.permissions)) {
           const allowed = res.permissions.includes("queue:walkin:create");
           setCanWalkIn(allowed);
+          setCanCancelBooking(res.permissions.includes("booking:cancel:any"));
           if (!allowed) setTab((prev) => (prev === "walkin" ? "checkin" : prev));
         }
       })
@@ -1333,6 +1338,7 @@ export default function Reception() {
               <CheckInPanel
                 onIssued={handleIssued}
                 onViewBookingTicket={handleViewBookingTicket}
+                canCancelBooking={canCancelBooking}
                 refreshKey={refreshKey}
                 txt={txt}
                 lang={lang}

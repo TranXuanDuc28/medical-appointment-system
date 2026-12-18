@@ -3,16 +3,22 @@ import { connect } from "react-redux";
 import { Link } from "react-router-dom";
 import { push } from "connected-react-router";
 import {
+  AlertTriangle,
   ArrowRight,
   ArrowUpRight,
+  CheckCircle2,
   ClipboardList,
+  Clock,
   Home,
+  Info,
   Loader2,
   MessageCircle,
   Search,
+  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
+import axios from "../../../axios";
 import HomeHeader from "../../HomePage/HomeHeader";
 import HomeFooter from "../../HomePage/HomeFooter";
 import {
@@ -25,12 +31,51 @@ import heroLobbyBg from "../../../assets/images/banner/lifecare-reception-lobby.
 import "./SpecialtyPage.scss";
 
 const QUICK_SYMPTOM_CHIPS = [
-  { labelVi: "Đau ngực / Huyết áp", labelEn: "Chest pain / BP", qVi: "tim", qEn: "cardio" },
-  { labelVi: "Đau đầu / Mất ngủ", labelEn: "Headache / Sleep", qVi: "thần kinh", qEn: "neuro" },
-  { labelVi: "Ho kéo dài / Khó thở", labelEn: "Cough / Breathing", qVi: "hô hấp", qEn: "pulmo" },
-  { labelVi: "Đau dạ dày / Tiêu hóa", labelEn: "Stomach / GI", qVi: "tiêu hóa", qEn: "gastro" },
-  { labelVi: "Đau khớp / Cột sống", labelEn: "Joints / Spine", qVi: "xương khớp", qEn: "spine" },
+  {
+    labelVi: "Đau ngực / Huyết áp",
+    labelEn: "Chest pain / BP",
+    textVi: "Đau tức ngực, hồi hộp, tim đập nhanh và huyết áp cao",
+    textEn: "Chest tightness, palpitations, and high blood pressure",
+  },
+  {
+    labelVi: "Đau đầu / Mất ngủ",
+    labelEn: "Headache / Sleep",
+    textVi: "Đau đầu kéo dài, hoa mắt chóng mặt, khó ngủ nhiều ngày",
+    textEn: "Persistent headache, dizziness, and insomnia",
+  },
+  {
+    labelVi: "Ho kéo dài / Khó thở",
+    labelEn: "Cough / Breathing",
+    textVi: "Ho có đờm kéo dài hơn 1 tuần, khò khè và khó thở nhẹ",
+    textEn: "Persistent cough with phlegm and mild shortness of breath",
+  },
+  {
+    labelVi: "Đau dạ dày / Tiêu hóa",
+    labelEn: "Stomach / GI",
+    textVi: "Đau thượng vị, ợ chua, đầy bụng khó tiêu sau ăn",
+    textEn: "Upper stomach pain, acid reflux, and bloating after meals",
+  },
+  {
+    labelVi: "Đau khớp / Cột sống",
+    labelEn: "Joints / Spine",
+    textVi: "Đau mỏi thắt lưng lan xuống chân, cứng khớp buổi sáng",
+    textEn: "Lower back pain radiating to legs and morning joint stiffness",
+  },
 ];
+
+const AI_KEY_KEYWORDS = {
+  cardiology: ["tim mach", "cardio"],
+  neurology: ["than kinh", "dot quy", "neuro"],
+  respiratory: ["ho hap", "phoi", "pulmo", "respiratory"],
+  digestive: ["tieu hoa", "gan mat", "gastro"],
+  musculoskeletal: ["co xuong khop", "xuong khop", "orthopedic", "musculoskeletal"],
+  spine: ["cot song", "xuong khop", "spine", "orthopedic"],
+  ent: ["tai mui hong", "ent"],
+  pediatrics: ["nhi khoa", "pediatric"],
+  obgyn: ["san phu khoa", "obstetric", "gynecol"],
+  ophthalmology: ["mat", "khuc xa", "ophthalm"],
+  general: ["noi tong quat", "general"],
+};
 
 const normalizeText = (value = "") =>
   String(value || "")
@@ -95,7 +140,12 @@ class SpecialtyPage extends Component {
       searchTerm: "",
       activeGroup: "ALL",
       loading: true,
+      aiLoading: false,
+      aiResult: null,
+      aiError: "",
+      aiQueryText: "",
     };
+    this.resultsRef = React.createRef();
   }
 
   componentDidMount() {
@@ -167,18 +217,117 @@ class SpecialtyPage extends Component {
     this.props.navigate(`/detail-specialty/${specialty.id}`);
   };
 
+  resolveSpecialtyForPrediction = (pred) => {
+    const { specialties } = this.state;
+    if (!pred || !Array.isArray(specialties) || specialties.length === 0) {
+      return null;
+    }
+    if (pred.specialtyId) {
+      const byId = specialties.find(
+        (s) => Number(s.id) === Number(pred.specialtyId)
+      );
+      if (byId) return byId;
+    }
+    const keyWords = AI_KEY_KEYWORDS[pred.specialty_key] || [];
+    const viNorm = normalizeText(pred.specialty_vi || "");
+    const found = specialties.find((s) => {
+      const nameNorm = normalizeText(s.name || "");
+      if (viNorm && (nameNorm.includes(viNorm) || viNorm.includes(nameNorm))) {
+        return true;
+      }
+      return keyWords.some((kw) => nameNorm.includes(kw));
+    });
+    return found || null;
+  };
+
+  runAiTriage = async (rawText) => {
+    const isVi = this.props.language !== LANGUAGE.EN;
+    const text = String(rawText || "").trim();
+    if (text.length < 3) {
+      this.setState({
+        aiResult: null,
+        aiError: isVi
+          ? "Vui lòng mô tả triệu chứng từ 3 ký tự trở lên để AI phân tích."
+          : "Please enter at least 3 characters describing your symptoms.",
+      });
+      return;
+    }
+
+    this.setState({
+      aiLoading: true,
+      aiError: "",
+      aiQueryText: text,
+      activeGroup: "ALL",
+    });
+
+    try {
+      const res = await axios.post("/api/ai/triage", { text });
+      if (res && res.errCode === 0 && res.data) {
+        this.setState({ aiResult: res.data, aiLoading: false, aiError: "" }, () => {
+          if (this.resultsRef && this.resultsRef.current) {
+            this.resultsRef.current.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          }
+        });
+      } else {
+        this.setState({
+          aiResult: null,
+          aiLoading: false,
+          aiError:
+            (res && res.errMessage) ||
+            (isVi
+              ? "Không thể phân tích triệu chứng lúc này."
+              : "Could not analyze symptoms right now."),
+        });
+      }
+    } catch (e) {
+      this.setState({
+        aiResult: null,
+        aiLoading: false,
+        aiError: isVi
+          ? "Dịch vụ AI tạm thời gián đoạn. Bạn vẫn có thể chọn chuyên khoa trực tiếp bên dưới."
+          : "AI triage service is temporarily unavailable. You can still browse specialties below.",
+      });
+    }
+  };
+
   handleSearchSubmit = (e) => {
     if (e) e.preventDefault();
+    const text = (this.state.searchTerm || "").trim();
+    if (text.length >= 3) {
+      this.runAiTriage(text);
+    }
+  };
+
+  clearAiTriage = () => {
+    this.setState({
+      aiResult: null,
+      aiError: "",
+      aiQueryText: "",
+      aiLoading: false,
+    });
   };
 
   render() {
     const isVi = this.props.language !== LANGUAGE.EN;
-    const { specialties, searchTerm, activeGroup, loading } = this.state;
+    const {
+      specialties,
+      searchTerm,
+      activeGroup,
+      loading,
+      aiLoading,
+      aiResult,
+      aiError,
+      aiQueryText,
+    } = this.state;
 
     const term = normalizeText(searchTerm);
+    const hasAiPanel = aiLoading || Boolean(aiResult) || Boolean(aiError);
     const filteredSpecialties = specialties.filter((item) => {
       if (!matchesGroup(item, activeGroup)) return false;
-      if (!term) return true;
+      if (!term || hasAiPanel) return true;
       const hay = normalizeText(
         `${item.name || ""} ${item.description || ""} ${item.headDoctor || ""}`
       );
@@ -254,32 +403,57 @@ class SpecialtyPage extends Component {
                 <button
                   type="button"
                   className="clear-search-btn"
-                  onClick={() => this.setState({ searchTerm: "" })}
+                  onClick={() =>
+                    this.setState({
+                      searchTerm: "",
+                      aiResult: null,
+                      aiError: "",
+                      aiQueryText: "",
+                    })
+                  }
                   aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
                 >
                   <X size={15} />
                 </button>
               )}
-              <button type="submit" className="btn-hero-search">
-                {isVi ? "Tìm kiếm" : "Search"}
+              <button
+                type="submit"
+                className="btn-hero-search"
+                disabled={aiLoading}
+              >
+                {aiLoading ? (
+                  <Loader2 size={15} className="sp-spin" />
+                ) : (
+                  <Sparkles size={15} />
+                )}
+                <span>{isVi ? "Gợi ý AI" : "AI Suggest"}</span>
               </button>
             </form>
 
             <div className="symptom-chips-row">
               {QUICK_SYMPTOM_CHIPS.map((chip, idx) => {
-                const targetQ = isVi ? chip.qVi : chip.qEn;
-                const isActive = term === normalizeText(targetQ);
+                const sampleText = isVi ? chip.textVi : chip.textEn;
+                const isActive =
+                  normalizeText(aiQueryText) === normalizeText(sampleText);
                 return (
                   <button
                     key={idx}
                     type="button"
                     className={`symptom-chip ${isActive ? "is-active" : ""}`}
-                    onClick={() =>
-                      this.setState({
-                        searchTerm: isActive ? "" : targetQ,
-                        activeGroup: "ALL",
-                      })
-                    }
+                    onClick={() => {
+                      if (isActive) {
+                        this.setState({
+                          searchTerm: "",
+                          aiResult: null,
+                          aiError: "",
+                          aiQueryText: "",
+                        });
+                      } else {
+                        this.setState({ searchTerm: sampleText }, () => {
+                          this.runAiTriage(sampleText);
+                        });
+                      }
+                    }}
                   >
                     {isVi ? chip.labelVi : chip.labelEn}
                   </button>
@@ -360,8 +534,193 @@ class SpecialtyPage extends Component {
               </div>
             </aside>
 
-            {/* RIGHT: Wide Horizontal Specialty Cards */}
-            <section className="sp-results-col">
+            {/* RIGHT: AI Triage Result + Wide Horizontal Specialty Cards */}
+            <section className="sp-results-col" ref={this.resultsRef}>
+              {hasAiPanel && (
+                <div className="sp-ai-triage-card">
+                  <div className="ai-card-head">
+                    <div className="ai-card-title-wrap">
+                      <div className="ai-icon-badge">
+                        <Sparkles size={18} />
+                      </div>
+                      <div>
+                        <h3>
+                          {isVi
+                            ? "Gợi ý chuyên khoa từ AI Sàng lọc triệu chứng"
+                            : "AI Symptom Triage Recommendations"}
+                        </h3>
+                        {aiQueryText && (
+                          <p className="ai-query-echo">
+                            {isVi ? "Triệu chứng: " : "Symptoms: "}
+                            <span>“{aiQueryText}”</span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="ai-card-head-right">
+                      {aiResult && aiResult.model_version && (
+                        <span className="ai-model-pill">
+                          NLP · {aiResult.model_version}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="ai-close-btn"
+                        onClick={this.clearAiTriage}
+                        aria-label={isVi ? "Đóng gợi ý AI" : "Close AI results"}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {aiLoading && (
+                    <div className="ai-loading-row">
+                      <Loader2 size={20} className="sp-spin" />
+                      <span>
+                        {isVi
+                          ? "Mô hình NLP đang phân tích triệu chứng và đánh giá mức độ ưu tiên..."
+                          : "NLP model is analyzing symptoms and urgency level..."}
+                      </span>
+                    </div>
+                  )}
+
+                  {!aiLoading && aiError && (
+                    <div className="ai-notice-bar is-warn">
+                      <Info size={16} />
+                      <span>{aiError}</span>
+                    </div>
+                  )}
+
+                  {!aiLoading && aiResult && !aiResult.available && (
+                    <div className="ai-notice-bar is-warn">
+                      <Info size={16} />
+                      <span>
+                        {aiResult.reason ||
+                          (isVi
+                            ? "Dịch vụ AI tạm thời không khả dụng, vui lòng chọn chuyên khoa thủ công bên dưới."
+                            : "AI triage service is currently unavailable. Please choose a specialty manually below.")}
+                      </span>
+                    </div>
+                  )}
+
+                  {!aiLoading && aiResult && aiResult.available && (
+                    <div className="ai-result-body">
+                      <div
+                        className={`ai-urgency-banner is-${String(
+                          aiResult.urgency || "ROUTINE"
+                        ).toLowerCase()}`}
+                      >
+                        {aiResult.urgency === "EMERGENCY" ? (
+                          <AlertTriangle size={18} />
+                        ) : aiResult.urgency === "URGENT" ? (
+                          <Clock size={18} />
+                        ) : (
+                          <CheckCircle2 size={18} />
+                        )}
+                        <div className="ai-urgency-text">
+                          <strong>
+                            {aiResult.urgency === "EMERGENCY"
+                              ? isVi
+                                ? "Cảnh báo dấu hiệu khẩn cấp"
+                                : "Emergency Warning"
+                              : aiResult.urgency === "URGENT"
+                              ? isVi
+                                ? "Khuyến nghị khám sớm trong ngày"
+                                : "Same-day Consultation Recommended"
+                              : isVi
+                              ? "Mức độ thường — có thể đặt lịch khám"
+                              : "Routine — Ready to Book"}
+                          </strong>
+                          <span>{aiResult.advice}</span>
+                        </div>
+                      </div>
+
+                      {Array.isArray(aiResult.predictions) &&
+                        aiResult.predictions.length > 0 && (
+                          <div className="ai-pred-grid">
+                            {aiResult.predictions.map((pred, idx) => {
+                              const matched =
+                                this.resolveSpecialtyForPrediction(pred);
+                              const pct = Math.round(
+                                (Number(pred.probability) || 0) * 100
+                              );
+                              const displayName =
+                                (matched && matched.name) ||
+                                pred.specialty_vi ||
+                                pred.specialty_key;
+                              return (
+                                <div
+                                  key={`${pred.specialty_key}-${idx}`}
+                                  className={`ai-pred-card ${
+                                    idx === 0 ? "is-top" : ""
+                                  }`}
+                                >
+                                  <div className="ai-pred-top">
+                                    <span className="ai-pred-rank">
+                                      #{idx + 1}
+                                    </span>
+                                    <span className="ai-pred-pct">{pct}%</span>
+                                  </div>
+                                  <div className="ai-pred-name">
+                                    {displayName}
+                                  </div>
+                                  <div className="ai-pred-bar">
+                                    <div
+                                      className="ai-pred-fill"
+                                      style={{ width: `${Math.max(8, pct)}%` }}
+                                    />
+                                  </div>
+                                  {matched ? (
+                                    <Link
+                                      to={`/detail-specialty/${matched.id}`}
+                                      className="ai-pred-link"
+                                    >
+                                      <span>
+                                        {isVi
+                                          ? "Xem khoa & đặt lịch"
+                                          : "View & Book"}
+                                      </span>
+                                      <ArrowRight size={14} />
+                                    </Link>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="ai-pred-link"
+                                      onClick={() =>
+                                        this.setState({
+                                          searchTerm: pred.specialty_vi || "",
+                                          aiResult: null,
+                                        })
+                                      }
+                                    >
+                                      <span>
+                                        {isVi ? "Lọc danh sách" : "Filter list"}
+                                      </span>
+                                      <ArrowRight size={14} />
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                      {aiResult.uncertain && aiResult.uncertain_hint && (
+                        <div className="ai-notice-bar is-info">
+                          <Info size={15} />
+                          <span>{aiResult.uncertain_hint}</span>
+                        </div>
+                      )}
+
+                      {aiResult.disclaimer && (
+                        <p className="ai-disclaimer">{aiResult.disclaimer}</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="list-header-bar">
                 <h2>
                   {isVi ? "Danh sách chuyên khoa" : "Clinical Specialties"}
