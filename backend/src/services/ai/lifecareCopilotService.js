@@ -9,12 +9,15 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 const semanticCache = new Map();
 
 const RED_FLAG_PATTERNS = [
-  { re: /đau thắt ngực|đau ngực dữ dội|bóp nghẹt ngực|đau ngực lan tay/i, label: "Đau ngực cấp nghi tim mạch" },
-  { re: /khó thở dữ dội|thở dốc không nói được|tím tái|ngạt thở/i, label: "Suy hô hấp cấp" },
-  { re: /yếu liệt nửa người|méo miệng|nói ngọng đột ngột|đột quỵ|tai biến/i, label: "Dấu hiệu nghi đột quỵ (FAST)" },
-  { re: /ngất xỉu|bất tỉnh|hôn mê|co giật liên tục/i, label: "Rối loạn ý thức / Co giật" },
-  { re: /chảy máu ồ ạt|nôn ra máu|đi ngoài phân đen nhiều|ho ra máu nhiều/i, label: "Xuất huyết cấp" },
-  { re: /tự tử|muốn chết|làm hại bản thân/i, label: "Khủng hoảng tâm lý khẩn cấp" },
+  {
+    re: /đau thắt ngực|đau ngực dữ dội|bóp nghẹt ngực|đau ngực lan(?:\s+ra)?\s*(?:tay|vai|cánh tay|hàm)|(?:đau|tức)\s*ngực.{0,30}khó thở|khó thở.{0,30}(?:đau|tức)\s*ngực|chest pain.{0,30}(?:shortness of breath|left arm)/i,
+    label: "Đau ngực cấp nghi tim mạch",
+  },
+  { re: /khó thở dữ dội|thở dốc không nói được|tím tái|ngạt thở|severe shortness of breath/i, label: "Suy hô hấp cấp" },
+  { re: /yếu liệt nửa người|méo miệng|nói ngọng đột ngột|đột quỵ|tai biến|stroke/i, label: "Dấu hiệu nghi đột quỵ (FAST)" },
+  { re: /ngất xỉu|bất tỉnh|hôn mê|co giật liên tục|unconscious|seizure/i, label: "Rối loạn ý thức / Co giật" },
+  { re: /chảy máu ồ ạt|nôn ra máu|đi ngoài phân đen nhiều|ho ra máu nhiều|coughing up blood|vomiting blood/i, label: "Xuất huyết cấp" },
+  { re: /tự tử|muốn chết|làm hại bản thân|suicidal/i, label: "Khủng hoảng tâm lý khẩn cấp" },
 ];
 
 const VAGUE_SYMPTOM_RE = /^(em |tôi |mình |con |bé )?(bị )?(đau bụng|đau đầu|sốt|ho|mệt|chóng mặt|đau lưng|khó ngủ|ngứa|đau họng|đau ngực)[\s?.!]*$/i;
@@ -505,12 +508,27 @@ async function chat({
     );
   }
 
-  const recentTurns = (Array.isArray(history) ? history : [])
-    .slice(-6)
-    .map((m) => ({
-      role: m.isBot ? "model" : "user",
-      parts: [{ text: String(m.text || "").slice(0, 600) }],
-    }));
+  const rawHistory = (Array.isArray(history) ? history : []).slice(-6);
+  // Tránh lặp 2 lượt user liên tiếp nếu client gửi kèm tin nhắn hiện tại trong history
+  if (rawHistory.length) {
+    const last = rawHistory[rawHistory.length - 1];
+    if (last && !last.isBot && String(last.text || "").trim() === rawText) {
+      rawHistory.pop();
+    }
+  }
+  const recentTurns = rawHistory.map((m) => ({
+    role: m.isBot ? "model" : "user",
+    parts: [{ text: String(m.text || "").slice(0, 600) }],
+  }));
+
+  const wantsEnglish =
+    String(lang || "").toLowerCase().startsWith("en") ||
+    (!/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(rawText) &&
+      /\b(i have|symptom|doctor|hospital|appointment|fever|cough|pain|which department|price|package|hours)\b/i.test(rawText));
+
+  const systemInstruction = wantsEnglish
+    ? `${LIFE_CARE_SYSTEM_PROMPT}\n6. IMPORTANT: The patient is communicating in English. Reply completely in clear, warm, natural English (max 180-220 words).`
+    : LIFE_CARE_SYSTEM_PROMPT;
 
   const userPrompt =
     `NGỮ CẢNH HỆ THỐNG THỜI GIAN THỰC:\n${contextParts.join("\n\n")}\n\n` +
@@ -524,7 +542,7 @@ async function chat({
   // 4. Gọi Gemini qua Smart Key Pool (tự xoay token khi 429 / hết hạn) + Fallback tầng 3
   const llmRes = await aiKeyPool.callGeminiWithRotation({
     contents,
-    systemInstruction: LIFE_CARE_SYSTEM_PROMPT,
+    systemInstruction,
     fetchImpl,
   });
 

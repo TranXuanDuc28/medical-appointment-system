@@ -67,6 +67,7 @@ const DEFAULT_MESSAGE = {
 const AIAssistant = () => {
   const history = useHistory();
   const patientInfo = useSelector((state) => state.patient?.patientInfo);
+  const language = useSelector((state) => state.app?.language || "vi");
   const [showChat, setShowChat] = useState(
     () => localStorage.getItem("ai_chat_open") === "true"
   );
@@ -158,6 +159,7 @@ const AIAssistant = () => {
     }
 
     const userMsg = { id: Date.now(), text, isBot: false };
+    const priorHistory = messages.slice(-8).map((m) => ({ isBot: m.isBot, text: m.text }));
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
     setInputText("");
@@ -166,8 +168,8 @@ const AIAssistant = () => {
     try {
       const res = await axios.post("/api/chatbot/message", {
         message: text,
-        history: nextHistory.slice(-8).map((m) => ({ isBot: m.isBot, text: m.text })),
-        lang: "vi",
+        history: priorHistory,
+        lang: language === "en" ? "en" : "vi",
       });
       const payload = res && res.errCode === 0 && res.data ? res.data : null;
       const botMsg = payload
