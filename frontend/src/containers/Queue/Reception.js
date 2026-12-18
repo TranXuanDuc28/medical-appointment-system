@@ -1295,8 +1295,8 @@ export default function Reception() {
           <div className="rc-hero-left">
             <div className="rc-hero-icon"><Hospital size={23} strokeWidth={2} /></div>
             <div>
-              <h2>{txt.heroTitle}</h2>
-              <p>{txt.heroSub}</p>
+              <h2>{canWalkIn ? txt.heroTitle : txt.heroTitleCheckinOnly}</h2>
+              <p>{canWalkIn ? txt.heroSub : txt.heroSubCheckinOnly}</p>
             </div>
           </div>
 

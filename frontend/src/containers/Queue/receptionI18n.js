@@ -2,6 +2,8 @@ const T = {
   vi: {
     heroTitle: "Quầy tiếp đón & Cấp số khám",
     heroSub: "Check-in lịch hẹn trực tuyến, đăng ký vãng lai và theo dõi hàng đợi các phòng",
+    heroTitleCheckinOnly: "Hỗ trợ Check-in lịch hẹn",
+    heroSubCheckinOnly: "Check-in lịch hẹn trực tuyến và theo dõi hàng đợi các phòng khám",
     tabCheckin: "Check-in lịch hẹn",
     tabWalkin: "Bệnh nhân vãng lai",
     tabRooms: "Tình trạng phòng",
@@ -196,6 +198,8 @@ const T = {
   en: {
     heroTitle: "Reception & Queue Desk",
     heroSub: "Check in online appointments, register walk-in patients, and monitor clinic queues",
+    heroTitleCheckinOnly: "Appointment Check-in Support",
+    heroSubCheckinOnly: "Check in online appointments and monitor clinic queues",
     tabCheckin: "Appointment Check-in",
     tabWalkin: "Walk-in Patient",
     tabRooms: "Room Status",

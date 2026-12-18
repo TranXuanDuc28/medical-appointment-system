@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Modal, Button } from "react-bootstrap";
 import {
@@ -9,7 +8,6 @@ import {
   CheckCircle2,
   Clock,
   FileText,
-  QrCode,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -178,9 +176,6 @@ export default function Triage() {
             {data && data.generatedAt && (
               <span className="tr-updated">{txt.updatedAt(formatHm(data.generatedAt))}</span>
             )}
-            <Link to="/reception" className="tr-action-btn ghost">
-              <QrCode size={15} strokeWidth={2} /> {txt.checkinLink}
-            </Link>
             <button type="button" className="tr-action-btn" onClick={load} disabled={loading}>
               <RefreshCw size={15} strokeWidth={2} className={loading ? "tr-spin" : ""} /> {txt.refresh}
             </button>
