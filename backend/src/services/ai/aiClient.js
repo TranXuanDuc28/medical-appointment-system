@@ -116,8 +116,12 @@ class AiClient {
     return out;
   }
 
-  triage(text) {
-    return this._request("POST", "/triage", { text });
+  async triage(text) {
+    const res = await this._request("POST", "/triage", { text });
+    if (res && res.errCode === 0 && res.data && typeof res.data === "object") {
+      return res.data;
+    }
+    return res;
   }
 
   health() {
