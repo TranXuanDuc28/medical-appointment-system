@@ -1,87 +1,73 @@
 .manage-cashier-container {
-  padding: 24px 3%;
-  background: #f8fafc;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 20px 24px 44px;
   min-height: calc(100vh - 60px);
   color: #0f172a;
 
-  /* Header Section */
+  /* Header Card */
   .cashier-page-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
+    margin-bottom: 18px;
     flex-wrap: wrap;
     gap: 16px;
+    background: #ffffff;
+    border: 1px solid #dce7e4;
+    border-radius: 16px;
+    padding: 16px 22px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 
     .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+
+      .header-icon-tile {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #e8f7f3;
+        color: #0f766e;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
       .header-title {
-        font-size: 24px;
+        font-size: 20px;
         font-weight: 800;
         color: #0f172a;
         margin: 0;
-        display: flex;
-        align-items: center;
-        letter-spacing: -0.5px;
+        letter-spacing: -0.3px;
       }
 
       .header-desc {
-        font-size: 13.5px;
+        font-size: 13px;
         color: #64748b;
-        margin: 4px 0 0 0;
+        margin: 3px 0 0 0;
       }
     }
 
     .header-right {
-      .cashier-badge {
-        display: flex;
+      .live-pill {
+        background: #e8f7f3;
+        color: #0f766e;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 7px 14px;
+        border-radius: 999px;
+        display: inline-flex;
         align-items: center;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 8px 16px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-        gap: 12px;
+        gap: 7px;
 
-        .cashier-avatar {
-          font-size: 28px;
-          color: #0f766e;
-        }
-
-        .cashier-info {
-          line-height: 1.25;
-
-          .cashier-role {
-            font-size: 11px;
-            color: #64748b;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-          }
-
-          .cashier-name {
-            font-size: 14px;
-            font-weight: 700;
-            color: #0f172a;
-          }
-        }
-
-        .live-pill {
-          background: #ecfdf5;
-          color: #059669;
-          font-size: 11.5px;
-          font-weight: 700;
-          padding: 3px 8px;
-          border-radius: 20px;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-
-          .live-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #10b981;
-          }
+        .live-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #10b981;
         }
       }
     }
@@ -104,37 +90,37 @@
 
     .stat-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #dce7e4;
       border-radius: 16px;
       padding: 18px 20px;
       display: flex;
       align-items: center;
       gap: 16px;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
       cursor: pointer;
-      transition: all 0.25s ease;
+      transition: all 0.2s ease;
 
       &:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
       }
 
       &.card-active {
         border-color: #0f766e;
-        box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.2);
+        box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.18);
       }
 
       .stat-icon {
-        width: 52px;
-        height: 52px;
-        border-radius: 14px;
+        width: 48px;
+        height: 48px;
+        border-radius: 13px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 22px;
+        flex-shrink: 0;
 
         &.total {
-          background: #f2faf8;
+          background: #e8f7f3;
           color: #0f766e;
         }
 
@@ -149,8 +135,8 @@
         }
 
         &.revenue {
-          background: #faf5ff;
-          color: #9333ea;
+          background: #e8f7f3;
+          color: #0f766e;
         }
       }
 
@@ -175,16 +161,16 @@
   /* Toolbar & Filter Bar */
   .cashier-toolbar {
     background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 14px 20px;
-    margin-bottom: 20px;
+    border: 1px solid #dce7e4;
+    border-radius: 14px;
+    padding: 12px 18px;
+    margin-bottom: 18px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 14px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02);
 
     .toolbar-left {
       display: flex;
@@ -195,7 +181,8 @@
 
       .search-input-wrap {
         position: relative;
-        width: 320px;
+        width: 380px;
+        max-width: 100%;
 
         @media (max-width: 768px) {
           width: 100%;
@@ -351,10 +338,44 @@
   /* Table Card */
   .cashier-table-card {
     background: #ffffff;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #dce7e4;
     border-radius: 16px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+    box-shadow: 0 3px 14px rgba(15, 23, 42, 0.03);
     overflow: hidden;
+
+    .empty-cashier-box {
+      .empty-icon-wrap {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        background: #f1f5f9;
+        color: #64748b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 14px;
+      }
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .doctor-main-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .payment-method-badge,
+    .status-badge,
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
 
     .table-loading-box {
       text-align: center;
