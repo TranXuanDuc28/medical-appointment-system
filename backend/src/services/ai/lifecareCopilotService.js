@@ -156,7 +156,9 @@ async function fetchLiveDoctorsAndSlots({ specialtyHint = "", queryNorm = "", li
     });
 
     scored.sort((a, b) => b.score - a.score || b.slots.length - a.slots.length || a.id - b.id);
-    return scored.slice(0, limit).map(({ score, ...rest }) => rest);
+    const matched = scored.filter((d) => d.score > 0);
+    const selected = matched.length > 0 ? matched.slice(0, limit) : scored.slice(0, limit);
+    return selected.map(({ score, ...rest }) => rest);
   } catch (e) {
     logger.warn(`[Copilot] fetchLiveDoctorsAndSlots error: ${e.message}`);
     return [];
@@ -200,6 +202,17 @@ async function fetchLiveWaitSummary() {
   }
 }
 
+const CITATION_STOPWORDS = new Set([
+  "toi", "ban", "minh", "anh", "chi", "cua", "cho", "voi", "nay", "nao", "nen",
+  "kham", "benh", "vien", "chuyen", "khoa", "bac", "con", "lich", "khong", "vai",
+  "ngay", "dau", "som", "phong", "ngua", "nguoi", "lon", "tre", "cach", "huong",
+  "dan", "trieu", "chung", "giup", "xem", "bao", "nhieu", "gia", "goi", "hien",
+  "tai", "dong", "muc", "biet", "them", "the", "duoc", "mot", "hai", "nhung",
+  "cac", "trong", "ngoai", "tren", "duoi", "sau", "truoc", "can", "phai", "khi",
+  "nhu", "hay", "hoac", "rat", "hoi", "nhe", "nang", "kem", "van", "dang", "life",
+  "care", "tong", "quat", "suc", "khoe", "dinh", "ky",
+]);
+
 async function fetchGroundedCitations(queryNorm, specialtyHint = "") {
   try {
     const handbooks = await db.sequelize.query(
@@ -210,21 +223,37 @@ async function fetchGroundedCitations(queryNorm, specialtyHint = "") {
        LIMIT 30`,
       { type: db.Sequelize.QueryTypes.SELECT }
     );
-    const tokens = normalizeVi(`${queryNorm} ${specialtyHint}`)
-      .split(/\s+/)
-      .filter((w) => w.length >= 3);
-    if (!tokens.length) return [];
+    const cleanText = normalizeVi(`${queryNorm} ${specialtyHint}`).replace(/[^a-z0-9\s]/g, " ");
+    const words = cleanText.split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+
+    const hintNorm = normalizeVi(specialtyHint).replace(/[^a-z0-9\s]/g, " ").trim();
+    const bigrams = new Set();
+    for (let i = 0; i < words.length - 1; i++) {
+      const a = words[i];
+      const b = words[i + 1];
+      if (a.length < 2 || b.length < 2) continue;
+      if (CITATION_STOPWORDS.has(a) && CITATION_STOPWORDS.has(b)) continue;
+      bigrams.add(`${a} ${b}`);
+    }
+    const unigrams = new Set(words.filter((w) => w.length >= 4 && !CITATION_STOPWORDS.has(w)));
 
     const ranked = handbooks
       .map((h) => {
-        const hay = normalizeVi(`${h.title || ""} ${h.category || ""}`);
+        const hay = ` ${normalizeVi(`${h.title || ""} ${h.category || ""}`).replace(/[^a-z0-9\s]/g, " ")} `;
         let score = 0;
-        for (const tk of tokens) {
-          if (hay.includes(tk)) score += 1;
+        if (hintNorm && hintNorm.length >= 4 && hay.includes(` ${hintNorm} `)) {
+          score += 6;
+        }
+        for (const bg of bigrams) {
+          if (hay.includes(` ${bg} `)) score += 4;
+        }
+        for (const ug of unigrams) {
+          if (hay.includes(` ${ug} `)) score += 1;
         }
         return { id: Number(h.id), title: h.title, category: h.category, score };
       })
-      .filter((x) => x.score > 0)
+      .filter((x) => x.score >= 3)
       .sort((a, b) => b.score - a.score)
       .slice(0, 2);
 
