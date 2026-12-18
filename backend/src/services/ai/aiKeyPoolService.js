@@ -12,11 +12,13 @@ const KEY_STATUS = {
   DISABLED: "DISABLED",
 };
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const FALLBACK_MODELS = [
   DEFAULT_MODEL,
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
 ].filter((v, i, arr) => v && arr.indexOf(v) === i);
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -510,8 +512,14 @@ async function callGeminiWithRotation({
           error: msg.slice(0, 180),
         });
 
-        // Nếu model không tồn tại (404), thử model fallback khác trên cùng key
-        if (statusCode === 404 || msg.toLowerCase().includes("not found")) {
+        // Nếu model không tồn tại hoặc đã ngừng hỗ trợ (404 / no longer available), thử model fallback mới hơn trên cùng key
+        const lowerMsg = msg.toLowerCase();
+        if (
+          statusCode === 404 ||
+          lowerMsg.includes("not found") ||
+          lowerMsg.includes("no longer available") ||
+          lowerMsg.includes("deprecated")
+        ) {
           continue;
         }
 
@@ -547,37 +555,60 @@ async function testKey(id, fetchImpl = global.fetch) {
     throw err;
   }
   const apiKey = decryptSecret(row.keyEncrypted);
-  const modelName = row.modelName || DEFAULT_MODEL;
+  const modelsToTry = [row.modelName, ...FALLBACK_MODELS].filter(
+    (m, i, arr) => m && arr.indexOf(m) === i
+  );
   const started = Date.now();
-  try {
-    await invokeGeminiRest({
-      apiKey,
-      modelName,
-      contents: [{ role: "user", parts: [{ text: "Reply OK" }] }],
-      generationConfig: { maxOutputTokens: 8, temperature: 0 },
-      fetchImpl,
-      timeoutMs: 12000,
-    });
-    await recordSuccess(row.id);
-    const updated = await db.AiApiKey.findByPk(id);
-    return {
-      ok: true,
-      latencyMs: Date.now() - started,
-      key: sanitizeKeyRow(updated),
-    };
-  } catch (err) {
-    const statusCode = err.statusCode || 500;
-    const verdict = await recordFailure(row.id, statusCode, err.message);
-    const updated = await db.AiApiKey.findByPk(id);
-    return {
-      ok: false,
-      latencyMs: Date.now() - started,
-      statusCode,
-      error: err.message,
-      verdict,
-      key: sanitizeKeyRow(updated),
-    };
+  let lastErr = null;
+
+  for (const modelName of modelsToTry) {
+    try {
+      await invokeGeminiRest({
+        apiKey,
+        modelName,
+        contents: [{ role: "user", parts: [{ text: "Reply OK" }] }],
+        generationConfig: { maxOutputTokens: 8, temperature: 0 },
+        fetchImpl,
+        timeoutMs: 12000,
+      });
+      if (modelName !== row.modelName) {
+        await db.AiApiKey.update({ modelName }, { where: { id: row.id } });
+      }
+      await recordSuccess(row.id);
+      const updated = await db.AiApiKey.findByPk(id);
+      return {
+        ok: true,
+        modelUsed: modelName,
+        latencyMs: Date.now() - started,
+        key: sanitizeKeyRow(updated),
+      };
+    } catch (err) {
+      lastErr = err;
+      const lowerMsg = String(err.message || "").toLowerCase();
+      if (
+        err.statusCode === 404 ||
+        lowerMsg.includes("not found") ||
+        lowerMsg.includes("no longer available") ||
+        lowerMsg.includes("deprecated")
+      ) {
+        continue;
+      }
+      break;
+    }
   }
+
+  const statusCode = (lastErr && lastErr.statusCode) || 500;
+  const errMsg = (lastErr && lastErr.message) || "Không thể kết nối Gemini API";
+  const verdict = await recordFailure(row.id, statusCode, errMsg);
+  const updated = await db.AiApiKey.findByPk(id);
+  return {
+    ok: false,
+    latencyMs: Date.now() - started,
+    statusCode,
+    error: errMsg,
+    verdict,
+    key: sanitizeKeyRow(updated),
+  };
 }
 
 module.exports = {
