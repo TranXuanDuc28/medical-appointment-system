@@ -1327,7 +1327,7 @@ export default function Reception() {
           </div>
         </div>
 
-        <div className="rc-layout">
+        <div className={`rc-layout${tab === "rooms" ? " is-full" : ""}`}>
           <div className="rc-main">
             {tab === "checkin" && (
               <CheckInPanel
@@ -1351,12 +1351,14 @@ export default function Reception() {
             {tab === "rooms" && <RoomStatusPanel txt={txt} />}
           </div>
 
-          <aside className="rc-side">
-            {result
-              ? <TicketResult result={result} onClear={() => setResult(null)} onTicketUpdated={handleTicketUpdated} txt={txt} lang={lang} />
-              : <TicketPlaceholder tab={tab} txt={txt} />}
-            <RecentList items={recent} onSelect={(item) => setResult(item.payload)} txt={txt} />
-          </aside>
+          {tab !== "rooms" && (
+            <aside className="rc-side">
+              {result
+                ? <TicketResult result={result} onClear={() => setResult(null)} onTicketUpdated={handleTicketUpdated} txt={txt} lang={lang} />
+                : <TicketPlaceholder tab={tab} txt={txt} />}
+              <RecentList items={recent} onSelect={(item) => setResult(item.payload)} txt={txt} />
+            </aside>
+          )}
         </div>
       </div>
     </div>

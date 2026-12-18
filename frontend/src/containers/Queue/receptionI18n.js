@@ -158,7 +158,7 @@ const T = {
 
     placeholderTitle: "Phiếu số thứ tự khám",
     placeholderCheckin: "Quét mã QR, nhập mã vé hoặc bấm Check-in trên danh sách lịch hẹn hôm nay.",
-    placeholderWalkin: "Điền thông tin bệnh nhân bên trái rồi bấm cấp số để hiển thị phiếu in tại đây.",
+    placeholderWalkin: "Bấm \"Đăng ký vãng lai mới\" hoặc chọn một hồ sơ bên trái để xem/in phiếu số thứ tự.",
     placeholderRooms: "Bấm chọn một phiếu trong danh sách Tiếp nhận hôm nay bên dưới để xem hoặc in lại.",
     recentTitle: "Tiếp nhận hôm nay",
     patientFallback: "Bệnh nhân",
@@ -346,7 +346,7 @@ const T = {
 
     placeholderTitle: "Queue Ticket Preview",
     placeholderCheckin: "Scan a QR code, enter a ticket code, or click Check-in in Today's Appointments.",
-    placeholderWalkin: "Fill in patient details on the left and issue a ticket to preview & print here.",
+    placeholderWalkin: "Click \"New Walk-in\" or select a ticket on the left to preview & print here.",
     placeholderRooms: "Select any ticket in Today's Issued Tickets below to view or reprint.",
     recentTitle: "Today's Issued Tickets",
     patientFallback: "Patient",
