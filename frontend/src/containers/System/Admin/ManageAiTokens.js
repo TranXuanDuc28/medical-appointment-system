@@ -21,9 +21,10 @@ import axios from "../../../axios";
 import "./ManageAiTokens.scss";
 
 const MODEL_OPTIONS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-2.5-flash-lite",
   "gemini-2.5-flash",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
 ];
 
 const STATUS_META = {
@@ -66,7 +67,7 @@ export default function ManageAiTokens() {
   const [addMode, setAddMode] = useState("single");
   const [label, setLabel] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [modelName, setModelName] = useState("gemini-2.5-flash");
+  const [modelName, setModelName] = useState("gemini-3.5-flash-lite");
   const [priority, setPriority] = useState(100);
   const [bulkText, setBulkText] = useState("");
   const [saving, setSaving] = useState(false);

@@ -83,7 +83,7 @@ services:
       PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}
       # Kho API token xoay vòng nằm trong DB (/system/ai-tokens); biến dưới là fallback tuỳ chọn
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
     ports:
       - "${API_PORT:-6969}:6969"
     volumes:
