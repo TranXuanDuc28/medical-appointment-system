@@ -158,14 +158,22 @@ function RolesTab() {
         {!role ? <p className="rb-empty">Chưa có vai trò nào.</p> : (
           <>
             <div className="rb-head">
-              <div>
+              <div className="rb-head-info">
                 <h3>{role.name} <small>({role.code})</small></h3>
                 <p>{role.description || "Chưa có mô tả"}</p>
               </div>
-              {!role.isSystem && <button className="btn btn-outline-danger btn-sm" disabled={busy} onClick={() => setConfirmDelete(true)}>Xoá vai trò</button>}
+              <div className="rb-head-actions">
+                <span className={`rb-dirty-badge ${dirty ? "is-dirty" : ""}`}>
+                  {dirty ? <>Thay đổi: <b className="add">+{added.length}</b> / <b className="del">−{removed.length}</b></> : "Chưa có thay đổi"}
+                </span>
+                <button className="btn btn-outline-secondary btn-sm" disabled={!dirty || busy} onClick={() => setDraft(new Set(saved))}>Hoàn tác</button>
+                <button className="btn btn-primary btn-sm" disabled={!dirty || busy} onClick={save}>Lưu quyền</button>
+                {!role.isSystem && <button className="btn btn-outline-danger btn-sm" disabled={busy} onClick={() => setConfirmDelete(true)}>Xoá vai trò</button>}
+              </div>
             </div>
             {locked && <p className="rb-note">Vai trò ADMIN luôn giữ 5 quyền quản trị (tô xám), để không ai tự khoá mình khỏi hệ thống.</p>}
 
+            <div className="rb-groups-grid">
             {groups.map(([group, items]) => {
               const on = items.filter((p) => draft.has(p.code)).length;
               return (
@@ -187,12 +195,8 @@ function RolesTab() {
                 </fieldset>
               );
             })}
-
-            <div className="rb-save">
-              <span>{dirty ? <>Thay đổi: <b className="add">+{added.length}</b> / <b className="del">−{removed.length}</b></> : "Chưa có thay đổi"}</span>
-              <button className="btn btn-outline-secondary" disabled={!dirty || busy} onClick={() => setDraft(new Set(saved))}>Hoàn tác</button>
-              <button className="btn btn-primary" disabled={!dirty || busy} onClick={save}>Lưu quyền</button>
             </div>
+
             <p className="rb-hint">Quyền có hiệu lực trong vài chục giây (bộ nhớ đệm phía server). Việc gán vai trò cho từng người dùng làm ở mục Quản lý người dùng.</p>
           </>
         )}

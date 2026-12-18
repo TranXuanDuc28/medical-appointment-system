@@ -1,153 +1,108 @@
 @import "../../../styles/common.scss";
+
 .manage-specialty-container {
-  padding: 20px;
-  background-color: #f8f9fa;
-  min-height: 100vh;
+  background: #f4f7f6;
+  min-height: calc(100vh - 60px);
+  padding: 20px 24px 44px;
 
-  @include respond-to(sm) {
-    padding: 0 10px !important;
+  @media (max-width: 600px) {
+    padding: 16px;
   }
 
-  @include respond-to(xs) {
-    padding: 0 8px;
+  .ms-admin-shell {
+    max-width: 1520px;
+    margin: 0 auto;
   }
 
-  .ms-title {
-    text-align: center;
-    margin: 10px 0;
-    text-transform: uppercase;
-    font-size: 17px;
-    font-weight: 600;
+  .ms-header-card {
+    background: #ffffff;
+    border: 1px solid #dce7e4;
+    border-radius: 16px;
+    padding: 18px 22px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 
-    @include respond-to(sm) {
-      font-size: 16px;
-      margin: 8px 0;
+    .ms-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
-    @include respond-to(xs) {
-      font-size: 15px;
-      margin: 6px 0;
+    .ms-header-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #e8f7f3;
+      color: #0f766e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    h2 {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 3px;
+    }
+
+    p {
+      font-size: 13px;
+      color: #64748b;
+      margin: 0;
+    }
+
+    .ms-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
   }
 
-  .card {
-    border: none;
-    border-radius: 12px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
-    transition: box-shadow 0.3s ease;
+  .ms-form-card {
+    background: #ffffff;
+    border: 1px solid #dce7e4;
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 
-    &:hover {
-      box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15) !important;
-    }
     .card-body {
-      padding: 2rem;
-      @include respond-to(sm) {
-        padding: 1.5rem;
-      }
-      @include respond-to(xs) {
-        padding: 1rem;
-      }
-      .previewImage {
-        width: 200px;
-        height: 200px;
-        background-size: contain;
-        background-position: center;
-        background-repeat: no-repeat;
-        border-radius: 8px;
-        margin-bottom: 1rem;
-        margin-top: 1rem;
-        border: 1px solid #dee2e6;
-        cursor: pointer;
-        transition: transform 0.3s ease;
-
-        &:hover {
-          transform: scale(1.05);
-        }
-      }
-      // File input styling
-      input[type="file"] {
-        &::-webkit-file-upload-button {
-          background: #0f766e;
-          border: none;
-          border-radius: 6px;
-          color: white;
-          padding: 0.5rem 1rem;
-          margin-right: 1rem;
-          cursor: pointer;
-          transition: all 0.3s ease;
-
-          &:hover {
-            background: #0f766e;
-          }
-        }
-
-        &::-moz-file-upload-button {
-          background: #0f766e;
-          border: none;
-          border-radius: 6px;
-          color: white;
-          padding: 0.5rem 1rem;
-          margin-right: 1rem;
-          cursor: pointer;
-          transition: all 0.3s ease;
-
-          &:hover {
-            background: #0f766e;
-          }
-        }
-      }
-
-      .btn-save-specialty {
-        border: none;
-        background: orange !important;
-        padding: 8px 12px;
-        min-width: 75px;
-        border-radius: 3px;
-
-        i {
-          font-size: 15px;
-        }
-
-        @include respond-to(sm) {
-          padding: 10px 8px;
-          min-width: 80px;
-          margin: 12px 0;
-          font-size: 14px;
-        }
-
-        @include respond-to(xs) {
-          padding: 8px 6px;
-          min-width: 70px;
-          margin: 10px 0;
-          font-size: 13px;
-          width: 100%;
-        }
-
-        &:hover {
-          opacity: 0.9;
-        }
-      }
+      padding: 22px 24px;
     }
   }
-}
 
-// Additional responsive styles
-@include respond-to(sm) {
-  .manage-specialty-container {
-    .add-new-specialty {
-      text-align: center;
+  .ms-label-ic {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    svg {
+      color: #0f766e;
+      flex-shrink: 0;
     }
   }
-}
 
-@include respond-to(xs) {
-  .manage-specialty-container {
-    .ms-title {
-      margin-bottom: 20px;
-    }
+  .previewImage {
+    margin-top: 10px;
+    height: 120px;
+    width: 180px;
+    border: 1px solid #dce7e4;
+    border-radius: 12px;
+    background: center center no-repeat;
+    background-size: cover;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
 
-    .add-new-specialty {
-      margin-bottom: 25px;
-    }
+  .rc-md-editor {
+    border-radius: 12px;
+    border-color: #dce7e4;
+    overflow: hidden;
   }
 }

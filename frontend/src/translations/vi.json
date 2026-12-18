@@ -31,6 +31,10 @@
   },
   "menu": {
     "admin": {
+      "group-system": "Hệ thống",
+      "group-clinical": "Chuyên môn",
+      "group-operations": "Vận hành",
+      "group-content": "Nội dung",
       "manage-user": "Người dùng",
       "manage-doctor": "Quản lý bác sĩ",
       "manage-admin": "Quản lý admin",

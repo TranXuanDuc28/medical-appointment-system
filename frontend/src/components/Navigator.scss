@@ -26,6 +26,28 @@
         &:hover {
             cursor: pointer;
             background-color: #f2faf8;
+
+            .menu-group-name {
+                color: #0f766e;
+
+                .menu-group-caret {
+                    color: #0f766e;
+                    transform: rotate(180deg);
+                }
+            }
+        }
+
+        &.is-active {
+            background-color: #e8f7f3;
+
+            .menu-group-name {
+                color: #0f766e;
+                font-weight: 700;
+
+                .menu-group-caret {
+                    color: #0f766e;
+                }
+            }
         }
 
         @include respond-to(sm) {
@@ -34,18 +56,30 @@
         }
 
         .menu-group-name {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
             line-height: 36px;
             padding: 0 14px;
             font-size: 13.5px;
             font-weight: 600;
             color: #334155;
             white-space: nowrap;
+            transition: color 0.14s ease;
+
+            .menu-group-caret {
+                color: #94a3b8;
+                flex-shrink: 0;
+                transition: transform 0.18s ease, color 0.14s ease;
+            }
 
             &:hover {
                 color: #0f766e;
             }
 
             @include respond-to(sm) {
+                display: flex;
+                justify-content: space-between;
                 line-height: 44px;
             }
         }

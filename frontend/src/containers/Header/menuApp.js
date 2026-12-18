@@ -1,7 +1,7 @@
 export const adminMenu = [
   {
-    //Quan li nguoi dung
-    name: "menu.admin.manage-user",
+    // Hệ thống: tài khoản, phân quyền, cấu hình vận hành
+    name: "menu.admin.group-system",
     menus: [
       {
         name: "menu.admin.crud-redux",
@@ -15,6 +15,12 @@ export const adminMenu = [
         name: "menu.admin.settings",
         link: "/system/settings",
       },
+    ],
+  },
+  {
+    // Chuyên môn: bác sĩ, chuyên khoa, lịch khám
+    name: "menu.admin.group-clinical",
+    menus: [
       {
         name: "menu.admin.manage-doctor",
         link: "/system/manage-doctor",
@@ -24,19 +30,14 @@ export const adminMenu = [
         link: "/system/manage-specialty",
       },
       {
-        //quản lý kế hoạch khám bệnh của bác sĩ
         name: "menu.doctor.manage-schedule",
         link: "/doctor/manage-schedule",
-      },
-      {
-        name: "menu.doctor.chat-patient",
-        link: "/doctor/chat",
       },
     ],
   },
   {
-    //quản lý phòng khám
-    name: "menu.admin.hospital",
+    // Vận hành: thông tin bệnh viện, điều phối hàng đợi, tin nhắn
+    name: "menu.admin.group-operations",
     menus: [
       {
         name: "menu.admin.manage-hospital",
@@ -46,32 +47,20 @@ export const adminMenu = [
         name: "menu.coordinator.heatmap",
         link: "/coordinator",
       },
-    ],
-  },
-  {
-    //quản lý chuyên khoa
-    name: "menu.admin.specialty",
-    menus: [
       {
-        name: "menu.admin.manage-specialty",
-        link: "/system/manage-specialty",
+        name: "menu.doctor.chat-patient",
+        link: "/doctor/chat",
       },
     ],
   },
   {
-    //quản lý cẩm nang
-    name: "menu.admin.handbook",
+    // Nội dung: cẩm nang sống khỏe, bộ câu hỏi trắc nghiệm
+    name: "menu.admin.group-content",
     menus: [
       {
         name: "menu.admin.manage-handbook",
         link: "/system/manage-handbook",
       },
-    ],
-  },
-  {
-    //quản lý câu hỏi sức khỏe
-    name: "menu.admin.manage-question",
-    menus: [
       {
         name: "menu.admin.manage-question",
         link: "/system/manage-question",

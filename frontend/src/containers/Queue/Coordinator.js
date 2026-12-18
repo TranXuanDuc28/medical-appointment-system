@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import { Activity, RefreshCw } from "lucide-react";
 import moment from "moment";
 import queueApi from "../../services/queueServices";
 import { errorText, minutesText } from "./queueUtils";
@@ -116,7 +117,7 @@ function HeatmapTab({ canTransfer }) {
     <div>
       <div className="co-bar">
         <label>Ngày <input type="date" className="form-control" value={date} max={today()} onChange={(e) => { setDate(e.target.value || today()); setSelected(null); }} /></label>
-        <button className="co-link" onClick={load}>Làm mới</button>
+        <button className="co-link" onClick={load}><RefreshCw size={14} /><span>Làm mới</span></button>
         {data && <span className={`co-live ${data.live ? "on" : ""}`}>{data.live ? "Trực tiếp (15 giây/lần)" : "Số liệu đã qua – không có màu tải"}</span>}
       </div>
       {error && <div className="co-error">{error}</div>}
@@ -262,13 +263,29 @@ export default function Coordinator() {
   const canTransfer = !!userInfo && userInfo.roleId === "R7";
   return (
     <div className="co-page">
-      <div className="co-tabs">
-        <button className={tab === "heatmap" ? "on" : ""} onClick={() => setTab("heatmap")}>Bản đồ nhiệt phòng khám</button>
-        <button className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>Thống kê</button>
-        <button className={tab === "eta" ? "on" : ""} onClick={() => setTab("eta")}>Độ chính xác ETA</button>
-        <button className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>Đánh giá</button>
+      <div className="co-header-card">
+        <div className="co-header-left">
+          <div className="co-header-icon">
+            <Activity size={22} />
+          </div>
+          <div>
+            <h2>Điều phối &amp; Thống kê vận hành</h2>
+            <p>
+              Theo dõi tải phòng khám theo thời gian thực, thống kê lượt khám,
+              độ chính xác ETA và đánh giá bệnh nhân.
+            </p>
+          </div>
+        </div>
+        <div className="co-tabs">
+          <button className={tab === "heatmap" ? "on" : ""} onClick={() => setTab("heatmap")}>Bản đồ nhiệt phòng khám</button>
+          <button className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>Thống kê</button>
+          <button className={tab === "eta" ? "on" : ""} onClick={() => setTab("eta")}>Độ chính xác ETA</button>
+          <button className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>Đánh giá</button>
+        </div>
       </div>
-      {tab === "heatmap" ? <HeatmapTab canTransfer={canTransfer} /> : tab === "stats" ? <StatsTab /> : tab === "eta" ? <EtaAccuracy /> : <FeedbackSummary />}
+      <div className="co-panel">
+        {tab === "heatmap" ? <HeatmapTab canTransfer={canTransfer} /> : tab === "stats" ? <StatsTab /> : tab === "eta" ? <EtaAccuracy /> : <FeedbackSummary />}
+      </div>
     </div>
   );
 }

@@ -2,17 +2,19 @@ import React, { Component, Fragment } from 'react';
 import { Link, withRouter } from 'react-router-dom';
 import { FormattedMessage } from 'react-intl';
 import { connect } from 'react-redux';
+import { ChevronDown } from 'lucide-react';
 
 import './Navigator.scss';
 
 class MenuGroup extends Component {
 
     render() {
-        const { name, children } = this.props;
+        const { name, active, children } = this.props;
         return (
-            <li className="menu-group">
+            <li className={"menu-group" + (active ? " is-active" : "")}>
                 <div className="menu-group-name">
                     <FormattedMessage id={name} />
+                    <ChevronDown size={14} strokeWidth={2.2} className="menu-group-caret" />
                 </div>
                 <ul className="menu-list list-unstyled">
                     {children}
@@ -191,9 +193,14 @@ class Navigator extends Component {
                 <ul className="navigator-menu list-unstyled">
                     {
                         menus.map((group, groupIndex) => {
+                            const isGroupActive =
+                                Array.isArray(group.menus) &&
+                                group.menus.some((menu) =>
+                                    this.isMenuHasSubMenuActive(location, menu.subMenus, menu.link)
+                                );
                             return (
                                 <Fragment key={groupIndex}>
-                                    <MenuGroupWithRouter name={group.name}>
+                                    <MenuGroupWithRouter name={group.name} active={isGroupActive}>
                                         {group.menus ? (
                                             group.menus.map((menu, menuIndex) => {
                                                 const isMenuHasSubMenuActive = this.isMenuHasSubMenuActive(location, menu.subMenus, menu.link);
