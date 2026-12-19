@@ -1,17 +1,88 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { Link, Redirect, useHistory, useLocation, useParams } from "react-router-dom";
 import { ArrowLeftRight, HeartPulse, LogOut, Monitor, Users, Volume2 } from "lucide-react";
 import queueApi from "../../services/queueServices";
 import { postLogout } from "../../services/userServices";
-import { processLogout } from "../../store/actions";
+import { changeLanguage, processLogout } from "../../store/actions";
 import useQueueSocket from "../../hooks/useQueueSocket";
 import { formatClock } from "./queueUtils";
 import "./TvDisplay.scss";
 
-const formatViDate = (d) => {
+const TV_TEXT = {
+  vi: {
+    brandName: "Bệnh viện Quốc tế Life Care",
+    brandSub: "Hệ thống hiển thị hàng đợi phòng chờ",
+    pickTitle: "Chọn phòng khám cho màn hình TV",
+    floor: (f) => `Tầng ${f}`,
+    emptyRooms: "Chưa có phòng nào. Quản trị viên cần tạo phòng khám trước.",
+    enterRoomId: "Hoặc nhập ID phòng:",
+    roomIdPh: "VD: 1",
+    openScreen: "Mở màn hình",
+    pickHint: "Phòng đã mở sẽ được nhớ cho lần sau; muốn đổi phòng, mở /tv?chon=1.",
+    logout: "Đăng xuất",
+    switchRoom: "Đổi phòng",
+    live: "Trực tiếp",
+    offline: "Mất kết nối – tự tải lại",
+    connErr: "Lỗi kết nối",
+    callingLabel: "MỜI SỐ THỨ TỰ",
+    inProgress: "Đang khám trong phòng",
+    inviteDoc: (doc) => `Xin mời vào gặp bác sĩ ${doc}`,
+    noCalled: "Chưa có số được gọi",
+    idleGuide: "Quý khách vui lòng chú ý theo dõi màn hình và lắng nghe loa thông báo khi đến lượt",
+    othersServing: (list) => `Đang khám/gọi thêm: ${list}`,
+    nextLabel: "SỐ KẾ TIẾP",
+    waitingCount: (n) => `${n} chờ`,
+    emptyNext: "Không có người chờ",
+    emptyNextSub: "Danh sách tự cập nhật khi có bệnh nhân mới",
+    footInfo: "Bệnh viện Quốc tế Life Care · Vui lòng chuẩn bị phiếu số thứ tự khi đến lượt · Hotline: 1900-2805",
+    enableAudio: "Kích hoạt loa gọi số (bấm 1 lần)",
+    voiceServer: "Loa tiếng Việt đã bật",
+    voiceBrowser: "Loa tiếng Việt đã bật (giọng trình duyệt)",
+    voiceChime: "Loa đã bật – không kết nối được giọng tiếng Việt, chỉ phát chuông",
+    speaking: "Đang đọc…",
+    repeatNo: "Đọc lại số",
+    testAudio: "Thử loa",
+  },
+  en: {
+    brandName: "Life Care International Hospital",
+    brandSub: "Waiting Room Queue Display System",
+    pickTitle: "Select Clinic Room for Lobby TV",
+    floor: (f) => `Floor ${f}`,
+    emptyRooms: "No active rooms yet. An administrator must create clinic rooms first.",
+    enterRoomId: "Or enter Room ID:",
+    roomIdPh: "e.g., 1",
+    openScreen: "Open Display",
+    pickHint: "The selected room is remembered automatically; open /tv?chon=1 to switch rooms.",
+    logout: "Logout",
+    switchRoom: "Switch Room",
+    live: "Live",
+    offline: "Disconnected – auto-retrying",
+    connErr: "Connection error",
+    callingLabel: "CALLING TICKET NUMBER",
+    inProgress: "Examination in progress",
+    inviteDoc: (doc) => `Please proceed to Dr. ${doc}`,
+    noCalled: "No ticket called yet",
+    idleGuide: "Please watch the display and listen for the voice announcement when your number is called",
+    othersServing: (list) => `Also serving/calling: ${list}`,
+    nextLabel: "NEXT IN QUEUE",
+    waitingCount: (n) => `${n} waiting`,
+    emptyNext: "No patients waiting",
+    emptyNextSub: "The queue updates automatically as patients check in",
+    footInfo: "Life Care International Hospital · Please have your queue ticket ready when called · Hotline: 1900-2805",
+    enableAudio: "Enable Voice Announcement (click once)",
+    voiceServer: "Voice announcement active",
+    voiceBrowser: "Voice announcement active (browser voice)",
+    voiceChime: "Audio active – chime-only fallback mode",
+    speaking: "Announcing…",
+    repeatNo: "Repeat Call",
+    testAudio: "Test Audio",
+  },
+};
+
+const formatTvDate = (d, lang) => {
   try {
-    const raw = d.toLocaleDateString("vi-VN", {
+    const raw = d.toLocaleDateString(lang === "en" ? "en-US" : "vi-VN", {
       weekday: "long",
       day: "2-digit",
       month: "2-digit",
@@ -78,6 +149,9 @@ export default function TvDisplay() {
   const history = useHistory();
   const location = useLocation();
   const dispatch = useDispatch();
+  const language = useSelector((s) => (s.app && s.app.language) || "vi");
+  const lang = language === "en" ? "en" : "vi";
+  const txt = TV_TEXT[lang];
 
   const [typedRoom, setTypedRoom] = useState("");
   const [display, setDisplay] = useState(null);
@@ -203,7 +277,7 @@ export default function TvDisplay() {
     handlers: {
       QUEUE_UPDATED: (snap) => { setDisplay(snap); setError(""); },
       TICKET_CALLED: onCalled,
-      ERROR: (e) => setError((e && e.message) || "Lỗi kết nối"),
+      ERROR: (e) => setError((e && e.message) || txt.connErr),
     },
   });
 
@@ -240,11 +314,11 @@ export default function TvDisplay() {
             <HeartPulse size={22} strokeWidth={2.2} />
           </span>
           <div>
-            <div className="tv-picker-brand-name">Bệnh viện Quốc tế Life Care</div>
-            <div className="tv-picker-brand-sub">Hệ thống hiển thị hàng đợi phòng chờ</div>
+            <div className="tv-picker-brand-name">{txt.brandName}</div>
+            <div className="tv-picker-brand-sub">{txt.brandSub}</div>
           </div>
         </div>
-        <h1><Monitor size={28} strokeWidth={2} /> Chọn phòng khám cho màn hình TV</h1>
+        <h1><Monitor size={28} strokeWidth={2} /> {txt.pickTitle}</h1>
         {error && <p className="tv-error">{error}</p>}
         {activeRooms.length > 0 && (
           <ul className="tv-room-list">
@@ -254,23 +328,23 @@ export default function TvDisplay() {
                   <span className="tv-room-pick-code">{r.code || `P${r.id}`}</span>
                   <span className="tv-room-pick-name">{r.name}</span>
                   {r.floor !== null && r.floor !== undefined && (
-                    <span className="tv-room-pick-floor">Tầng {r.floor}</span>
+                    <span className="tv-room-pick-floor">{txt.floor(r.floor)}</span>
                   )}
                 </Link>
               </li>
             ))}
           </ul>
         )}
-        {!error && activeRooms.length === 0 && <p className="tv-picker-empty">Chưa có phòng nào. Quản trị viên cần tạo phòng khám trước.</p>}
+        {!error && activeRooms.length === 0 && <p className="tv-picker-empty">{txt.emptyRooms}</p>}
         <form onSubmit={go} className="tv-picker-form">
           <div className="tv-picker-input-row">
-            <label>Hoặc nhập ID phòng: <input value={typedRoom} onChange={(e) => setTypedRoom(e.target.value)} inputMode="numeric" placeholder="VD: 1" /></label>
-            <button type="submit">Mở màn hình</button>
+            <label>{txt.enterRoomId} <input value={typedRoom} onChange={(e) => setTypedRoom(e.target.value)} inputMode="numeric" placeholder={txt.roomIdPh} /></label>
+            <button type="submit">{txt.openScreen}</button>
           </div>
-          <small>Phòng đã mở sẽ được nhớ cho lần sau; muốn đổi phòng, mở /tv?chon=1.</small>
+          <small>{txt.pickHint}</small>
         </form>
         <button type="button" className="tv-switch-btn tv-picker-logout" onClick={handleLogout}>
-          <LogOut size={16} strokeWidth={2} /> Đăng xuất
+          <LogOut size={16} strokeWidth={2} /> {txt.logout}
         </button>
       </div>
     );
@@ -283,17 +357,17 @@ export default function TvDisplay() {
     ? [
         display.room.code ? display.room.code : null,
         display.room.floor !== null && display.room.floor !== undefined
-          ? `Tầng ${display.room.floor}`
+          ? txt.floor(display.room.floor)
           : null,
       ].filter(Boolean).join(" · ")
     : "";
 
   const voiceStatusText =
     voiceMode === "server"
-      ? "Loa tiếng Việt đã bật"
+      ? txt.voiceServer
       : voiceMode === "browser"
-        ? "Loa tiếng Việt đã bật (giọng trình duyệt)"
-        : "Loa đã bật – không kết nối được giọng tiếng Việt, chỉ phát chuông";
+        ? txt.voiceBrowser
+        : txt.voiceChime;
 
   return (
     <div className="tv-page">
@@ -312,19 +386,26 @@ export default function TvDisplay() {
 
         <div className="tv-clock-wrap">
           <div className="tv-clock">{formatClock(now)}</div>
-          <div className="tv-date">{formatViDate(now)}</div>
+          <div className="tv-date">{formatTvDate(now, lang)}</div>
         </div>
 
         <div className="tv-head-actions">
           <div className={`tv-conn ${connected ? "on" : "off"}`}>
             <span className="tv-conn-dot" />
-            {connected ? "Trực tiếp" : "Mất kết nối – tự tải lại"}
+            {connected ? txt.live : txt.offline}
           </div>
+          <button
+            type="button"
+            className="tv-switch-btn"
+            onClick={() => dispatch(changeLanguage(lang === "en" ? "vi" : "en"))}
+          >
+            {lang === "en" ? "VI" : "EN"}
+          </button>
           <Link className="tv-switch-btn" to="/tv?chon=1">
-            <ArrowLeftRight size={15} strokeWidth={2} /> Đổi phòng
+            <ArrowLeftRight size={15} strokeWidth={2} /> {txt.switchRoom}
           </Link>
           <button type="button" className="tv-switch-btn" onClick={handleLogout}>
-            <LogOut size={15} strokeWidth={2} /> Đăng xuất
+            <LogOut size={15} strokeWidth={2} /> {txt.logout}
           </button>
         </div>
       </header>
@@ -333,35 +414,35 @@ export default function TvDisplay() {
 
       <main className="tv-main">
         <section className={`tv-serving ${flash && main && flash === main.displayNo ? "flash" : ""} ${!main ? "is-idle" : ""}`}>
-          <div className="tv-label">MỜI SỐ THỨ TỰ</div>
+          <div className="tv-label">{txt.callingLabel}</div>
           <div className={`tv-number ${!main ? "is-empty" : ""}`}>{main ? main.displayNo : "— —"}</div>
           <div className="tv-sub">
             {main
-              ? (main.status === "IN_PROGRESS" ? "Đang khám trong phòng" : `Xin mời vào gặp bác sĩ ${main.doctorName}`)
-              : "Chưa có số được gọi"}
+              ? (main.status === "IN_PROGRESS" ? txt.inProgress : txt.inviteDoc(main.doctorName))
+              : txt.noCalled}
           </div>
           {!main && (
             <div className="tv-idle-guide">
-              Quý khách vui lòng chú ý theo dõi màn hình và lắng nghe loa thông báo khi đến lượt
+              {txt.idleGuide}
             </div>
           )}
           {serving.length > 1 && (
-            <div className="tv-others">Đang khám/gọi thêm: {serving.slice(1).map((s) => s.displayNo).join(", ")}</div>
+            <div className="tv-others">{txt.othersServing(serving.slice(1).map((s) => s.displayNo).join(", "))}</div>
           )}
         </section>
 
         <aside className="tv-next">
           <div className="tv-next-head">
-            <div className="tv-label">SỐ KẾ TIẾP</div>
-            {next.length > 0 && <span className="tv-next-count">{next.length} chờ</span>}
+            <div className="tv-label">{txt.nextLabel}</div>
+            {next.length > 0 && <span className="tv-next-count">{txt.waitingCount(next.length)}</span>}
           </div>
           {next.length === 0 ? (
             <div className="tv-empty-wrap">
               <div className="tv-empty-icon">
                 <Users size={30} strokeWidth={1.6} />
               </div>
-              <div className="tv-empty">Không có người chờ</div>
-              <div className="tv-empty-sub">Danh sách tự cập nhật khi có bệnh nhân mới</div>
+              <div className="tv-empty">{txt.emptyNext}</div>
+              <div className="tv-empty-sub">{txt.emptyNextSub}</div>
             </div>
           ) : (
             <ol>
@@ -378,12 +459,12 @@ export default function TvDisplay() {
 
       <footer className="tv-foot">
         <div className="tv-foot-info">
-          Bệnh viện Quốc tế Life Care · Vui lòng chuẩn bị phiếu số thứ tự khi đến lượt · Hotline: 1900-2805
+          {txt.footInfo}
         </div>
         <div className="tv-foot-audio">
           {!audioOn ? (
             <button type="button" className="tv-audio-btn" onClick={enableAudio}>
-              <Volume2 size={20} strokeWidth={2.2} /> Kích hoạt loa gọi số (bấm 1 lần)
+              <Volume2 size={20} strokeWidth={2.2} /> {txt.enableAudio}
             </button>
           ) : (
             <div className="tv-audio-bar">
@@ -391,7 +472,7 @@ export default function TvDisplay() {
                 <Volume2 size={17} strokeWidth={2} /> {voiceStatusText}
               </span>
               <button type="button" className="tv-test-btn" disabled={speaking} onClick={testVoice}>
-                {speaking ? "Đang đọc…" : main ? "Đọc lại số" : "Thử loa"}
+                {speaking ? txt.speaking : main ? txt.repeatNo : txt.testAudio}
               </button>
             </div>
           )}
