@@ -75,7 +75,9 @@ export default function VisitFeedback({ pending, onDone }) {
     <section className="vf-section">
       <h4>Đánh giá lần khám</h4>
       <p className="vf-sub">Ý kiến của bạn giúp phòng khám giảm thời gian chờ và phục vụ tốt hơn.</p>
-      {pending.map((p) => <FeedbackCard key={p.visitId} item={p} onDone={onDone} />)}
+      <div className="vf-cards-list">
+        {pending.map((p) => <FeedbackCard key={p.visitId} item={p} onDone={onDone} />)}
+      </div>
     </section>
   );
 }

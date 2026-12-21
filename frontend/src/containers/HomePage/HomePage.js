@@ -100,7 +100,7 @@ class HomePage extends Component {
         {
           breakpoint: 576, // Dưới 576px
           settings: {
-            slidesToShow: 2,
+            slidesToShow: 1,
             slidesToScroll: 1,
           },
         },

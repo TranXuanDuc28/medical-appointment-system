@@ -83,6 +83,35 @@
         color: #0f766e;
       }
     }
+
+    @media (max-width: 640px) {
+      padding: 10px 0;
+
+      .breadcrumb-content {
+        display: block;
+        font-size: 13px;
+        line-height: 1.55;
+
+        .crumb-item {
+          display: inline-flex;
+          vertical-align: -2px;
+        }
+
+        .crumb-divider {
+          display: inline;
+          vertical-align: -2px;
+          margin: 0 5px;
+        }
+
+        .crumb-active {
+          display: inline;
+        }
+      }
+
+      .btn-back-nav {
+        display: none;
+      }
+    }
   }
 
   /* 1. Editorial Specialist Hero Masthead (Sage Mist #e6efed + teal depth) */

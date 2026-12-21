@@ -169,6 +169,39 @@
         color: #0f766e;
       }
     }
+
+    @media (max-width: 640px) {
+      padding: 10px 0;
+
+      .hb-breadcrumb {
+        display: block;
+        font-size: 13px;
+        line-height: 1.55;
+
+        button {
+          display: inline-flex;
+          vertical-align: -2px;
+        }
+
+        .sep-ic {
+          display: inline;
+          vertical-align: -2px;
+          margin: 0 5px;
+        }
+
+        .current {
+          display: inline;
+          white-space: normal;
+          overflow: visible;
+          text-overflow: clip;
+          max-width: none;
+        }
+      }
+
+      .btn-back-list {
+        display: none;
+      }
+    }
   }
 
   /* Editorial Article Masthead (Calm Sage Mist #e6efed — zero dark gradients) */
@@ -792,6 +825,12 @@
       margin-bottom: 26px;
       flex-wrap: wrap;
 
+      @media (max-width: 600px) {
+        flex-wrap: nowrap;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+
       .related-script-eyebrow {
         display: block;
         font-family: "Dancing Script", cursive;
@@ -808,6 +847,10 @@
         font-weight: 800;
         color: #0f172a;
         letter-spacing: -0.015em;
+
+        @media (max-width: 600px) {
+          font-size: 20px;
+        }
       }
 
       .btn-view-all-hb {
@@ -821,8 +864,15 @@
         padding: 8px 18px;
         font-size: 13.5px;
         font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
         cursor: pointer;
         transition: all 0.18s ease;
+
+        @media (max-width: 600px) {
+          padding: 6px 12px;
+          font-size: 12px;
+        }
 
         &:hover {
           background: #0f766e;
@@ -842,7 +892,24 @@
       }
 
       @media (max-width: 600px) {
-        grid-template-columns: 1fr;
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        gap: 12px;
+        padding: 2px 2px 10px;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+
+        .related-card {
+          flex: 0 0 82%;
+          min-width: 0;
+          scroll-snap-align: start;
+        }
       }
     }
 

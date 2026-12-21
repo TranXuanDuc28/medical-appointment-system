@@ -14,10 +14,31 @@ class HandBook extends Component {
   state = {
     handbooks: [],
     loading: true,
+    isMobile: typeof window !== "undefined" ? window.innerWidth <= 768 : false,
   };
 
   async componentDidMount() {
     this.getAllHandBook();
+    if (typeof window !== "undefined" && window.matchMedia) {
+      this._mql = window.matchMedia("(max-width: 768px)");
+      this._handleMedia = (e) => this.setState({ isMobile: e.matches });
+      this.setState({ isMobile: this._mql.matches });
+      if (this._mql.addEventListener) {
+        this._mql.addEventListener("change", this._handleMedia);
+      } else if (this._mql.addListener) {
+        this._mql.addListener(this._handleMedia);
+      }
+    }
+  }
+
+  componentWillUnmount() {
+    if (this._mql && this._handleMedia) {
+      if (this._mql.removeEventListener) {
+        this._mql.removeEventListener("change", this._handleMedia);
+      } else if (this._mql.removeListener) {
+        this._mql.removeListener(this._handleMedia);
+      }
+    }
   }
 
   componentDidUpdate(prevProps) {
@@ -41,8 +62,69 @@ class HandBook extends Component {
   };
 
   render() {
-    const { handbooks, loading } = this.state;
+    const { handbooks, loading, isMobile } = this.state;
     const isVi = this.props.language !== LANGUAGE.EN;
+
+    const renderCards = () =>
+      handbooks.map((item) => {
+        const title =
+          item.handbookData && item.handbookData.length > 0
+            ? item.handbookData[0].title
+            : item.title || (isVi ? "Cẩm nang sức khỏe" : "Health Handbook");
+        const rawImg = item.image;
+        const cardImg =
+          rawImg && (rawImg.startsWith("http") || rawImg.startsWith("data:"))
+            ? rawImg
+            : defaultHandbookImg;
+
+        let authorName = "Life Care";
+        try {
+          const parsed =
+            typeof item.authors === "string"
+              ? JSON.parse(item.authors)
+              : item.authors;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            authorName = parsed[0];
+          }
+        } catch (e) {
+          // keep default
+        }
+
+        return (
+          <div
+            className="section-customize customize-handbook-card"
+            key={item.id}
+            onClick={() => this.handleClickHandBook(item.id)}
+          >
+            <div className="hb-thumb-wrap">
+              <img
+                src={cardImg}
+                alt={title}
+                className="hb-thumb-img"
+                loading="lazy"
+              />
+            </div>
+            <div className="hb-card-content">
+              <h3 className="hb-card-title">{title}</h3>
+              <div className="hb-card-footer">
+                <span className="hb-author-meta">
+                  <span>{authorName}</span>
+                  {Number(item.views) > 0 && (
+                    <span className="hb-views-chip">
+                      <Eye size={13} />
+                      {item.views}
+                    </span>
+                  )}
+                </span>
+                <span className="hb-read-cue">
+                  <span>{isVi ? "Đọc tiếp" : "Read"}</span>
+                  <ArrowRight size={13} />
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      });
 
     return (
       <section className="section-share section-handlebook">
@@ -78,73 +160,15 @@ class HandBook extends Component {
               <div className="hb-loading-state">
                 {isVi ? "Đang tải cẩm nang sức khỏe..." : "Loading articles..."}
               </div>
+            ) : isMobile ? (
+              <div className="hb-mobile-rail">{renderCards()}</div>
             ) : (
               <Slider
                 {...this.props.settings}
                 nextArrow={<NextArrow />}
                 prevArrow={<PrevArrow />}
               >
-                {handbooks.map((item) => {
-                  const title =
-                    item.handbookData && item.handbookData.length > 0
-                      ? item.handbookData[0].title
-                      : item.title ||
-                        (isVi ? "Cẩm nang sức khỏe" : "Health Handbook");
-                  const rawImg = item.image;
-                  const cardImg =
-                    rawImg &&
-                    (rawImg.startsWith("http") || rawImg.startsWith("data:"))
-                      ? rawImg
-                      : defaultHandbookImg;
-
-                  let authorName = "Life Care";
-                  try {
-                    const parsed =
-                      typeof item.authors === "string"
-                        ? JSON.parse(item.authors)
-                        : item.authors;
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                      authorName = parsed[0];
-                    }
-                  } catch (e) {
-                    // keep default
-                  }
-
-                  return (
-                    <div
-                      className="section-customize customize-handbook-card"
-                      key={item.id}
-                      onClick={() => this.handleClickHandBook(item.id)}
-                    >
-                      <div className="hb-thumb-wrap">
-                        <img
-                          src={cardImg}
-                          alt={title}
-                          className="hb-thumb-img"
-                          loading="lazy"
-                        />
-                      </div>
-                      <div className="hb-card-content">
-                        <h3 className="hb-card-title">{title}</h3>
-                        <div className="hb-card-footer">
-                          <span className="hb-author-meta">
-                            <span>{authorName}</span>
-                            {Number(item.views) > 0 && (
-                              <span className="hb-views-chip">
-                                <Eye size={13} />
-                                {item.views}
-                              </span>
-                            )}
-                          </span>
-                          <span className="hb-read-cue">
-                            <span>{isVi ? "Đọc tiếp" : "Read"}</span>
-                            <ArrowRight size={13} />
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {renderCards()}
               </Slider>
             )}
           </div>

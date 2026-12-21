@@ -158,6 +158,12 @@
         outline: none;
         font-size: 14.5px;
         color: #0f172a;
+        padding-right: 8px;
+        text-overflow: ellipsis;
+
+        @include respond-to(sm) {
+          font-size: 13.5px;
+        }
 
         &::placeholder {
           color: #94a3b8;
@@ -219,6 +225,20 @@
       gap: 8px;
       margin-top: 14px;
 
+      @media (max-width: 600px) {
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 7px;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+      }
+
       .symptom-chip {
         padding: 6px 14px;
         border-radius: 999px;
@@ -227,6 +247,8 @@
         color: #334155;
         font-size: 12.5px;
         font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
         cursor: pointer;
         transition: all 0.16s ease;
 
@@ -259,7 +281,7 @@
     align-items: start;
 
     @include respond-to(md) {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 22px;
     }
   }
@@ -271,6 +293,8 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
+    min-width: 0;
+    max-width: 100%;
 
     @include respond-to(md) {
       position: static;
@@ -282,6 +306,9 @@
       border-radius: 18px;
       padding: 18px 14px;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.025);
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
 
       .rail-title {
         font-size: 16px;
@@ -303,6 +330,23 @@
           flex-direction: row;
           flex-wrap: wrap;
           gap: 6px;
+        }
+
+        @media (max-width: 640px) {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          gap: 7px;
+          padding-bottom: 2px;
+          scrollbar-width: none;
+
+          &::-webkit-scrollbar {
+            display: none;
+          }
+
+          li {
+            flex-shrink: 0;
+          }
         }
 
         .rail-item {
@@ -328,6 +372,7 @@
             background: #f7fbfa;
             border-radius: 999px;
             padding: 7px 14px;
+            white-space: nowrap;
           }
 
           &:hover {
@@ -528,10 +573,11 @@
     }
 
     @include respond-to(sm) {
-      flex-direction: column;
-      align-items: stretch;
-      padding: 16px;
-      gap: 14px;
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      align-items: start;
+      padding: 15px;
+      gap: 12px 14px;
     }
 
     .sp-row-icon-stage {
@@ -547,8 +593,10 @@
       flex-shrink: 0;
 
       @include respond-to(sm) {
-        width: 88px;
-        height: 88px;
+        width: 72px;
+        height: 72px;
+        padding: 8px;
+        border-radius: 14px;
       }
 
       .sp-row-3d-img {
@@ -641,6 +689,11 @@
     .sp-row-cta {
       flex-shrink: 0;
 
+      @include respond-to(sm) {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+
       .btn-explore-pill {
         display: inline-flex;
         align-items: center;
@@ -654,6 +707,10 @@
         font-weight: 700;
         white-space: nowrap;
         transition: background-color 0.18s ease;
+
+        @include respond-to(sm) {
+          width: 100%;
+        }
 
         svg {
           transition: transform 0.18s ease;

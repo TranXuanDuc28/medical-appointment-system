@@ -2,7 +2,7 @@
   position: fixed;
   right: 22px;
   bottom: 22px;
-  z-index: 1080;
+  z-index: 960;
   font-family: "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
 
   .ai-fab-btn {
@@ -656,5 +656,97 @@
 @keyframes aiSpin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* Mobile responsiveness (<= 768px — sits cleanly above MobileBottomNav) */
+@media (max-width: 768px) {
+  .ai-assistant-root {
+    right: 14px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+
+    .ai-fab-btn {
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      justify-content: center;
+      border-radius: 50%;
+      box-shadow: 0 8px 22px rgba(15, 118, 110, 0.34);
+
+      span {
+        display: none;
+      }
+    }
+
+    .ai-drawer {
+      position: fixed;
+      left: 8px;
+      right: 8px;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      width: auto;
+      max-width: none;
+      height: calc(100dvh - 132px);
+      max-height: calc(100vh - 132px);
+      border-radius: 18px;
+    }
+
+    .ai-drawer-head {
+      padding: 12px 14px;
+
+      .ai-head-brand {
+        gap: 9px;
+
+        .ai-head-avatar {
+          width: 34px;
+          height: 34px;
+        }
+
+        .ai-head-title {
+          font-size: 14px;
+        }
+      }
+    }
+
+    .ai-drawer-body {
+      padding: 12px;
+    }
+
+    .ai-quickbook-card {
+      .ai-qb-row {
+        grid-template-columns: 1fr;
+      }
+
+      input,
+      textarea {
+        font-size: 16px;
+        padding: 9px 10px;
+      }
+
+      .ai-qb-submit {
+        padding: 10px 14px;
+        font-size: 14px;
+      }
+    }
+
+    .ai-drawer-foot {
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      gap: 5px;
+
+      .ai-foot-ico {
+        width: 36px;
+        height: 36px;
+      }
+
+      .ai-foot-input {
+        height: 38px;
+        font-size: 16px;
+        padding: 0 12px;
+      }
+
+      .ai-send-btn {
+        width: 38px;
+        height: 38px;
+      }
+    }
   }
 }

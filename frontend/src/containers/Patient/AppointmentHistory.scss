@@ -336,6 +336,66 @@
       }
     }
 
+    .ah-filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      background: #ffffff;
+      border-bottom: 1px solid #eef4f2;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+
+      .ah-filter-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid #d5e4e0;
+        background: #ffffff;
+        color: #475569;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: all 0.16s ease;
+
+        .tab-cnt {
+          font-size: 11.5px;
+          font-weight: 700;
+          color: #64748b;
+          background: #f1f5f9;
+          padding: 1px 7px;
+          border-radius: 999px;
+        }
+
+        &:hover {
+          border-color: #99e2d0;
+          color: #0f766e;
+          background: #f2faf8;
+        }
+
+        &.is-active {
+          background: #d8f4ed;
+          border-color: #99e2d0;
+          color: #0f766e;
+          font-weight: 700;
+
+          .tab-cnt {
+            background: #ffffff;
+            color: #0f766e;
+          }
+        }
+      }
+    }
+
     .ah-table {
       width: 100%;
       border-collapse: collapse;
@@ -527,6 +587,74 @@
         }
       }
     }
+
+    .ah-filter-empty {
+      padding: 28px 18px;
+      text-align: center;
+      font-size: 14px;
+      color: #64748b;
+      background: #ffffff;
+      border-radius: 14px;
+    }
+
+    .ah-load-more-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 16px 20px;
+      background: #f7fbfa;
+      border-top: 1px solid #eef4f2;
+
+      @media (max-width: 768px) {
+        background: transparent;
+        border-top: none;
+        padding: 14px 0 4px;
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .btn-ah-load-more {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        color: #0f766e;
+        border: 1px solid #bfe0d7;
+        padding: 10px 22px;
+        border-radius: 999px;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.16s ease;
+
+        &:hover {
+          background: #e8f7f3;
+          border-color: #0f766e;
+        }
+      }
+
+      .btn-ah-collapse {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        color: #64748b;
+        border: 1px solid #d5e4e0;
+        padding: 9px 18px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+
+        &:hover {
+          background: #ffffff;
+          color: #0f172a;
+        }
+      }
+    }
   }
 }
 
@@ -540,5 +668,178 @@
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* Mobile card transformation for Appointment History (<= 768px) */
+@media (max-width: 768px) {
+  .appointment-history-page {
+    .ah-hero {
+      .ah-hero-left .ah-hero-actions {
+        flex-direction: column;
+        align-items: stretch;
+
+        .btn-ah-primary,
+        .btn-ah-outline {
+          justify-content: center;
+          width: 100%;
+        }
+      }
+
+      .ah-hero-summary {
+        padding: 16px;
+
+        .summary-stats {
+          padding: 12px 8px;
+
+          .stat-item {
+            strong {
+              font-size: 19px;
+            }
+            span {
+              font-size: 11px;
+            }
+          }
+        }
+      }
+    }
+
+    .ah-main {
+      padding-top: 20px;
+      padding-bottom: 44px;
+    }
+
+    .ah-table-card {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      overflow: visible;
+
+      .ah-table-head {
+        background: #ffffff;
+        border: 1px solid #d9e7e3;
+        border-radius: 16px;
+        padding: 14px 16px;
+        margin-bottom: 10px;
+      }
+
+      .ah-filter-tabs {
+        padding: 4px 2px 12px;
+        background: transparent;
+        border-bottom: none;
+      }
+
+      .table-responsive {
+        overflow: visible;
+      }
+
+      .ah-table {
+        display: block;
+
+        thead {
+          display: none;
+        }
+
+        tbody {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        tbody tr {
+          display: block;
+          background: #ffffff;
+          border: 1px solid #d9e7e3;
+          border-radius: 16px;
+          padding: 12px 14px;
+          box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+
+          &:hover {
+            background: #ffffff;
+          }
+        }
+
+        tbody td {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 8px 0;
+          border-bottom: 1px dashed #e6efed;
+          font-size: 13.5px;
+          text-align: right;
+
+          &::before {
+            content: attr(data-label);
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
+            text-align: left;
+            flex-shrink: 0;
+          }
+
+          &:last-child {
+            border-bottom: none;
+            padding-bottom: 2px;
+          }
+        }
+
+        .col-idx {
+          display: none;
+        }
+
+        .col-doctor {
+          flex-direction: column;
+          align-items: flex-start;
+          text-align: left;
+          padding-top: 2px;
+          padding-bottom: 10px;
+          border-bottom: 1px solid #e6efed;
+
+          &::before {
+            display: none;
+          }
+
+          .doctor-link {
+            font-size: 15.5px;
+          }
+        }
+
+        .col-status {
+          align-items: flex-start;
+
+          .status-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 3px;
+          }
+        }
+
+        .col-actions {
+          min-width: 0;
+          flex-direction: column;
+          align-items: stretch;
+          text-align: left;
+          padding-top: 10px;
+
+          &::before {
+            display: none;
+          }
+
+          .action-btn-group {
+            width: 100%;
+
+            .btn-row-reschedule,
+            .btn-row-cancel {
+              flex: 1;
+              text-align: center;
+              padding: 9px 12px;
+              font-size: 13px;
+            }
+          }
+        }
+      }
+    }
   }
 }

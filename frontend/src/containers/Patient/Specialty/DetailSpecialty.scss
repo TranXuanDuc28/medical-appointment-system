@@ -85,6 +85,35 @@
         color: #0f766e;
       }
     }
+
+    @media (max-width: 640px) {
+      padding: 10px 0;
+
+      .ds-breadcrumb {
+        display: block;
+        font-size: 13px;
+        line-height: 1.55;
+
+        a {
+          display: inline-flex;
+          vertical-align: -2px;
+        }
+
+        .sep {
+          display: inline;
+          vertical-align: -2px;
+          margin: 0 5px;
+        }
+
+        .current {
+          display: inline;
+        }
+      }
+
+      .btn-ds-back {
+        display: none;
+      }
+    }
   }
 
   /* Calm Sage Mist Specialty Masthead */
@@ -373,27 +402,31 @@
       }
 
       @media (max-width: 992px) {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
 
       .dt-content-left {
         padding: 24px 26px;
         border-right: 1px solid #e6efed;
         background: #ffffff;
+        min-width: 0;
+        max-width: 100%;
 
         @media (max-width: 992px) {
           border-right: none;
           border-bottom: 1px solid #e6efed;
-          padding: 20px;
+          padding: 18px 16px;
         }
       }
 
       .dt-content-right {
         padding: 22px 26px;
         background: #fcfefe;
+        min-width: 0;
+        max-width: 100%;
 
         @media (max-width: 992px) {
-          padding: 20px;
+          padding: 18px 16px;
         }
 
         .doctor-extra-infor {
@@ -417,5 +450,47 @@
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 576px) {
+  .detail-specialty-container {
+    .ds-hero {
+      .ds-description-card {
+        padding: 16px;
+        border-radius: 14px;
+      }
+    }
+
+    .ds-main {
+      padding-top: 20px;
+      padding-bottom: 44px;
+
+      .ds-toolbar {
+        align-items: stretch;
+
+        .ds-toolbar-left h2 {
+          font-size: 19px;
+        }
+
+        .ds-location-filter {
+          width: 100%;
+
+          .ds-location-select {
+            flex: 1;
+            font-size: 16px;
+          }
+        }
+      }
+
+      .each-doctor {
+        border-radius: 16px;
+
+        .dt-content-left,
+        .dt-content-right {
+          padding: 16px;
+        }
+      }
+    }
   }
 }
