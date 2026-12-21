@@ -54,6 +54,8 @@ class AppointmentHistory extends Component {
     error: "",
     rescheduling: null, // lịch đang được dời (mở hộp thoại)
     busyId: null,
+    statusFilter: "all",
+    visibleCount: 6,
   };
 
   componentDidMount() {
@@ -113,20 +115,51 @@ class AppointmentHistory extends Component {
 
   render() {
     const { isLoggedInPatient, patientInfo, language } = this.props;
-    const { appointments, loading, error, rescheduling, busyId } = this.state;
+    const {
+      appointments,
+      loading,
+      error,
+      rescheduling,
+      busyId,
+      statusFilter,
+      visibleCount,
+    } = this.state;
     const isVi = language !== LANGUAGE.EN;
 
     if (!isLoggedInPatient || !patientInfo) {
       return <Redirect to="/home" />;
     }
 
+    const isItemActive = (a) =>
+      a.canCancel ||
+      a.canReschedule ||
+      getStatusTone(a.statusCode, a.status) === "is-confirmed";
+
     const totalCount = appointments.length;
-    const activeCount = appointments.filter(
-      (a) => a.canCancel || a.canReschedule || getStatusTone(a.statusCode, a.status) === "is-confirmed"
-    ).length;
+    const activeCount = appointments.filter(isItemActive).length;
     const doneCount = appointments.filter(
       (a) => getStatusTone(a.statusCode, a.status) === "is-done"
     ).length;
+    const cancelledCount = appointments.filter(
+      (a) => getStatusTone(a.statusCode, a.status) === "is-cancelled"
+    ).length;
+
+    const filteredAppointments = appointments.filter((a) => {
+      if (statusFilter === "active") return isItemActive(a);
+      if (statusFilter === "done") {
+        return getStatusTone(a.statusCode, a.status) === "is-done";
+      }
+      if (statusFilter === "cancelled") {
+        return getStatusTone(a.statusCode, a.status) === "is-cancelled";
+      }
+      return true;
+    });
+
+    const displayedAppointments = filteredAppointments.slice(0, visibleCount);
+    const remainingCount = Math.max(
+      0,
+      filteredAppointments.length - displayedAppointments.length
+    );
 
     return (
       <div className="appointment-history-page">
@@ -247,13 +280,56 @@ class AppointmentHistory extends Component {
                   <h2>
                     {isVi ? "Danh sách lịch khám" : "Booked Appointments"}
                   </h2>
-                  <span className="count-pill">{appointments.length}</span>
+                  <span className="count-pill">
+                    {filteredAppointments.length}
+                  </span>
                 </div>
                 <span className="head-note">
                   {isVi
                     ? "Hỗ trợ dời lịch trực tiếp sang khung giờ trống của cùng bác sĩ"
                     : "Reschedule directly to another open slot with the same doctor"}
                 </span>
+              </div>
+
+              <div className="ah-filter-tabs" role="tablist">
+                {[
+                  {
+                    key: "all",
+                    label: isVi ? "Tất cả" : "All",
+                    count: totalCount,
+                  },
+                  {
+                    key: "active",
+                    label: isVi ? "Đang hoạt động" : "Active",
+                    count: activeCount,
+                  },
+                  {
+                    key: "done",
+                    label: isVi ? "Đã hoàn thành" : "Completed",
+                    count: doneCount,
+                  },
+                  {
+                    key: "cancelled",
+                    label: isVi ? "Đã huỷ" : "Cancelled",
+                    count: cancelledCount,
+                  },
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={statusFilter === tab.key}
+                    className={`ah-filter-pill ${
+                      statusFilter === tab.key ? "is-active" : ""
+                    }`}
+                    onClick={() =>
+                      this.setState({ statusFilter: tab.key, visibleCount: 6 })
+                    }
+                  >
+                    <span>{tab.label}</span>
+                    <span className="tab-cnt">{tab.count}</span>
+                  </button>
+                ))}
               </div>
 
               <div className="table-responsive">
@@ -270,12 +346,17 @@ class AppointmentHistory extends Component {
                     </tr>
                   </thead>
                   <tbody>
-                    {appointments.map((item, idx) => {
+                    {displayedAppointments.map((item, idx) => {
                       const tone = getStatusTone(item.statusCode, item.status);
                       return (
                         <tr key={item.id}>
-                          <td className="col-idx">{idx + 1}</td>
-                          <td className="col-doctor">
+                          <td className="col-idx" data-label={isVi ? "STT" : "#"}>
+                            {idx + 1}
+                          </td>
+                          <td
+                            className="col-doctor"
+                            data-label={isVi ? "Bác sĩ" : "Doctor"}
+                          >
                             {item.doctorId ? (
                               <Link
                                 to={`/detail-doctor/${item.doctorId}`}
@@ -292,10 +373,16 @@ class AppointmentHistory extends Component {
                               </span>
                             )}
                           </td>
-                          <td>
+                          <td
+                            className="col-specialty"
+                            data-label={isVi ? "Chuyên khoa" : "Specialty"}
+                          >
                             <span className="spec-pill">{item.specialty}</span>
                           </td>
-                          <td className="col-date">
+                          <td
+                            className="col-date"
+                            data-label={isVi ? "Ngày khám" : "Date"}
+                          >
                             <span className="date-cell">
                               <Calendar size={14} />
                               <span>
@@ -305,25 +392,36 @@ class AppointmentHistory extends Component {
                               </span>
                             </span>
                           </td>
-                          <td className="col-time">
+                          <td
+                            className="col-time"
+                            data-label={isVi ? "Khung giờ" : "Time Slot"}
+                          >
                             <span className="time-cell">
                               <Clock size={14} />
                               <span>{item.timeType}</span>
                             </span>
                           </td>
-                          <td>
-                            <span className={`status-pill ${tone}`}>
-                              {item.status}
-                            </span>
-                            {item.rescheduleCount > 0 && (
-                              <small className="reschedule-meta">
-                                {isVi
-                                  ? `Đã dời ${item.rescheduleCount}/${item.maxReschedules} lần`
-                                  : `Rescheduled ${item.rescheduleCount}/${item.maxReschedules}`}
-                              </small>
-                            )}
+                          <td
+                            className="col-status"
+                            data-label={isVi ? "Trạng thái" : "Status"}
+                          >
+                            <div className="status-stack">
+                              <span className={`status-pill ${tone}`}>
+                                {item.status}
+                              </span>
+                              {item.rescheduleCount > 0 && (
+                                <small className="reschedule-meta">
+                                  {isVi
+                                    ? `Đã dời ${item.rescheduleCount}/${item.maxReschedules} lần`
+                                    : `Rescheduled ${item.rescheduleCount}/${item.maxReschedules}`}
+                                </small>
+                              )}
+                            </div>
                           </td>
-                          <td className="col-actions">
+                          <td
+                            className="col-actions"
+                            data-label={isVi ? "Thao tác" : "Actions"}
+                          >
                             <div className="action-btn-group">
                               {item.canReschedule && (
                                 <button
@@ -369,6 +467,44 @@ class AppointmentHistory extends Component {
                   </tbody>
                 </table>
               </div>
+
+              {filteredAppointments.length === 0 && (
+                <div className="ah-filter-empty">
+                  {isVi
+                    ? "Không có lịch hẹn nào trong mục này."
+                    : "No appointments in this category."}
+                </div>
+              )}
+
+              {(remainingCount > 0 ||
+                (filteredAppointments.length > 6 && visibleCount > 6)) && (
+                <div className="ah-load-more-wrap">
+                  {remainingCount > 0 && (
+                    <button
+                      type="button"
+                      className="btn-ah-load-more"
+                      onClick={() =>
+                        this.setState((prev) => ({
+                          visibleCount: prev.visibleCount + 6,
+                        }))
+                      }
+                    >
+                      {isVi
+                        ? `Xem thêm (còn ${remainingCount} lịch hẹn)`
+                        : `Load more (${remainingCount} remaining)`}
+                    </button>
+                  )}
+                  {visibleCount > 6 && (
+                    <button
+                      type="button"
+                      className="btn-ah-collapse"
+                      onClick={() => this.setState({ visibleCount: 6 })}
+                    >
+                      {isVi ? "Thu gọn" : "Show less"}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </main>

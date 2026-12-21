@@ -25,7 +25,6 @@ import Home from "../routes/Home";
 import HomePage from "../containers/HomePage/HomePage";
 // import Login from '../routes/Login';
 import Login from "./Auth/Login";
-import Header from "./Header/Header";
 import System from "../routes/System";
 import DetailDoctors from "./Patient/Doctor/DetailDoctors";
 import Doctor from "../routes/Doctor";
@@ -45,12 +44,9 @@ import { setOnlineDoctors } from "../store/actions/onlineDoctorsActions";
 import useChatMessages from "../hooks/useChatMessages";
 import HandBookDetail from "./Patient/Handbook/HandBookDetail";
 import AppointmentHistory from "./Patient/AppointmentHistory";
-import TestList from "./Patient/HealthTest/TestList";
-import TestDetail from "./Patient/HealthTest";
-import TestRunner from "./Patient/HealthTest/TestRunner";
-import TestResult from "./Patient/HealthTest/TestResult";
 import AppQuestion from "./Patient/HealthTest";
 import AIAssistant from "./HomePage/AIAssistant";
+import MobileBottomNav from "./HomePage/MobileBottomNav";
 import TvDisplay from "./Queue/TvDisplay";
 import MyQueue from "./Patient/MyQueue";
 import Reception from "../routes/Reception";
@@ -178,12 +174,17 @@ function useSocketPaymentNotification() {
   }, [patient]);
 }
 
-// Chỉ hiển thị trợ lý AI trên khu vực bệnh nhân/công khai; ẩn ở các màn hình nhân viên, TV sảnh và trang chat trực tiếp với bác sĩ
+// Chỉ hiển thị trợ lý AI và thanh điều hướng đáy mobile trên khu vực bệnh nhân/công khai
 const STAFF_OR_AUTH_PATH = /^\/(reception|tv|doctor|triage|coordinator|system|login|chat-patient)(\/|$)/i;
 function PatientOnlyAIAssistant() {
   const { pathname } = useLocation();
   if (STAFF_OR_AUTH_PATH.test(pathname || "")) return null;
-  return <AIAssistant />;
+  return (
+    <>
+      <AIAssistant />
+      <MobileBottomNav />
+    </>
+  );
 }
 
 // Dọn sạch trạng thái khóa cuộn (nếu có modal Bootstrap còn sót) mỗi khi đổi trang

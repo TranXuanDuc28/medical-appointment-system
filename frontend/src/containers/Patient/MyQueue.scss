@@ -63,6 +63,27 @@
         color: #475569;
         font-weight: 500;
       }
+
+      @media (max-width: 640px) {
+        display: block;
+        font-size: 13px;
+        line-height: 1.55;
+
+        a {
+          display: inline-flex;
+          vertical-align: -2px;
+        }
+
+        .sep {
+          display: inline;
+          vertical-align: -2px;
+          margin: 0 5px;
+        }
+
+        .current {
+          display: inline;
+        }
+      }
     }
   }
 
@@ -603,7 +624,19 @@
       margin-top: 18px;
 
       @media (max-width: 520px) {
-        grid-template-columns: 1fr;
+        gap: 7px;
+
+        .eta-tile {
+          padding: 10px 6px;
+
+          b {
+            font-size: 16px;
+          }
+
+          span {
+            font-size: 11px;
+          }
+        }
       }
 
       .eta-tile {
@@ -1030,5 +1063,101 @@
   }
   50% {
     background: #dcfce7;
+  }
+}
+
+@media (max-width: 576px) {
+  .my-queue-shell {
+    .mq-workspace {
+      padding-top: 18px;
+      padding-bottom: 44px;
+      gap: 20px;
+    }
+
+    .mq-ticket {
+      .mq-ticket-strip {
+        padding: 10px 14px;
+      }
+
+      .mq-t-head {
+        gap: 14px;
+
+        .mq-no-box {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 10px 16px;
+
+          .mq-no-lbl {
+            margin-bottom: 0;
+          }
+
+          .mq-no {
+            font-size: 32px;
+          }
+        }
+
+        .mq-t-info {
+          min-width: 0;
+          width: 100%;
+        }
+      }
+
+      .mq-qr-section {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 12px;
+
+        .mq-qr-meta {
+          min-width: 0;
+          width: 100%;
+        }
+      }
+
+      .mq-actions {
+        .btn-mq-postpone,
+        .btn-mq-cancel {
+          flex: 1;
+          justify-content: center;
+          padding: 9px 12px;
+        }
+      }
+    }
+
+    .mq-booking-card {
+      padding: 14px 16px;
+      gap: 14px;
+
+      .booking-info {
+        min-width: 0;
+        width: 100%;
+      }
+
+      .booking-right-act {
+        width: 100%;
+        justify-content: space-between;
+
+        .btn-mq-checkin {
+          flex: 1;
+          justify-content: center;
+        }
+      }
+    }
+
+    .mq-empty-card {
+      padding: 32px 18px;
+
+      .empty-actions {
+        flex-direction: column;
+        align-items: stretch;
+
+        .btn-mq-primary,
+        .btn-mq-outline {
+          justify-content: center;
+        }
+      }
+    }
   }
 }

@@ -229,3 +229,26 @@ body {
     }
   }
 }
+
+/* Mobile-friendly toast notifications & modal dialogs */
+@media (max-width: 768px) {
+  .Toastify__toast-container {
+    width: calc(100vw - 24px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 130px !important;
+    padding: 0 !important;
+  }
+
+  .Toastify__toast {
+    border-radius: 12px !important;
+    margin-bottom: 8px !important;
+  }
+}
+
+@media (max-width: 576px) {
+  .modal-dialog {
+    margin: 12px auto !important;
+    max-width: calc(100vw - 20px) !important;
+  }
+}

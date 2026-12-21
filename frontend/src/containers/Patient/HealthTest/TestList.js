@@ -348,16 +348,30 @@ const TestList = ({ onStartTest }) => {
                     <tbody>
                       {pastHistory.map((item) => (
                         <tr key={item.id}>
-                          <td>
+                          <td
+                            className="col-date"
+                            data-label={isVi ? "Thời gian" : "Date"}
+                          >
                             {formatDate(item.completed_at || item.createdAt)}
                           </td>
-                          <td>
+                          <td
+                            className="col-score"
+                            data-label={isVi ? "Điểm số" : "Score"}
+                          >
                             <strong>
                               {item.total_score}/{item.max_score}
                             </strong>
                           </td>
-                          <td>{Math.round(item.percentage)}%</td>
-                          <td>
+                          <td
+                            className="col-rate"
+                            data-label={isVi ? "Tỷ lệ" : "Rate"}
+                          >
+                            {Math.round(item.percentage)}%
+                          </td>
+                          <td
+                            className="col-level"
+                            data-label={isVi ? "Mức đánh giá" : "Assessment"}
+                          >
                             <span className="history-level-pill">
                               {item.health_level}
                             </span>

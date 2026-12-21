@@ -21,9 +21,15 @@
       grid-template-columns: repeat(7, minmax(60px, 1fr));
       gap: 6px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
       padding: 3px 2px 5px;
       scrollbar-width: thin;
       scrollbar-color: #cde2dc transparent;
+
+      @media (max-width: 576px) {
+        grid-template-columns: repeat(7, minmax(68px, 1fr));
+      }
 
       &::-webkit-scrollbar {
         height: 4px;
@@ -177,6 +183,13 @@
 
       @media (max-width: 520px) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+
+        .time-slot-btn {
+          padding: 8px 6px;
+          font-size: 12px;
+          min-height: 40px;
+        }
       }
 
       .time-slot-btn {

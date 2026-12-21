@@ -1097,12 +1097,31 @@ class MedicalFacilityPage extends Component {
                       <tbody>
                         {pricingItems.map((row) => (
                           <tr key={row.key}>
-                            <td>
+                            <td className="col-service">
                               <strong>{row.service}</strong>
                             </td>
-                            <td>{row.bhytRate}</td>
-                            <td>{row.serviceRate}</td>
-                            <td>{row.note}</td>
+                            <td
+                              className="col-bhyt"
+                              data-label={
+                                isVi ? "Giá có BHYT" : "NHI Rate"
+                              }
+                            >
+                              {row.bhytRate}
+                            </td>
+                            <td
+                              className="col-service-rate"
+                              data-label={
+                                isVi ? "Giá dịch vụ" : "Service Rate"
+                              }
+                            >
+                              {row.serviceRate}
+                            </td>
+                            <td
+                              className="col-note"
+                              data-label={isVi ? "Ghi chú" : "Notes"}
+                            >
+                              {row.note}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

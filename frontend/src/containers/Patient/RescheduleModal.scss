@@ -215,3 +215,63 @@
     }
   }
 }
+
+@media (max-width: 576px) {
+  .rs-overlay {
+    padding: 10px;
+    align-items: flex-end;
+  }
+
+  .rs-modal {
+    border-radius: 18px 18px 14px 14px;
+    max-height: 88dvh;
+
+    .rs-head {
+      padding: 14px 16px;
+      font-size: 16px;
+    }
+
+    .rs-cur {
+      margin: 14px 16px 12px;
+      padding: 11px 12px;
+      font-size: 13px;
+    }
+
+    .rs-day {
+      margin: 0 16px 12px;
+
+      input {
+        font-size: 16px;
+      }
+    }
+
+    .rs-note,
+    .rs-err {
+      margin: 0 16px;
+      font-size: 13px;
+    }
+
+    .rs-slots {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 0 16px;
+    }
+
+    .rs-slot {
+      padding: 9px 6px;
+      font-size: 13px;
+    }
+
+    .rs-foot {
+      padding: 12px 16px;
+      margin-top: 16px;
+
+      .rs-cancel,
+      .rs-ok {
+        flex: 1;
+        text-align: center;
+        padding: 10px 14px;
+      }
+    }
+  }
+}

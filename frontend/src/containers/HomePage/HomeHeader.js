@@ -549,6 +549,39 @@ class HomeHeader extends Component {
                   </button>
                 </nav>
 
+                <div className="mobile-drawer-quick">
+                  <button
+                    type="button"
+                    className={`mobile-quick-pill ${isSchedule ? "is-active" : ""}`}
+                    onClick={this.handleLichHenClick}
+                  >
+                    <CalendarCheck size={15} />
+                    <span>
+                      <FormattedMessage id="homeheader.schedule" />
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`mobile-quick-pill ${isChat ? "is-active" : ""}`}
+                    onClick={() => this.handleQuickNavigate("/chat-patient")}
+                  >
+                    <MessageCircle size={15} />
+                    <span>
+                      <FormattedMessage id="homeheader.chat" />
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`mobile-quick-pill ${isSupport ? "is-active" : ""}`}
+                    onClick={this.handleSupportClick}
+                  >
+                    <HelpCircle size={15} />
+                    <span>
+                      <FormattedMessage id="homeheader.support" />
+                    </span>
+                  </button>
+                </div>
+
                 <div className="header-search-wrap">
                   <form
                     className="search-input"

@@ -264,3 +264,54 @@
     transform: translateY(0);
   }
 }
+
+@media (max-width: 576px) {
+  .doctor-extra-infor-container {
+    .content-up {
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+
+      .name-clinic {
+        font-size: 14px;
+      }
+
+      .detail-address {
+        font-size: 13px;
+      }
+    }
+
+    .content-down {
+      .short-price-box {
+        padding: 10px 12px;
+        gap: 6px;
+
+        .price-amount {
+          font-size: 14.5px;
+        }
+
+        .btn-toggle-price {
+          padding: 4px 8px;
+          font-size: 12.5px;
+        }
+      }
+
+      .expanded-price-box {
+        padding: 12px;
+
+        .price-header {
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+
+        .detail-price-card .price-row {
+          flex-wrap: wrap;
+          gap: 4px;
+
+          .right-value {
+            font-size: 14.5px;
+          }
+        }
+      }
+    }
+  }
+}

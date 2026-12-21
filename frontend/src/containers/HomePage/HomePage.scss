@@ -106,10 +106,18 @@
       margin: 0 0 22px;
       flex-wrap: wrap;
 
+      @include respond-to(xs) {
+        flex-wrap: nowrap;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
       .header-left-stack {
         display: flex;
         flex-direction: column;
         gap: 4px;
+        min-width: 0;
+        flex: 1;
 
         .section-script-eyebrow {
           font-family: "Dancing Script", "Segoe Script", "Brush Script MT",
@@ -162,6 +170,13 @@
         svg {
           transition: transform 0.18s ease;
         }
+
+        @include respond-to(xs) {
+          padding: 7px 13px;
+          font-size: 12.5px;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
       }
     }
 
@@ -173,6 +188,27 @@
         text-align: center;
         color: #64748b;
         font-size: 14px;
+      }
+
+      .hb-mobile-rail {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        gap: 12px;
+        padding: 4px 2px 12px;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+
+        .customize-handbook-card {
+          flex: 0 0 82%;
+          min-width: 0;
+          scroll-snap-align: start;
+        }
       }
 
       .customize-handbook-card {
@@ -364,19 +400,25 @@
 
         .lifecare-video-box {
           background: #ffffff;
-          border-radius: 20px;
+          border-radius: 24px;
           padding: 10px;
           border: 1px solid #d9e7e3;
-          box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+          box-shadow: 0 18px 40px rgba(15, 118, 110, 0.12);
           overflow: hidden;
+          transition: box-shadow 0.3s ease, transform 0.3s ease;
+
+          &:hover {
+            box-shadow: 0 24px 48px rgba(15, 118, 110, 0.18);
+            transform: translateY(-2px);
+          }
 
           .video-stage {
             position: relative;
             width: 100%;
             aspect-ratio: 16 / 9;
-            border-radius: 14px;
+            border-radius: 16px;
             overflow: hidden;
-            background: #0b1b2e;
+            background: #eaf6f2;
 
             .lifecare-video-el {
               width: 100%;
@@ -388,18 +430,27 @@
             .video-play-overlay {
               position: absolute;
               inset: 0;
-              background: rgba(11, 27, 46, 0.28);
+              background: linear-gradient(
+                180deg,
+                rgba(15, 118, 110, 0.04) 40%,
+                rgba(11, 27, 46, 0.34) 100%
+              );
               border: none;
               display: flex;
-              flex-direction: column;
-              align-items: center;
-              justify-content: center;
-              gap: 12px;
+              flex-direction: row;
+              justify-content: flex-start;
+              gap: 14px;
+              padding: 0 0 64px 7%;
+              align-items: flex-end;
               cursor: pointer;
               transition: background 0.25s ease;
 
               &:hover {
-                background: rgba(11, 27, 46, 0.4);
+                background: linear-gradient(
+                  180deg,
+                  rgba(15, 118, 110, 0.1) 30%,
+                  rgba(11, 27, 46, 0.44) 100%
+                );
 
                 .play-circle {
                   transform: scale(1.08);
@@ -408,8 +459,9 @@
               }
 
               .play-circle {
-                width: 68px;
-                height: 68px;
+                width: 56px;
+                height: 56px;
+                flex-shrink: 0;
                 border-radius: 50%;
                 background: #0f766e;
                 color: #ffffff;
@@ -417,12 +469,13 @@
                 align-items: center;
                 justify-content: center;
                 padding-left: 4px;
-                box-shadow: 0 0 0 10px rgba(15, 118, 110, 0.24),
+                box-shadow: 0 0 0 8px rgba(15, 118, 110, 0.24),
                   0 10px 24px rgba(0, 0, 0, 0.35);
                 transition: all 0.25s ease;
               }
 
               .play-label {
+                margin-bottom: 13px;
                 background: rgba(15, 23, 42, 0.8);
                 backdrop-filter: blur(8px);
                 color: #ffffff;
@@ -431,6 +484,28 @@
                 padding: 7px 16px;
                 border-radius: 999px;
                 border: 1px solid rgba(255, 255, 255, 0.2);
+              }
+
+              @include respond-to(xs) {
+                padding: 0 12px 14px 12px;
+                gap: 10px;
+
+                .play-circle {
+                  width: 42px;
+                  height: 42px;
+                  box-shadow: 0 0 0 5px rgba(15, 118, 110, 0.24),
+                    0 6px 16px rgba(0, 0, 0, 0.3);
+                }
+
+                .play-label {
+                  margin-bottom: 5px;
+                  font-size: 11.5px;
+                  padding: 5px 12px;
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  max-width: calc(100% - 56px);
+                }
               }
             }
           }
@@ -448,6 +523,21 @@
               align-items: center;
               gap: 6px;
               flex-wrap: wrap;
+              min-width: 0;
+              max-width: 100%;
+
+              @include respond-to(xs) {
+                width: 100%;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                padding-bottom: 2px;
+                scrollbar-width: none;
+
+                &::-webkit-scrollbar {
+                  display: none;
+                }
+              }
 
               .chapter-pill {
                 background: #f1f5f9;
@@ -457,6 +547,8 @@
                 font-weight: 600;
                 padding: 5px 11px;
                 border-radius: 999px;
+                white-space: nowrap;
+                flex-shrink: 0;
                 cursor: pointer;
                 transition: all 0.18s ease;
 

@@ -194,3 +194,63 @@
     transform: rotate(360deg);
   }
 }
+
+@media (max-width: 576px) {
+  .verify-email-page {
+    .verify-email-main {
+      padding: 24px 14px 40px;
+    }
+
+    .verify-card {
+      border-radius: 18px;
+    }
+
+    .verify-loading {
+      padding: 40px 20px;
+
+      h2 {
+        font-size: 18px;
+      }
+    }
+
+    .verify-banner {
+      padding: 24px 18px 20px;
+
+      .verify-icon-badge {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+      }
+
+      .verify-script-tagline {
+        font-size: 20px;
+      }
+
+      h1 {
+        font-size: 20px;
+      }
+    }
+
+    .verify-body {
+      padding: 20px 18px 24px;
+
+      .verify-desc {
+        font-size: 14px;
+        margin-bottom: 20px;
+      }
+
+      .verify-actions {
+        flex-direction: column;
+        align-items: stretch;
+
+        .btn-verify-primary,
+        .btn-verify-soft,
+        .btn-verify-outline {
+          width: 100%;
+          justify-content: center;
+          padding: 11px 16px;
+        }
+      }
+    }
+  }
+}
