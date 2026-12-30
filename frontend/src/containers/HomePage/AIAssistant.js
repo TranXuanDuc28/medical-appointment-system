@@ -64,14 +64,70 @@ const DEFAULT_MESSAGE = {
   ],
 };
 
+const DEFAULT_MESSAGE_EN = {
+  ...DEFAULT_MESSAGE,
+  text:
+    "Hello! I am the **AI health assistant of Life Care International Hospital (Da Nang)**.\n\n" +
+    "I can help you:\n" +
+    "- Check symptoms and suggest the right department\n" +
+    "- Look up open slots, waiting times and book right in this chat\n" +
+    "- Read photos of lab results or prescriptions",
+  quickReplies: [
+    "I have a headache and trouble sleeping, which department?",
+    "Are the clinics busy today?",
+    "Show general check-up packages",
+  ],
+};
+
+const UI = {
+  vi: {
+    fab: "Trợ lý AI Life Care", open: "Mở Trợ lý AI Life Care", title: "Trợ lý Y tế AI Life Care", sub: "Bệnh viện Quốc tế Life Care · Đà Nẵng",
+    reset: "Làm mới cuộc trò chuyện", resetConfirm: "Bắt đầu cuộc trò chuyện tư vấn mới?", close: "Thu gọn", typing: "Trợ lý AI Life Care đang phân tích...",
+    placeholder: "Mô tả triệu chứng hoặc hỏi lịch khám...", upload: "Tải ảnh đơn thuốc / phiếu xét nghiệm", mic: "Nhập giọng nói", send: "Gửi",
+    listen: "Nghe đọc", human: "Gặp bác sĩ", humanTitle: "Chuyển bác sĩ thật kèm tóm tắt", like: "Câu trả lời hữu ích", dislike: "Chưa hài lòng",
+    profile: "Hồ sơ", contact: "Liên hệ", source: "Nguồn", waiting: "chờ", today: "Hôm nay", tomorrow: "Ngày mai",
+    notice: "Nội dung chat và ảnh bạn gửi được xử lý bởi dịch vụ AI bên thứ ba (Google Gemini). Không thay thế chẩn đoán của bác sĩ.",
+  },
+  en: {
+    fab: "Life Care AI Assistant", open: "Open Life Care AI Assistant", title: "Life Care AI Health Assistant", sub: "Life Care International Hospital · Da Nang",
+    reset: "New conversation", resetConfirm: "Start a new conversation?", close: "Minimize", typing: "Life Care AI is thinking...",
+    placeholder: "Describe symptoms or ask about appointments...", upload: "Upload a prescription or lab result", mic: "Voice input", send: "Send",
+    listen: "Read aloud", human: "Ask a doctor", humanTitle: "Hand over to a doctor with a summary", like: "Helpful", dislike: "Not helpful",
+    profile: "Profile", contact: "Contact us", source: "Source", waiting: "waiting", today: "Today", tomorrow: "Tomorrow",
+    notice: "Your messages and images are processed by a third-party AI service (Google Gemini). Not a medical diagnosis.",
+  },
+};
+
+const OWNER_KEY = "lc_ai_owner";
+/** Lịch sử chat chứa thông tin sức khoẻ: tài khoản A đăng xuất / đổi người thì phải xoá. Khách rồi đăng nhập thì giữ để đặt lịch tiếp. */
+const dropChatOfOtherUser = (userId) => {
+  try {
+    const owner = userId ? String(userId) : "guest";
+    const prev = localStorage.getItem(OWNER_KEY) || "guest";
+    localStorage.setItem(OWNER_KEY, owner);
+    if (prev === "guest" || prev === owner) return false;
+    localStorage.removeItem("lc_ai_messages_v2");
+    localStorage.removeItem("lc_ai_session_id");
+    sessionStorage.removeItem("lc_handoff_soap");
+    return true;
+  } catch (_) {
+    return false;
+  }
+};
+
 const AIAssistant = () => {
   const history = useHistory();
   const patientInfo = useSelector((state) => state.patient?.patientInfo);
   const language = useSelector((state) => state.app?.language || "vi");
+  const lang = language === "en" ? "en" : "vi";
+  const ui = UI[lang];
+  const patientId = patientInfo?.id || null;
+  const dayLabel = (label) => (label === "Hôm nay" ? ui.today : label === "Ngày mai" ? ui.tomorrow : label);
   const [showChat, setShowChat] = useState(
     () => localStorage.getItem("ai_chat_open") === "true"
   );
   const [messages, setMessages] = useState(() => {
+    dropChatOfOtherUser(patientInfo?.id);
     try {
       const saved = localStorage.getItem("lc_ai_messages_v2");
       if (saved) {
@@ -92,6 +148,14 @@ const AIAssistant = () => {
   // Conversational Quick-Booking draft inside chat
   const [bookingDraft, setBookingDraft] = useState(null);
   const [bookingBusy, setBookingBusy] = useState(false);
+
+  useEffect(() => {
+    if (dropChatOfOtherUser(patientId)) {
+      setMessages([DEFAULT_MESSAGE]);
+      setBookingDraft(null);
+      setFeedbackMap({});
+    }
+  }, [patientId]);
 
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -131,7 +195,7 @@ const AIAssistant = () => {
   };
 
   const handleReset = () => {
-    if (!window.confirm("Bắt đầu cuộc trò chuyện tư vấn mới?")) return;
+    if (!window.confirm(ui.resetConfirm)) return;
     const newSid = `lc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     localStorage.setItem("lc_ai_session_id", newSid);
     setMessages([DEFAULT_MESSAGE]);
@@ -153,8 +217,9 @@ const AIAssistant = () => {
       window.location.href = "tel:19002805";
       return;
     }
-    if (text.toLowerCase().includes("chuyển tôi gặp bác sĩ")) {
-      handleEscalateToDoctor(1);
+    if (/chuyển tôi gặp bác sĩ|talk to a doctor/i.test(text)) {
+      const lastBot = [...messages].reverse().find((m) => m.isBot);
+      handleEscalateToDoctor(lastBot?.escalationDoctorId);
       return;
     }
 
@@ -179,7 +244,7 @@ const AIAssistant = () => {
             isBot: true,
             cards: payload.cards || {},
             quickReplies: payload.quickReplies || [],
-            escalationDoctorId: payload.escalationDoctorId || 1,
+            escalationDoctorId: payload.escalationDoctorId || null,
             modelUsed: payload.modelUsed,
             rotatedCount: payload.rotatedCount || 0,
             cached: Boolean(payload.cached),
@@ -283,7 +348,7 @@ const AIAssistant = () => {
       return;
     }
     const rec = new SpeechRec();
-    rec.lang = "vi-VN";
+    rec.lang = lang === "en" ? "en-US" : "vi-VN";
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onstart = () => setIsListening(true);
@@ -313,7 +378,7 @@ const AIAssistant = () => {
       .replace(/\s+/g, " ")
       .trim();
     const utter = new SpeechSynthesisUtterance(cleanText);
-    utter.lang = "vi-VN";
+    utter.lang = lang === "en" ? "en-US" : "vi-VN";
     utter.rate = 0.96;
     utter.onend = () => setSpeakingId(null);
     utter.onerror = () => setSpeakingId(null);
@@ -367,10 +432,10 @@ const AIAssistant = () => {
         fullName: fullName.trim(),
         phoneNumber: phoneNumber.trim(),
         email: email.trim(),
-        reason: reason.trim() || "Đặt lịch qua Trợ lý AI Life Care",
+        symptoms: reason.trim().slice(0, 2000) || null,
         address: "Đà Nẵng",
         selectedGender: (patientInfo && patientInfo.gender) || "M",
-        language: "vi",
+        language: lang,
       });
       if (res && res.errCode === 0) {
         setBookingDraft(null);
@@ -407,7 +472,7 @@ const AIAssistant = () => {
   };
 
   // Human-in-the-Loop Escalation with SOAP summary
-  const handleEscalateToDoctor = async (doctorId = 1) => {
+  const handleEscalateToDoctor = async (doctorId) => {
     try {
       const res = await axios.post("/api/chatbot/soap-summary", {
         history: messages.slice(-8).map((m) => ({ isBot: m.isBot, text: m.text })),
@@ -418,7 +483,7 @@ const AIAssistant = () => {
     } catch (_) {
       // ignore
     }
-    history.push(`/chat-patient?doctorId=${doctorId}`);
+    history.push(doctorId ? `/chat-patient?doctorId=${doctorId}` : "/chat-patient");
   };
 
   // 👍 / 👎 Feedback
@@ -445,15 +510,15 @@ const AIAssistant = () => {
           type="button"
           className="ai-fab-btn"
           onClick={toggleOpen}
-          aria-label="Mở Trợ lý AI Life Care"
+          aria-label={ui.open}
         >
           <Sparkles size={20} />
-          <span>Trợ lý AI Life Care</span>
+          <span>{ui.fab}</span>
         </button>
       )}
 
       {showChat && (
-        <div className="ai-drawer" role="dialog" aria-label="Trợ lý AI Life Care">
+        <div className="ai-drawer" role="dialog" aria-label={ui.fab}>
           {/* Header */}
           <div className="ai-drawer-head">
             <div className="ai-head-brand">
@@ -461,10 +526,10 @@ const AIAssistant = () => {
                 <Bot size={20} />
               </div>
               <div>
-                <div className="ai-head-title">Trợ lý Y tế AI Life Care</div>
+                <div className="ai-head-title">{ui.title}</div>
                 <div className="ai-head-sub">
                   <span className="ai-online-dot" />
-                  Bệnh viện Quốc tế Life Care · Đà Nẵng
+                  {ui.sub}
                 </div>
               </div>
             </div>
@@ -473,7 +538,7 @@ const AIAssistant = () => {
               <button
                 type="button"
                 className="ai-head-btn"
-                title="Làm mới cuộc trò chuyện"
+                title={ui.reset}
                 onClick={handleReset}
               >
                 <RotateCcw size={15} />
@@ -481,7 +546,7 @@ const AIAssistant = () => {
               <button
                 type="button"
                 className="ai-head-btn"
-                title="Thu gọn"
+                title={ui.close}
                 onClick={toggleOpen}
               >
                 <X size={16} />
@@ -491,7 +556,7 @@ const AIAssistant = () => {
 
           {/* Messages */}
           <div className="ai-drawer-body">
-            {messages.map((msg) => (
+            {messages.map((m) => (m.id === 1 && lang === "en" ? DEFAULT_MESSAGE_EN : m)).map((msg) => (
               <div
                 key={msg.id}
                 className={`ai-msg-row ${msg.isBot ? "is-bot" : "is-user"}`}
@@ -557,7 +622,7 @@ const AIAssistant = () => {
                           <div key={r.roomId} className={`ai-wait-pill is-${r.level.toLowerCase()}`}>
                             <b>{r.code}</b> {r.name}
                             <span>
-                              <Clock size={11} /> ~{r.estWaitMin}p ({r.waiting} chờ)
+                              <Clock size={11} /> ~{r.estWaitMin}p ({r.waiting} {ui.waiting})
                             </span>
                           </div>
                         ))}
@@ -577,7 +642,7 @@ const AIAssistant = () => {
                                   <Stethoscope size={13} /> {doc.position} {doc.name}
                                 </div>
                                 <div className="ai-doc-meta">
-                                  {doc.specialty} · {doc.price.toLocaleString("vi-VN")} đ
+                                  {doc.specialty} · {doc.price ? `${doc.price.toLocaleString("vi-VN")} đ` : ui.contact}
                                 </div>
                               </div>
                               <button
@@ -585,7 +650,7 @@ const AIAssistant = () => {
                                 className="ai-doc-profile-btn"
                                 onClick={() => history.push(`/detail-doctor/${doc.id}`)}
                               >
-                                Hồ sơ
+                                {ui.profile}
                               </button>
                             </div>
                             {doc.slots && doc.slots.length > 0 && (
@@ -597,7 +662,7 @@ const AIAssistant = () => {
                                     className="ai-slot-pill"
                                     onClick={() => openQuickBook(doc, sl)}
                                   >
-                                    {sl.dateLabel} · {sl.timeLabel}
+                                    {dayLabel(sl.dateLabel)} · {sl.timeLabel}
                                   </button>
                                 ))}
                               </div>
@@ -639,7 +704,7 @@ const AIAssistant = () => {
                             onClick={() => history.push(c.url)}
                           >
                             <BookOpen size={12} />
-                            <span>Nguồn: {c.title}</span>
+                            <span>{ui.source}: {c.title}</span>
                           </button>
                         ))}
                       </div>
@@ -651,7 +716,7 @@ const AIAssistant = () => {
                       <button
                         type="button"
                         className="ai-tool-btn"
-                        title="Nghe đọc tiếng Việt"
+                        title={ui.listen}
                         onClick={() => toggleSpeak(msg)}
                       >
                         {speakingId === msg.id ? <VolumeX size={13} /> : <Volume2 size={13} />}
@@ -659,17 +724,17 @@ const AIAssistant = () => {
                       <button
                         type="button"
                         className="ai-tool-btn"
-                        title="Chuyển bác sĩ thật kèm tóm tắt"
-                        onClick={() => handleEscalateToDoctor(msg.escalationDoctorId || 1)}
+                        title={ui.humanTitle}
+                        onClick={() => handleEscalateToDoctor(msg.escalationDoctorId)}
                       >
                         <UserCheck size={13} />
-                        <span>Gặp bác sĩ</span>
+                        <span>{ui.human}</span>
                       </button>
                       <div className="ai-fb-group">
                         <button
                           type="button"
                           className={`ai-tool-btn ${feedbackMap[msg.id] === 1 ? "is-liked" : ""}`}
-                          title="Câu trả lời hữu ích"
+                          title={ui.like}
                           onClick={() => handleFeedback(msg, 1)}
                         >
                           <ThumbsUp size={12} />
@@ -677,7 +742,7 @@ const AIAssistant = () => {
                         <button
                           type="button"
                           className={`ai-tool-btn ${feedbackMap[msg.id] === -1 ? "is-disliked" : ""}`}
-                          title="Chưa hài lòng"
+                          title={ui.dislike}
                           onClick={() => handleFeedback(msg, -1)}
                         >
                           <ThumbsDown size={12} />
@@ -778,12 +843,14 @@ const AIAssistant = () => {
               <div className="ai-msg-row is-bot">
                 <div className="ai-bubble ai-typing">
                   <Loader2 size={15} className="ai-spin" />
-                  <span>Trợ lý AI Life Care đang phân tích...</span>
+                  <span>{ui.typing}</span>
                 </div>
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
+
+          <div className="ai-privacy-note">{ui.notice}</div>
 
           {/* Input Bar */}
           <form
@@ -803,7 +870,7 @@ const AIAssistant = () => {
             <button
               type="button"
               className="ai-foot-ico"
-              title="Tải ảnh đơn thuốc / phiếu xét nghiệm"
+              title={ui.upload}
               onClick={() => fileInputRef.current && fileInputRef.current.click()}
               disabled={isLoading}
             >
@@ -812,7 +879,7 @@ const AIAssistant = () => {
             <button
               type="button"
               className={`ai-foot-ico ${isListening ? "is-recording" : ""}`}
-              title="Nhập giọng nói tiếng Việt"
+              title={ui.mic}
               onClick={toggleMic}
               disabled={isLoading}
             >
@@ -821,7 +888,7 @@ const AIAssistant = () => {
             <input
               type="text"
               className="ai-foot-input"
-              placeholder="Mô tả triệu chứng, hỏi lịch trống hoặc tải ảnh xét nghiệm..."
+              placeholder={ui.placeholder}
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               disabled={isLoading}
@@ -830,7 +897,7 @@ const AIAssistant = () => {
               type="submit"
               className="ai-send-btn"
               disabled={isLoading || !inputText.trim()}
-              aria-label="Gửi"
+              aria-label={ui.send}
             >
               <Send size={16} />
             </button>

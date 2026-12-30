@@ -1,9 +1,11 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import EmojiPicker from "emoji-picker-react";
 import { Loader2, Paperclip, Send, Smile, X, Zap } from "lucide-react";
 
 export default function ChatComposer({
   onSend,
+  initialDraft = "",
+  onDraftUsed,
   isUploading = false,
   quickReplies = [],
   placeholder,
@@ -16,6 +18,13 @@ export default function ChatComposer({
   const [pendingFiles, setPendingFiles] = useState([]);
   const [showEmoji, setShowEmoji] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(false);
+
+  // Tóm tắt do trợ lý AI chuyển sang: điền sẵn để bệnh nhân xem lại, KHÔNG tự gửi
+  useEffect(() => {
+    if (!initialDraft) return;
+    setDraft((prev) => prev || initialDraft);
+    if (onDraftUsed) onDraftUsed();
+  }, [initialDraft, onDraftUsed]);
   const fileInputRef = useRef(null);
 
   const handleFileChange = (e) => {

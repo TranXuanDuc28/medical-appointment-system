@@ -1,6 +1,8 @@
 """Lớp suy luận phân loại triệu chứng: luật an toàn chạy trước, mô hình gợi ý chuyên khoa sau."""
 from __future__ import annotations
 
+import re
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +18,15 @@ ADVICE = {
     ROUTINE: "Bạn có thể đặt lịch khám theo chuyên khoa gợi ý.",
 }
 MIN_CHARS, MAX_CHARS = 3, 1000
+# Cách nói đời thường chứa chữ "đầu" nhưng không phải cái đầu -> đổi về từ mô hình đã học, tránh gợi ý nhầm Thần kinh.
+SYNONYMS = [(re.compile(r"đầu gối", re.I), "khớp gối"), (re.compile(r"\bdau goi\b", re.I), "khop goi"), (re.compile(r"đầu (?=ngón)", re.I), "")]
+
+
+def rewrite_synonyms(text: str) -> str:
+    text = unicodedata.normalize("NFC", text)
+    for pattern, repl in SYNONYMS:
+        text = pattern.sub(repl, text)
+    return text
 
 
 class TriagePredictor:
@@ -31,7 +42,7 @@ class TriagePredictor:
         if not isinstance(text, str) or not (MIN_CHARS <= len(text.strip()) <= MAX_CHARS):
             raise ValueError(f"Mô tả triệu chứng phải dài {MIN_CHARS}–{MAX_CHARS} ký tự")
         urgency, reasons = assess_urgency(text)
-        proba = self.model.predict_proba([normalize_text(text)])[0]
+        proba = self.model.predict_proba([normalize_text(rewrite_synonyms(text))])[0]
         order = np.argsort(-proba)[:top_k]
         classes = self.model.classes_
         preds = [{"specialty_key": str(classes[i]), "specialty_vi": DEPARTMENT_LABEL_VI[str(classes[i])], "probability": round(float(proba[i]), 3)} for i in order]

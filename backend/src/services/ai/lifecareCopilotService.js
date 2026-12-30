@@ -4,6 +4,8 @@ const db = require("../../models/index");
 const logger = require("../../utils/logger");
 const triageService = require("./triageService");
 const aiKeyPool = require("./aiKeyPoolService");
+const bookingService = require("../bookingService");
+const dialog = require("./copilotDialog");
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const semanticCache = new Map();
@@ -20,16 +22,14 @@ const RED_FLAG_PATTERNS = [
   { re: /tự tử|muốn chết|làm hại bản thân|suicidal/i, label: "Khủng hoảng tâm lý khẩn cấp" },
 ];
 
-const VAGUE_SYMPTOM_RE = /^(em |tôi |mình |con |bé )?(bị )?(đau bụng|đau đầu|sốt|ho|mệt|chóng mặt|đau lưng|khó ngủ|ngứa|đau họng|đau ngực)[\s?.!]*$/i;
-
-const LIFE_CARE_SYSTEM_PROMPT = `Bạn là Trợ lý Y tế Thông minh của **Bệnh viện Quốc tế Life Care** (địa chỉ duy nhất: Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng; Hotline: 1900-2805; Email: support@lifecare.vn; Giờ khám: Sáng 08:00–12:00 [T1–T4], Chiều 13:00–17:00 [T5–T8]).
+const LIFE_CARE_SYSTEM_PROMPT = `Bạn là Trợ lý Y tế Thông minh của **Bệnh viện Quốc tế Life Care** (địa chỉ duy nhất: Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng; Hotline: 1900-2805; Email: support@lifecare.vn; Giờ khám: sáng 08:00–12:00, chiều 13:00–17:00).
 
 NGUYÊN TẮC BẮT BUỘC:
 1. Chỉ sử dụng thông tin thực tế được cung cấp trong phần NGỮ CẢNH HỆ THỐNG (bác sĩ, chuyên khoa, khung giờ trống, thời gian chờ, gói khám, cẩm nang, lịch hẹn cá nhân). KHÔNG bịa tên bác sĩ, KHÔNG bịa giá khám, KHÔNG nhắc địa chỉ Hà Nội/TP.HCM.
-2. Trả lời bằng tiếng Việt tự nhiên, ấm áp, súc tích (tối đa 180–220 từ), chia gạch đầu dòng dễ đọc.
+2. Trả lời bằng tiếng Việt tự nhiên, ấm áp, ngắn gọn (tối đa 120 từ). Xưng "mình", gọi người bệnh là "bạn", không đoán giới tính.
 3. KHÔNG chẩn đoán xác định bệnh và KHÔNG kê đơn thuốc cụ thể; luôn khuyên thăm khám trực tiếp với bác sĩ chuyên khoa.
-4. Nếu người bệnh mô tả triệu chứng còn quá ngắn hoặc mơ hồ (thiếu vị trí, thời gian kéo dài, mức độ), hãy hỏi lại tối đa 2 câu ngắn theo chuẩn OPQRST để sàng lọc chính xác hơn.
-5. Nếu có dữ liệu khung giờ trống hoặc thời gian chờ thực tế trong ngữ cảnh, hãy nêu cụ thể để người bệnh dễ đặt lịch ngay.`;
+4. Giao diện đã hiển thị thẻ bác sĩ (tên, chuyên khoa, giá, khung giờ) ngay dưới câu trả lời, nên KHÔNG liệt kê lại các thông tin đó.
+5. Chỉ nói về chuyên khoa đúng như NGỮ CẢNH đưa ra; không gán cho bác sĩ chuyên khoa khác. Không tự hỏi thêm trừ khi NGỮ CẢNH yêu cầu.`;
 
 function normalizeVi(str = "") {
   return String(str || "")
@@ -83,13 +83,36 @@ function dateStrToMs(dateStr) {
   return String(new Date(`${dateStr}T00:00:00+07:00`).getTime());
 }
 
-async function fetchLiveDoctorsAndSlots({ specialtyHint = "", queryNorm = "", limit = 3 } = {}) {
+/** Bỏ khung giờ đã qua hoặc đã hết chỗ (khung đã đóng được lọc ngay trong truy vấn). */
+async function openSlots(doctorId, rows, max = 4) {
+  const occupancy = new Map();
+  const out = [];
+  for (const s of rows) {
+    if (out.length >= max) break;
+    const start = s.startTime ? new Date(`${s.workDate}T${String(s.startTime).slice(0, 5)}:00+07:00`).getTime() : null;
+    if (start !== null && start <= Date.now()) continue;
+    if (!occupancy.has(s.workDate)) occupancy.set(s.workDate, await bookingService.occupancyOfDay(doctorId, s.workDate));
+    if ((occupancy.get(s.workDate).get(s.timeCode) || 0) >= (Number(s.capacity) || 1)) continue;
+    out.push({
+      dateMs: dateStrToMs(s.workDate),
+      dateLabel: s.workDate === vnDateStr(0) ? "Hôm nay" : "Ngày mai",
+      timeType: s.timeCode,
+      timeLabel: s.timeLabel,
+    });
+  }
+  return out;
+}
+
+/**
+ * onlyMatched: chỉ trả bác sĩ đúng chuyên khoa gợi ý / được nhắc tên. Không có thì trả [], KHÔNG lấy người khoa khác thế vào.
+ */
+async function fetchLiveDoctorsAndSlots({ specialtyHints = [], queryNorm = "", limit = 3, onlyMatched = false } = {}) {
   try {
     const doctors = await db.sequelize.query(
       `SELECT u.id, u.first_name AS firstName, u.last_name AS lastName,
               dp.specialty_id AS specialtyId,
               COALESCE(st.name, 'Nội tổng quát') AS specialtyName,
-              COALESCE(pr.numeric_value, 300000) AS priceVal,
+              pr.numeric_value AS priceVal,
               COALESCE(pos.label_vi, 'Bác sĩ') AS positionVi
        FROM users u
        JOIN doctor_profiles dp ON dp.doctor_id = u.id
@@ -107,12 +130,12 @@ async function fetchLiveDoctorsAndSlots({ specialtyHint = "", queryNorm = "", li
     const slotsRows = await db.sequelize
       .query(
         `SELECT s.doctor_id AS doctorId, DATE_FORMAT(s.work_date, '%Y-%m-%d') AS workDate,
-                s.time_code AS timeCode,
+                s.time_code AS timeCode, s.capacity, ts.start_time AS startTime,
                 COALESCE(CONCAT(LEFT(ts.start_time, 5), ' - ', LEFT(ts.end_time, 5)), s.time_code) AS timeLabel
          FROM appointment_slots s
          LEFT JOIN time_slots ts ON ts.code = s.time_code
-         WHERE s.work_date IN (?, ?)
-         ORDER BY s.work_date ASC, s.time_code ASC`,
+         WHERE s.work_date IN (?, ?) AND s.is_closed = 0
+         ORDER BY s.work_date ASC, ts.start_time ASC`,
         { replacements: [todayStr, tomorrowStr], type: db.Sequelize.QueryTypes.SELECT }
       )
       .catch(() => []);
@@ -120,28 +143,23 @@ async function fetchLiveDoctorsAndSlots({ specialtyHint = "", queryNorm = "", li
     const slotMap = new Map();
     for (const sc of slotsRows) {
       const docId = Number(sc.doctorId);
-      const list = slotMap.get(docId) || [];
-      const isToday = sc.workDate === todayStr;
-      list.push({
-        dateMs: dateStrToMs(sc.workDate),
-        dateLabel: isToday ? "Hôm nay" : "Ngày mai",
-        timeType: sc.timeCode,
-        timeLabel: sc.timeLabel,
-      });
-      slotMap.set(docId, list);
+      if (!slotMap.has(docId)) slotMap.set(docId, []);
+      slotMap.get(docId).push(sc);
     }
 
-    const hintNorm = normalizeVi(specialtyHint);
+    const hints = specialtyHints.map(normalizeVi).filter(Boolean);
     const scored = doctors.map((d) => {
       const fullName = `${d.firstName || ""} ${d.lastName || ""}`.trim();
       const specName = d.specialtyName || "Nội tổng quát";
       const nameNorm = normalizeVi(fullName);
       const specNorm = normalizeVi(specName);
+      const specHead = specNorm.split("&")[0].trim();
 
       let score = 0;
-      if (hintNorm && (specNorm.includes(hintNorm) || hintNorm.includes(specNorm))) score += 10;
+      const rank = hints.findIndex((h) => specNorm.includes(h) || h.includes(specNorm));
+      if (rank >= 0) score += 10 - rank;
       if (queryNorm && nameNorm && queryNorm.includes(nameNorm)) score += 15;
-      if (queryNorm && specNorm && queryNorm.includes(specNorm)) score += 8;
+      if (queryNorm && specHead && queryNorm.includes(specHead)) score += 8;
 
       return {
         score,
@@ -150,15 +168,15 @@ async function fetchLiveDoctorsAndSlots({ specialtyHint = "", queryNorm = "", li
         position: d.positionVi || "Bác sĩ",
         specialtyId: d.specialtyId ? Number(d.specialtyId) : null,
         specialty: specName,
-        price: Number(d.priceVal) || 300000,
-        slots: (slotMap.get(Number(d.id)) || []).slice(0, 4),
+        price: d.priceVal ? Number(d.priceVal) : null,
+        slots: slotMap.get(Number(d.id)) || [],
       };
     });
 
     scored.sort((a, b) => b.score - a.score || b.slots.length - a.slots.length || a.id - b.id);
     const matched = scored.filter((d) => d.score > 0);
-    const selected = matched.length > 0 ? matched.slice(0, limit) : scored.slice(0, limit);
-    return selected.map(({ score, ...rest }) => rest);
+    const selected = (matched.length > 0 || onlyMatched ? matched : scored).slice(0, limit);
+    return Promise.all(selected.map(async ({ score, slots, ...rest }) => ({ ...rest, slots: await openSlots(rest.id, slots) })));
   } catch (e) {
     logger.warn(`[Copilot] fetchLiveDoctorsAndSlots error: ${e.message}`);
     return [];
@@ -167,35 +185,20 @@ async function fetchLiveDoctorsAndSlots({ specialtyHint = "", queryNorm = "", li
 
 async function fetchLiveWaitSummary() {
   try {
-    const todayStr = vnDateStr(0);
-    const rows = await db.sequelize.query(
-      `SELECT r.id AS roomId, r.code, r.name, r.floor,
-              SUM(CASE WHEN v.status = 'WAITING' THEN 1 ELSE 0 END) AS waiting,
-              SUM(CASE WHEN v.status IN ('CALLED', 'IN_PROGRESS') THEN 1 ELSE 0 END) AS serving
-       FROM rooms r
-       LEFT JOIN visits v ON v.room_id = r.id AND v.visit_date = ? AND v.status IN ('WAITING', 'CALLED', 'IN_PROGRESS')
-       WHERE r.is_active = 1
-       GROUP BY r.id, r.code, r.name, r.floor
-       ORDER BY r.floor ASC, r.code ASC`,
-      { replacements: [todayStr], type: db.Sequelize.QueryTypes.SELECT }
-    );
-
-    return rows.map((r) => {
-      const waiting = Number(r.waiting) || 0;
-      const serving = Number(r.serving) || 0;
-      const estWaitMin = waiting * 12;
-      const level = estWaitMin >= 30 ? "BUSY" : estWaitMin >= 15 ? "MODERATE" : "LOW";
-      return {
-        roomId: Number(r.roomId),
+    const { getHeatmap } = require("../queue/queueAnalytics");
+    const { rooms } = await getHeatmap();
+    return rooms
+      .filter((r) => r.waitMin !== null)
+      .map((r) => ({
+        roomId: r.roomId,
         code: r.code,
         name: r.name,
         floor: r.floor,
-        waiting,
-        serving,
-        estWaitMin,
-        level,
-      };
-    });
+        waiting: r.waiting,
+        serving: r.inService,
+        estWaitMin: Math.round(r.waitMin),
+        level: r.waitMin >= 30 ? "BUSY" : r.waitMin >= 15 ? "MODERATE" : "LOW",
+      }));
   } catch (e) {
     logger.warn(`[Copilot] fetchLiveWaitSummary error: ${e.message}`);
     return [];
@@ -312,7 +315,7 @@ async function fetchPatientPersonalStatus(userId) {
 
     const activeTicketRows = await db.sequelize
       .query(
-        `SELECT v.display_no AS displayNo, v.status
+        `SELECT v.id, v.display_no AS displayNo, v.status
          FROM visits v
          JOIN account_patients ap ON ap.patient_id = v.patient_id
          WHERE ap.user_id = ? AND v.visit_date = ? AND v.status IN ('WAITING', 'CALLED', 'IN_PROGRESS')
@@ -322,6 +325,12 @@ async function fetchPatientPersonalStatus(userId) {
       )
       .catch(() => []);
     const activeTicket = activeTicketRows[0] || null;
+    // Thời gian chờ lấy từ bộ ước tính của hàng đợi (cùng số với trang Vé khám); không tính được thì để trống
+    let waitMin = null;
+    if (activeTicket) {
+      const eta = await require("../queue/queueService").etaDetail(activeTicket.id).catch(() => null);
+      if (eta && Number.isFinite(eta.waitMinutes)) waitMin = eta.waitMinutes;
+    }
 
     return {
       user: user
@@ -342,7 +351,7 @@ async function fetchPatientPersonalStatus(userId) {
         ? {
             displayNo: activeTicket.displayNo,
             status: activeTicket.status,
-            estimatedWaitMin: 12,
+            estimatedWaitMin: waitMin,
           }
         : null,
     };
@@ -352,7 +361,15 @@ async function fetchPatientPersonalStatus(userId) {
   }
 }
 
-function buildQuickReplies({ isVague, wantsWait, doctors, isEmergency }) {
+function buildQuickReplies({ isVague, wantsWait, doctors, isEmergency, lang }) {
+  if (String(lang || "").toLowerCase().startsWith("en")) {
+    if (isEmergency) return ["Gọi cấp cứu 115", "Hotline Life Care 1900-2805"];
+    if (isVague) return ["Started 1-2 days ago, mild", "More than a week, moderate", "Severe, with fever or swelling"];
+    const en = doctors && doctors[0] ? [`Open slots for Dr. ${doctors[0].name}`] : [];
+    if (!wantsWait) en.push("Are the clinics busy now?");
+    en.push("How much is a general check-up?", "Talk to a doctor");
+    return en.slice(0, 4);
+  }
   if (isEmergency) {
     return ["Gọi cấp cứu 115", "Hotline Life Care 1900-2805"];
   }
@@ -404,8 +421,9 @@ async function chat({
   const redFlag = detectRedFlag(rawText);
   if (redFlag) {
     return {
-      reply:
-        `⚠️ **CẢNH BÁO DẤU HIỆU KHẨN CẤP (${redFlag})**\n\n` +
+      reply: String(lang).toLowerCase().startsWith("en")
+        ? "⚠️ **This may be an emergency. Do NOT wait for an online booking.**\n- Call **115** or go to the nearest emergency room now.\n- Life Care hotline: **1900-2805** (Hoa Hai, Ngu Hanh Son, Da Nang)."
+        : `⚠️ **CẢNH BÁO DẤU HIỆU KHẨN CẤP (${redFlag})**\n\n` +
         `Triệu chứng bạn mô tả có thể là tình trạng cấp cứu y khoa nguy hiểm. **Vui lòng KHÔNG chờ đặt lịch trực tuyến:**\n` +
         `- Gọi ngay **115** hoặc đến khoa Cấp cứu gần nhất lập tức.\n` +
         `- Liên hệ đường dây nóng hỗ trợ khẩn Bệnh viện Quốc tế Life Care: **1900-2805** (Hòa Hải, Ngũ Hành Sơn, Đà Nẵng).`,
@@ -427,10 +445,14 @@ async function chat({
   const isPersonalQuery = /lich hen cua toi|ve cua toi|ve kham|toi co lich|luot cua toi|bao lau toi luot/i.test(queryNorm);
   const wantsWait = /dong khong|cho bao lau|hang doi|thoi gian cho|tai phong|phong nao nhanh/i.test(queryNorm);
   const wantsPackages = /goi kham|tong quat|tam soat|bang gia|chi phi kham tong quat/i.test(queryNorm);
-  const isVague = VAGUE_SYMPTOM_RE.test(rawText);
+  const wantsDoctors = /bac si|dat lich|lich trong|kham (khoa|o dau)|khoa nao|doctor|appointment|department/i.test(queryNorm);
+  const isEn = String(lang || "").toLowerCase().startsWith("en");
+  const otherIntent = isPersonalQuery || wantsWait || wantsPackages;
+  const consulting = !otherIntent && (dialog.isSymptomMessage(rawText) || dialog.isAnsweringClarify(history));
+  const triageInput = consulting ? dialog.symptomText(rawText, history) : rawText;
 
   // Semantic cache chỉ áp dụng cho câu hỏi chung (không cá nhân hoá, không hỏi tải live)
-  const cacheKey = !userId && !isPersonalQuery && !wantsWait ? getCacheKey(rawText, lang) : null;
+  const cacheKey = !userId && !isPersonalQuery && !wantsWait && !(history && history.length) ? getCacheKey(rawText, lang) : null;
   if (cacheKey) {
     const cached = readCache(cacheKey);
     if (cached) {
@@ -440,21 +462,10 @@ async function chat({
 
   // 2. Chạy song song các Tool thực tế: AI Service NLP Triage + DB Live + Citations
   const [triageRes, waitRooms, packages, personalStatus] = await Promise.all([
-    rawText.length >= 3 ? triageService.triage(rawText).catch(() => null) : Promise.resolve(null),
+    triageInput.length >= 3 ? triageService.triage(triageInput.slice(0, 1000)).catch(() => null) : Promise.resolve(null),
     wantsWait ? fetchLiveWaitSummary() : Promise.resolve([]),
     wantsPackages ? fetchPackagesSummary(4) : Promise.resolve([]),
     userId ? fetchPatientPersonalStatus(userId) : Promise.resolve(null),
-  ]);
-
-  const topPred =
-    triageRes && triageRes.available && Array.isArray(triageRes.predictions) && triageRes.predictions[0]
-      ? triageRes.predictions[0]
-      : null;
-  const specialtyHint = topPred ? topPred.specialty_vi || "" : "";
-
-  const [doctors, citations] = await Promise.all([
-    fetchLiveDoctorsAndSlots({ specialtyHint, queryNorm, limit: 3 }),
-    fetchGroundedCitations(queryNorm, specialtyHint),
   ]);
 
   // Nếu NLP Triage phát hiện EMERGENCY từ luật an toàn bên ai-service
@@ -477,11 +488,34 @@ async function chat({
     };
   }
 
+  // Bước 1: triệu chứng còn thiếu thông tin -> hỏi lại, chưa gợi ý khoa/bác sĩ
+  if (!otherIntent && !wantsDoctors && dialog.needsClarification(rawText, history)) {
+    return {
+      reply: dialog.clarifyReply(isEn ? "en" : "vi"),
+      cards: {},
+      quickReplies: buildQuickReplies({ isVague: true, lang }),
+      escalationDoctorId: null,
+      modelUsed: "dialog-clarify",
+      cached: false,
+    };
+  }
+
+  // Bước 2: chọn chuyên khoa. Mô hình không chắc chắn thì đưa 2 khả năng thay vì chốt 1
+  const predictions = (triageRes && triageRes.available && triageRes.predictions) || [];
+  const wanted = consulting || wantsDoctors ? predictions.slice(0, triageRes && triageRes.uncertain ? 2 : 1) : [];
+  const hints = wanted.map((p) => p.specialty_vi).filter(Boolean);
+  const [doctors, citations] = await Promise.all([
+    consulting || wantsDoctors
+      ? fetchLiveDoctorsAndSlots({ specialtyHints: hints, queryNorm, limit: 3, onlyMatched: consulting })
+      : Promise.resolve([]),
+    fetchGroundedCitations(queryNorm, hints[0] || ""),
+  ]);
+
   // 3. Xây dựng ngữ cảnh thời gian thực cho Gemini (Tool-Augmented Context)
   const contextParts = [];
   if (personalStatus && personalStatus.user) {
     contextParts.push(
-      `BỆNH NHÂN ĐANG ĐĂNG NHẬP: ${personalStatus.user.name}. ` +
+      `BỆNH NHÂN ĐÃ ĐĂNG NHẬP. ` +
         `Lịch hẹn sắp tới: ${
           personalStatus.upcomingBookings.length
             ? personalStatus.upcomingBookings.map((b) => `#${b.id} (${b.timeLabel}, ${b.status})`).join("; ")
@@ -489,31 +523,23 @@ async function chat({
         }. ` +
         `Vé khám đang chờ hôm nay: ${
           personalStatus.activeTicket
-            ? `Số ${personalStatus.activeTicket.displayNo} (${personalStatus.activeTicket.status}, chờ ~${personalStatus.activeTicket.estimatedWaitMin || 0} phút)`
+            ? `Số ${personalStatus.activeTicket.displayNo} (${personalStatus.activeTicket.status}, chờ ${personalStatus.activeTicket.estimatedWaitMin === null ? "chưa ước tính được" : `~${personalStatus.activeTicket.estimatedWaitMin} phút`})`
             : "Không có"
         }.`
     );
   }
-  if (triageRes && triageRes.available) {
-    const predsText = (triageRes.predictions || [])
-      .map((p) => `${p.specialty_vi} (${Math.round((p.probability || 0) * 100)}%)`)
-      .join(", ");
+  if (hints.length) {
     contextParts.push(
-      `KẾT QUẢ SÀNG LỌC NLP NỘI BỘ: Mức độ ${triageRes.urgency}. Chuyên khoa gợi ý: ${predsText}. Khuyến nghị: ${triageRes.advice}`
+      (hints.length > 1
+        ? `CHUYÊN KHOA CÓ THỂ PHÙ HỢP (chưa chắc chắn, nêu cả hai): ${hints.join(" hoặc ")}.`
+        : `CHUYÊN KHOA GỢI Ý: ${hints[0]}.`) + ` Khuyến nghị: ${triageRes.advice}`
     );
   }
-  if (doctors.length) {
+  if (consulting || wantsDoctors) {
     contextParts.push(
-      `BÁC SĨ & LỊCH TRỐNG THỰC TẾ TẠI LIFE CARE:\n` +
-        doctors
-          .map(
-            (d) =>
-              `- ${d.position} ${d.name} (${d.specialty}, giá ${d.price.toLocaleString("vi-VN")} đ): ` +
-              (d.slots.length
-                ? d.slots.map((s) => `${s.dateLabel} ${s.timeLabel}`).join(", ")
-                : "Đặt lịch trực tiếp trên trang bác sĩ")
-          )
-          .join("\n")
+      doctors.length
+        ? `THẺ BÁC SĨ ĐANG HIỂN THỊ DƯỚI CÂU TRẢ LỜI: ${doctors.map((d) => `${d.name} (${d.specialty})`).join("; ")}.`
+        : `HỆ THỐNG CHƯA CÓ BÁC SĨ ĐÚNG CHUYÊN KHOA NÀY NHẬN LỊCH. Nói rõ điều đó và hướng dẫn gọi 1900-2805; không giới thiệu bác sĩ khoa khác.`
     );
   }
   if (waitRooms.length) {
@@ -561,10 +587,10 @@ async function chat({
 
   const userPrompt =
     `NGỮ CẢNH HỆ THỐNG THỜI GIAN THỰC:\n${contextParts.join("\n\n")}\n\n` +
-    (isVague
-      ? `LƯU Ý: Câu hỏi triệu chứng còn rất ngắn/mơ hồ -> hãy hỏi lại tối đa 2 câu ngắn theo chuẩn OPQRST (vị trí, thời gian, mức độ) trước khi kết luận.\n\n`
+    (consulting
+      ? `YÊU CẦU: tối đa 80 từ, gồm một câu đồng cảm, chuyên khoa nên khám và lý do ngắn, một lời khuyên trước khi đến khám. Không hỏi thêm.\n\n`
       : "") +
-    `CÂU HỎI BỆNH NHÂN: ${rawText}`;
+    `CÂU HỎI BỆNH NHÂN: ${consulting ? triageInput : rawText}`;
 
   const contents = [...recentTurns, { role: "user", parts: [{ text: userPrompt }] }];
 
@@ -589,7 +615,7 @@ async function chat({
     if (personalStatus && isPersonalQuery) {
       if (personalStatus.activeTicket) {
         lines.push(
-          `🎫 Vé khám hôm nay của bạn là **${personalStatus.activeTicket.displayNo}** (trạng thái: ${personalStatus.activeTicket.status}, chờ dự kiến ~${personalStatus.activeTicket.estimatedWaitMin || 0} phút).`
+          `🎫 Vé khám hôm nay của bạn là **${personalStatus.activeTicket.displayNo}** (trạng thái: ${personalStatus.activeTicket.status}, ${personalStatus.activeTicket.estimatedWaitMin === null ? "chưa ước tính được giờ chờ" : `chờ dự kiến ~${personalStatus.activeTicket.estimatedWaitMin} phút`}).`
         );
       }
       if (personalStatus.upcomingBookings.length) {
@@ -610,23 +636,19 @@ async function chat({
     } else if (wantsPackages && packages.length) {
       lines.push("🩺 **Các gói khám tổng quát nổi bật tại Bệnh viện Life Care Đà Nẵng:**");
       packages.forEach((p) => lines.push(`- **${p.name}**: ${p.price.toLocaleString("vi-VN")} đ`));
-    } else if (isVague) {
-      lines.push(
-        `Để gợi ý đúng chuyên khoa cho triệu chứng **"${rawText}"**, bạn cho mình biết thêm 2 thông tin ngắn nhé:\n` +
-          `- Triệu chứng xuất hiện **từ khi nào** và ở **vị trí cụ thể nào**?\n` +
-          `- Mức độ hiện tại là **Nhẹ, Vừa hay Nặng**, có kèm sốt hoặc dấu hiệu bất thường khác không?`
-      );
-    } else if (topPred) {
-      lines.push(
-        `🩺 Dựa trên mô hình sàng lọc triệu chứng NLP của **Life Care**, bạn nên ưu tiên khám chuyên khoa **${topPred.specialty_vi}** (độ phù hợp ~${Math.round((topPred.probability || 0) * 100)}%).`
-      );
-      if (doctors.length) {
-        lines.push(`Bên dưới là các bác sĩ phù hợp kèm khung giờ khám gần nhất — bạn có thể bấm **Đặt lịch ngay** trực tiếp trong khung chat.`);
+    } else if (consulting || wantsDoctors) {
+      if (hints.length) {
+        lines.push(`🩺 Bạn nên khám chuyên khoa **${hints.join("** hoặc **")}**.`);
+      } else {
+        lines.push("Mình chưa xác định được chuyên khoa phù hợp, bạn mô tả thêm hoặc chọn chuyên khoa trên trang đặt lịch nhé.");
       }
-    } else {
       lines.push(
-        `Xin chào! **Bệnh viện Quốc tế Life Care (Đà Nẵng)** hiện có 10 chuyên khoa lâm sàng và 6 gói khám tổng quát. Bạn có thể chọn bác sĩ bên dưới hoặc mô tả cụ thể triệu chứng để tôi hỗ trợ ngay.`
+        doctors.length
+          ? "Bác sĩ và khung giờ còn trống ở ngay bên dưới."
+          : "Hiện chưa có bác sĩ đúng chuyên khoa nhận lịch trên hệ thống, bạn gọi **1900-2805** để được hỗ trợ."
       );
+    } else {
+      lines.push("Xin chào! Bạn mô tả triệu chứng, hỏi lịch khám hoặc thời gian chờ để mình hỗ trợ nhé.");
     }
     lines.push("\n*Lưu ý: Thông tin chỉ mang tính gợi ý ban đầu, không thay thế chẩn đoán của bác sĩ.*");
     replyText = lines.join("\n");
@@ -636,7 +658,7 @@ async function chat({
     reply: replyText,
     cards: {
       triage:
-        triageRes && triageRes.available
+        consulting && triageRes && triageRes.available
           ? {
               urgency: triageRes.urgency,
               advice: triageRes.advice,
@@ -649,8 +671,8 @@ async function chat({
       citations: citations.length ? citations : [],
       personal: isPersonalQuery ? personalStatus : null,
     },
-    quickReplies: buildQuickReplies({ isVague, wantsWait, doctors, isEmergency: false }),
-    escalationDoctorId: (doctors[0] && doctors[0].id) || 1,
+    quickReplies: buildQuickReplies({ wantsWait, doctors, isEmergency: false, lang }),
+    escalationDoctorId: (doctors[0] && doctors[0].id) || null,
     modelUsed,
     rotatedCount,
     cached: false,
@@ -718,6 +740,7 @@ async function analyzeMedicalImage({
   const doctors = await fetchLiveDoctorsAndSlots({
     queryNorm: normalizeVi(llmRes.text),
     limit: 2,
+    onlyMatched: true,
   });
 
   return {

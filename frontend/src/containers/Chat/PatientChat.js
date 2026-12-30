@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation } from "react-router-dom";
 import { CalendarPlus, User } from "lucide-react";
@@ -28,6 +28,17 @@ export default function PatientChat() {
   const [publicDoctors, setPublicDoctors] = useState([]);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
+
+  // Phiếu tóm tắt tiền khám từ trợ lý AI (nút "Gặp bác sĩ")
+  const [handoffDraft, setHandoffDraft] = useState(() => {
+    const soap = sessionStorage.getItem("lc_handoff_soap") || "";
+    // ô nhập là một dòng nên gộp các dòng lại
+    return soap.replace(/[*#]/g, "").replace(/\s*\n+\s*/g, " · ").slice(0, 900);
+  });
+  const clearHandoff = useCallback(() => {
+    sessionStorage.removeItem("lc_handoff_soap");
+    setHandoffDraft("");
+  }, []);
 
   // Tải danh sách bác sĩ công khai làm fallback cho khách chưa đăng nhập
   useEffect(() => {
@@ -99,6 +110,8 @@ export default function PatientChat() {
         welcomeSub={t.selectPromptPatientSub}
         statContactsLabel={t.statPatientContacts}
         quickReplies={t.patientQuickReplies}
+        initialDraft={handoffDraft}
+        onDraftUsed={clearHandoff}
         showOfflineNotice={true}
         isGuest={!isLoggedInPatient}
         onLoginClick={() => setShowLoginModal(true)}
