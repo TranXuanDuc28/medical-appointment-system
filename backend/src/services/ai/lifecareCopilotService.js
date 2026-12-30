@@ -491,7 +491,7 @@ async function chat({
   // Bước 1: triệu chứng còn thiếu thông tin -> hỏi lại, chưa gợi ý khoa/bác sĩ
   if (!otherIntent && !wantsDoctors && dialog.needsClarification(rawText, history)) {
     return {
-      reply: dialog.clarifyReply(isEn ? "en" : "vi"),
+      reply: dialog.clarifyReply(isEn ? "en" : "vi", rawText),
       cards: {},
       quickReplies: buildQuickReplies({ isVague: true, lang }),
       escalationDoctorId: null,
@@ -510,6 +510,20 @@ async function chat({
       : Promise.resolve([]),
     fetchGroundedCitations(queryNorm, hints[0] || ""),
   ]);
+
+  // Không phân loại được (AI Service lỗi/tắt): nói đúng như vậy. Không để LLM tự đoán khoa hay báo "bệnh viện chưa có bác sĩ".
+  if (consulting && !hints.length && !doctors.length) {
+    return {
+      reply: isEn
+        ? "I could not determine the right department just now. Please pick a specialty on the booking page, or call **1900-2805** for help."
+        : "Hiện mình chưa xác định được chuyên khoa phù hợp cho triệu chứng này. Bạn vui lòng chọn chuyên khoa trên trang đặt lịch, hoặc gọi **1900-2805** để được hỗ trợ.",
+      cards: {},
+      quickReplies: buildQuickReplies({ doctors: [], lang }),
+      escalationDoctorId: null,
+      modelUsed: "dialog-no-specialty",
+      cached: false,
+    };
+  }
 
   // 3. Xây dựng ngữ cảnh thời gian thực cho Gemini (Tool-Augmented Context)
   const contextParts = [];

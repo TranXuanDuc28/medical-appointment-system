@@ -43,9 +43,24 @@ const symptomText = (text, history) => {
   return prev && prev.text ? `${String(prev.text).slice(0, 600)}. ${text}` : text;
 };
 
-const clarifyReply = (lang = "vi") =>
-  lang === "en"
+// Triệu chứng toàn thân (mệt, sốt, chóng mặt, mất ngủ): hỏi "vị trí, sưng" là vô nghĩa nên dùng mẫu hỏi khác
+const SYSTEMIC = words("mệt|sốt|chóng mặt|choáng|mất ngủ|khó ngủ|met moi|bi sot|chong mat|mat ngu|kho ngu|met|tired|fever|dizzy|dizziness|insomnia");
+const LOCAL = words("đau|nhức|sưng|rát|tê|ngứa|dau|nhuc|sung|ngua|pain|ache|hurts?|swollen|swelling|itch(?:y|ing)?|sore");
+
+const isSystemicOnly = (text) => {
+  const s = String(text || "").normalize("NFC");
+  return SYSTEMIC.test(s) && !LOCAL.test(s);
+};
+
+const clarifyReply = (lang = "vi", text = "") => {
+  if (isSystemicOnly(text)) {
+    return lang === "en"
+      ? `I understand this is uncomfortable. So I can point you to the right department, ${CLARIFY_MARK.en}:\n- How long have you felt this way, and does it affect your daily life?\n- Anything else with it, such as fever, pain somewhere, weight loss or shortness of breath?`
+      : `Mình hiểu bạn đang khó chịu. Để gợi ý đúng khoa, ${CLARIFY_MARK.vi}:\n- Bạn bị từ khi nào, và có ảnh hưởng nhiều đến sinh hoạt không?\n- Có kèm sốt, đau ở đâu, sụt cân, khó thở hoặc dấu hiệu nào khác không?`;
+  }
+  return lang === "en"
     ? `I understand this is uncomfortable. So I can point you to the right department, ${CLARIFY_MARK.en}:\n- When did it start, and where exactly is it?\n- Is it mild, moderate or severe? Any swelling, fever, or trouble moving?`
     : `Mình hiểu bạn đang khó chịu. Để gợi ý đúng khoa, ${CLARIFY_MARK.vi}:\n- Bạn bị từ khi nào, và ở vị trí nào?\n- Mức độ nhẹ, vừa hay nặng? Có kèm sưng, sốt hoặc khó đi lại, sinh hoạt không?`;
+};
 
 module.exports = { CLARIFY_MARK, isSymptomMessage, isAnsweringClarify, needsClarification, symptomText, clarifyReply };
