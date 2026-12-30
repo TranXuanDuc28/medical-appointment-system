@@ -40,3 +40,18 @@ test("không phân loại được thì không đoán khoa, không báo thiếu 
   assert.equal(res.modelUsed, "dialog-no-specialty");
   assert.doesNotMatch(res.reply, /chưa có bác sĩ|Cơ xương khớp/i);
 });
+
+test("đau tức ngực dữ dội lan ra tay được coi là cấp cứu, kể cả không dấu", () => {
+  const { detectRedFlag } = require("../src/services/ai/lifecareCopilotService");
+  assert.ok(detectRedFlag("tự nhiên đau tức ngực dữ dội lan ra tay trái"));
+  assert.ok(detectRedFlag("tu nhien tuc nguc du doi"));
+  assert.equal(detectRedFlag("dạo này hơi tức ngực khi leo cầu thang"), null);
+});
+
+test("luật chuyên khoa cho các nhóm mô hình không biết", () => {
+  const { ruleSpecialties } = require("../src/services/ai/copilotDialog");
+  assert.deepEqual(ruleSpecialties("con em 5 tuổi bị sốt với ho"), ["Nhi khoa"]);
+  assert.deepEqual(ruleSpecialties("em trễ kinh 2 tuần"), ["Sản Phụ khoa"]);
+  assert.deepEqual(ruleSpecialties("mắt em mờ dần"), ["Mắt & Khúc xạ"]);
+  assert.deepEqual(ruleSpecialties("đau đầu gối"), []);
+});

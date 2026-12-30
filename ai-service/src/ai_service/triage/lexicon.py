@@ -150,7 +150,7 @@ EXTERNAL_TEST: list[tuple[str, str]] = [
 # ---- Dấu hiệu CẤP CỨU / KHẨN: luật cứng chạy TRƯỚC mô hình, ưu tiên an toàn (thà báo nhầm còn hơn bỏ sót) ----
 # Mỗi mục: (nhãn, [biểu thức chính quy trên văn bản đã bỏ dấu, viết thường])
 EMERGENCY_PATTERNS: list[tuple[str, list[str]]] = [
-    ("Đau ngực nghi nhồi máu cơ tim", [r"dau (that )?nguc.*(du doi|lan|vai|ham|canh tay|mo hoi|kho tho)", r"dau that nguc", r"nguc.*(nhu bi|nhu co|nhu da).*(de|bop|ep)", r"(tuc|nang) nguc.*(va mo hoi|vi mo hoi|kho tho nhieu)"]),
+    ("Đau ngực nghi nhồi máu cơ tim", [r"dau (that )?nguc.*(du doi|lan|vai|ham|canh tay|mo hoi|kho tho)", r"dau that nguc", r"(dau|tuc|bop|nang)( (tuc|nhoi|that)){0,2} nguc.*(du doi|lan (ra|len|xuong|sang)|va mo hoi)", r"nguc.*(nhu bi|nhu co|nhu da).*(de|bop|ep)", r"(tuc|nang) nguc.*(va mo hoi|vi mo hoi|kho tho nhieu)"]),
     ("Khó thở nặng / ngạt thở", [r"(kho tho|tho).*(du doi|dot ngot|khong tho duoc|tim tai|nghet tho)", r"kho tho (rat )?nang", r"khong tho duoc", r"nghet tho", r"ngat tho", r"tim tai"]),
     ("Nghi đột quỵ", [r"meo (mieng|mom)", r"liet (nua nguoi|mot ben|tay chan)", r"(yeu|te) (dot ngot|mot ben).*(tay|chan|mat|nguoi)", r"noi (ngong|kho|lan) dot ngot", r"dot ngot.*(noi ngong|khong noi duoc|mat thang bang|mu mat)"]),
     ("Co giật / mất ý thức", [r"co giat", r"len con (dong kinh|co giat)", r"bat tinh", r"ngat (xiu|di)\b", r"hon me", r"mat y thuc", r"khong tinh"]),
