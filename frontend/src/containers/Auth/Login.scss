@@ -1,7 +1,6 @@
 @import "../../styles/common.scss";
 
 $lc-teal: #0d9488;
-$lc-sky: #0ea5e9;
 $lc-dark: #0f172a;
 
 .login-background {
@@ -157,13 +156,14 @@ $lc-dark: #0f172a;
         color: #fff;
         font-size: 15px;
         font-weight: 700;
-        background: linear-gradient(135deg, $lc-sky 0%, $lc-teal 100%);
-        box-shadow: 0 8px 18px rgba(13, 148, 136, 0.28);
-        transition: transform 0.15s, box-shadow 0.15s;
+        background: #0f766e;
+        box-shadow: 0 8px 18px rgba(15, 118, 110, 0.28);
+        transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
 
         &:hover {
           transform: translateY(-1px);
-          box-shadow: 0 12px 22px rgba(13, 148, 136, 0.34);
+          background: #115e59;
+          box-shadow: 0 12px 22px rgba(15, 118, 110, 0.34);
         }
       }
 
