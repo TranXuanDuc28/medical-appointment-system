@@ -5,6 +5,7 @@ import emailServices from "../services/emailServices";
 let emailQueue = null;
 let emailWorker = null;
 let queueConnectionOptions = null;
+const ENQUEUE_TIMEOUT_MS = 3000;
 
 // Helper to prepare PDF, generate PayOS link, and save medical record in background
 const prepareRemedyDataAndSaveHistory = async (data) => {
@@ -136,7 +137,8 @@ export const initQueue = () => {
 export const addEmailJob = async (taskType, data) => {
   if (emailQueue) {
     try {
-      await emailQueue.add(
+      // Redis tắt thì add() treo vô hạn chứ không báo lỗi, nên phải tự giới hạn thời gian chờ
+      const adding = emailQueue.add(
         taskType,
         { taskType, data },
         {
@@ -147,6 +149,21 @@ export const addEmailJob = async (taskType, data) => {
           },
         }
       );
+      let timer;
+      try {
+        await Promise.race([
+          adding,
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("Redis không phản hồi")), ENQUEUE_TIMEOUT_MS);
+          }),
+        ]);
+      } catch (err) {
+        // Nếu Redis sống lại sau đó thì bỏ job này, tránh gửi trùng email
+        adding.then((job) => job.remove()).catch(() => {});
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
       logger.info(`[Queue] Successfully queued job: ${taskType}`);
       return;
     } catch (err) {
