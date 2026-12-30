@@ -163,7 +163,7 @@ const soapSummary = async (req, res) => {
 const quickBook = async (req, res) => {
   try {
     const payload = req.body || {};
-    const result = await patientServices.postBookAppointment({
+    const result = await patientServices.postBookAppointmentServices({
       ...payload,
       language: payload.language || "vi",
     });

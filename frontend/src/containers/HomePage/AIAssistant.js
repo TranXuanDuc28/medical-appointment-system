@@ -434,7 +434,7 @@ const AIAssistant = () => {
         email: email.trim(),
         symptoms: reason.trim().slice(0, 2000) || null,
         address: "Đà Nẵng",
-        selectedGender: (patientInfo && patientInfo.gender) || "M",
+        selectedGender: (patientInfo && patientInfo.gender) || "O",
         language: lang,
       });
       if (res && res.errCode === 0) {
