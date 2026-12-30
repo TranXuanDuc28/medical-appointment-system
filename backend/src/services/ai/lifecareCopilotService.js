@@ -887,7 +887,7 @@ async function generateSoapSummary({ history = [], fetchImpl = global.fetch }) {
           {
             text:
               `Hãy nén cuộc hội thoại tiền khám sau thành **Phiếu tóm tắt tiền khám (SOAP ngắn)** tối đa 5 dòng để Bác sĩ đọc trong 5 giây:\n` +
-              `- Lý do khám / Triệu chứng chính:\n- Thời gian & Mức độ:\n- Triệu chứng kèm theo / Tiền sử:\n- Chuyên khoa gợi ý:\n\n` +
+              `Chỉ viết chữ thuần, không dùng Markdown.\n- Lý do khám / Triệu chứng chính:\n- Thời gian & Mức độ:\n- Triệu chứng kèm theo / Tiền sử:\n- Chuyên khoa gợi ý:\n\n` +
               `HỘI THOẠI:\n${transcript}`,
           },
         ],
@@ -902,7 +902,8 @@ async function generateSoapSummary({ history = [], fetchImpl = global.fetch }) {
     `- Nội dung bệnh nhân mô tả: ${userMsgs.slice(-3).join(" | ").slice(0, 350)}`;
 
   return {
-    summaryText: llmRes.ok ? llmRes.text : fallbackText,
+    // Phiếu hiện trong ô nhập và gửi bác sĩ dạng chữ thuần, nên bỏ ký hiệu Markdown
+    summaryText: llmRes.ok ? llmRes.text.replace(/\*\*|__|`/g, "").replace(/^[ \t]*(?:#{1,6}|\*)[ \t]+/gm, "") : fallbackText,
     modelUsed: llmRes.ok ? llmRes.modelUsed : "rule-summary",
   };
 }

@@ -18,3 +18,11 @@ test("đặt lịch trong khung chat gọi đúng dịch vụ đặt lịch", as
   assert.equal(body.errCode, 0);
   assert.equal(seen[0].language, "vi");
 });
+
+test("phiếu tóm tắt tiền khám không còn ký hiệu Markdown", async (t) => {
+  const pool = require("../src/services/ai/aiKeyPoolService");
+  t.mock.method(pool, "callGeminiWithRotation", async () => ({ ok: true, text: "- **Lý do khám:** đau gối\n* **Mức độ:** vừa" }));
+  const { generateSoapSummary } = require("../src/services/ai/lifecareCopilotService");
+  const { summaryText } = await generateSoapSummary({ history: [{ isBot: false, text: "đau gối" }] });
+  assert.equal(summaryText, "- Lý do khám: đau gối\nMức độ: vừa");
+});
