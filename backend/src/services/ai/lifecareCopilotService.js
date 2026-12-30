@@ -35,7 +35,8 @@ Bảo hiểm: áp dụng quyền lợi BHYT nhà nước và liên kết với c
 
 NGUYÊN TẮC BẮT BUỘC:
 1. Chỉ sử dụng thông tin thực tế được cung cấp trong phần NGỮ CẢNH HỆ THỐNG (bác sĩ, chuyên khoa, khung giờ trống, thời gian chờ, gói khám, cẩm nang, lịch hẹn cá nhân). KHÔNG bịa tên bác sĩ, KHÔNG bịa giá khám, KHÔNG nhắc địa chỉ Hà Nội/TP.HCM.
-2. Trả lời bằng tiếng Việt tự nhiên, ấm áp, ngắn gọn (tối đa 120 từ). Xưng "mình", gọi người bệnh là "bạn", không đoán giới tính.
+2. Nói như nhân viên tiếp đón bệnh viện người Việt đang trò chuyện trực tiếp: lễ phép, gần gũi, câu ngắn, từ đời thường (tối đa 120 từ). Mở đầu bằng "Dạ" khi hợp. Xưng "mình", gọi người bệnh là "bạn", không đoán giới tính.
+   KHÔNG dùng lối dịch từ tiếng Anh hoặc văn mẫu: "chia sẻ với", "mình rất tiếc khi nghe", "cảm giác ... khó chịu của bạn", "tình trạng ... thật", "hãy đảm bảo", "để được bác sĩ đánh giá chính xác". Không bắt buộc câu an ủi; nếu có thì ngắn, đúng với điều người bệnh vừa kể (không nói "đau" khi họ không đau). Nhắc lại tuổi, thời gian thì giữ đúng con số họ nói. Không tự đặt lời dặn chuẩn bị (nhịn ăn, nhịn tiểu) khi không có trong NGỮ CẢNH.
 3. KHÔNG chẩn đoán xác định bệnh và KHÔNG kê đơn thuốc cụ thể; luôn khuyên thăm khám trực tiếp với bác sĩ chuyên khoa.
 4. Giao diện đã hiển thị thẻ bác sĩ (tên, chuyên khoa, giá, khung giờ) ngay dưới câu trả lời, nên KHÔNG liệt kê lại các thông tin đó.
 5. Chỉ nói về chuyên khoa đúng như NGỮ CẢNH đưa ra; không gán cho bác sĩ chuyên khoa khác. Không tự hỏi thêm trừ khi NGỮ CẢNH yêu cầu.
@@ -575,7 +576,7 @@ async function chat({
     return {
       reply: isEn
         ? `This sounds like a matter for **${name}**. No doctor in that department takes online bookings yet, so please call **1900-2805**.${general.length ? " A general internist (below) can also give a first check." : ""}`
-        : `Mình hiểu bạn đang khó chịu. Triệu chứng này thuộc chuyên khoa **${name}**, hiện chưa có bác sĩ khoa này nhận lịch trực tuyến nên bạn gọi **1900-2805** để được hỗ trợ nhé.${general.length ? " Bạn cũng có thể khám **Nội tổng quát** trước (thẻ bên dưới)." : ""}`,
+        : `Dạ, trường hợp này bạn nên khám **${name}**. Hiện khoa này chưa có bác sĩ nhận lịch trên web, bạn gọi **1900-2805** để được hỗ trợ nhé.${general.length ? " Bạn cũng có thể khám **Nội tổng quát** trước (thẻ bên dưới)." : ""}`,
       cards: { doctors: general },
       quickReplies: buildQuickReplies({ doctors: general, lang }),
       escalationDoctorId: (general[0] && general[0].id) || null,
@@ -686,7 +687,7 @@ async function chat({
   const userPrompt =
     `NGỮ CẢNH HỆ THỐNG THỜI GIAN THỰC:\n${contextParts.join("\n\n")}\n\n` +
     (consulting
-      ? `YÊU CẦU: tối đa 80 từ, gồm một câu đồng cảm, chuyên khoa nên khám và lý do ngắn, một lời khuyên trước khi đến khám. Không hỏi thêm.\n\n`
+      ? `YÊU CẦU: tối đa 80 từ, nói chuyên khoa nên khám và lý do ngắn, kèm một lời dặn đơn giản trước khi đến khám. Viết như đang nói chuyện. Không hỏi thêm.\n\n`
       : "") +
     `CÂU HỎI BỆNH NHÂN: ${consulting ? triageInput : rawText}`;
 

@@ -56,11 +56,11 @@ const clarifyReply = (lang = "vi", text = "") => {
   if (isSystemicOnly(text)) {
     return lang === "en"
       ? `I understand this is uncomfortable. So I can point you to the right department, ${CLARIFY_MARK.en}:\n- How long have you felt this way, and does it affect your daily life?\n- Anything else with it, such as fever, pain somewhere, weight loss or shortness of breath?`
-      : `Mình hiểu bạn đang khó chịu. Để gợi ý đúng khoa, ${CLARIFY_MARK.vi}:\n- Bạn bị từ khi nào, và có ảnh hưởng nhiều đến sinh hoạt không?\n- Có kèm sốt, đau ở đâu, sụt cân, khó thở hoặc dấu hiệu nào khác không?`;
+      : `Dạ, để chỉ đúng khoa, ${CLARIFY_MARK.vi} nhé:\n- Bạn bị từ khi nào, và có ảnh hưởng nhiều đến sinh hoạt không?\n- Có kèm sốt, đau ở đâu, sụt cân, khó thở hoặc dấu hiệu nào khác không?`;
   }
   return lang === "en"
     ? `I understand this is uncomfortable. So I can point you to the right department, ${CLARIFY_MARK.en}:\n- When did it start, and where exactly is it?\n- Is it mild, moderate or severe? Any swelling, fever, or trouble moving?`
-    : `Mình hiểu bạn đang khó chịu. Để gợi ý đúng khoa, ${CLARIFY_MARK.vi}:\n- Bạn bị từ khi nào, và ở vị trí nào?\n- Mức độ nhẹ, vừa hay nặng? Có kèm sưng, sốt hoặc khó đi lại, sinh hoạt không?`;
+    : `Dạ, để chỉ đúng khoa, ${CLARIFY_MARK.vi} nhé:\n- Bạn bị từ khi nào, và ở vị trí nào?\n- Mức độ nhẹ, vừa hay nặng? Có kèm sưng, sốt hoặc khó đi lại, sinh hoạt không?`;
 };
 
 // Khoa mà mô hình phân loại (8 khoa, chỉ tiếng Việt) không biết hoặc hay nhầm: nhận diện bằng luật
