@@ -452,7 +452,7 @@ const AIAssistant = () => {
               `- **Bác sĩ:** ${doctor.position} ${doctor.name} (${doctor.specialty})\n` +
               `- **Thời gian:** ${slot.timeLabel} · ${slot.dateLabel}\n` +
               `- **Phiếu tóm tắt tiền khám (SOAP)** đã được đính kèm gửi tới bác sĩ.\n` +
-              `- Vui lòng kiểm tra email **${email.trim()}** để xác nhận và nhận mã QR Check-in FastTrack.`,
+              `- Vui lòng kiểm tra email **${email.trim()}** để xác nhận và nhận mã QR Check-in.`,
             cards: {
               bookedTicket: {
                 doctorName: `${doctor.position} ${doctor.name}`,

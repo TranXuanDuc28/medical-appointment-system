@@ -118,8 +118,8 @@ const RegisterModal = ({
               </h2>
               <p>
                 {isVi
-                  ? "Lưu trữ lịch sử khám, đơn thuốc điện tử và nhận mã check-in ưu tiên FastTrack ngay tại quầy."
-                  : "Store visit history, digital prescriptions, and receive FastTrack priority check-in passes."}
+                  ? "Lưu trữ lịch sử khám, đơn thuốc điện tử và nhận mã check-in ưu tiên ngay tại quầy."
+                  : "Store visit history, digital prescriptions, and receive priority check-in passes."}
               </p>
             </div>
           </aside>

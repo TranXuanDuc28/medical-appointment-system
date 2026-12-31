@@ -47,9 +47,9 @@ const SUPPORT_CATEGORIES = [
     key: "SCHEDULE",
     Icon: CalendarCheck,
     titleVi: "Quản lý lịch hẹn",
-    descVi: "Đổi lịch, hủy lịch, xem lịch khám & mã FastTrack",
+    descVi: "Đổi lịch, hủy lịch, xem lịch khám & mã check-in",
     titleEn: "Appointments",
-    descEn: "Reschedule, cancel, view visits & FastTrack codes",
+    descEn: "Reschedule, cancel, view visits & codes",
     contactTopicKey: "SCHEDULE",
     tipVi:
       "Mẹo nhanh: Đổi hoặc hủy lịch hoàn toàn miễn phí trước giờ khám ít nhất 2 tiếng. Cần xử lý gấp, gọi ngay 1900-2805.",
@@ -57,7 +57,7 @@ const SUPPORT_CATEGORIES = [
       "Quick tip: Reschedule or cancel free at least 2 hours before your visit. For urgent help, call 1900-2805.",
     stepsVi: [
       {
-        title: "Xem lịch hẹn & mã Check-in FastTrack",
+        title: "Xem lịch hẹn & mã check-in",
         desc: "Đăng nhập tài khoản bệnh nhân, chọn mục \"Lịch hẹn\" trên thanh điều hướng để kiểm tra bác sĩ, khung giờ, phòng khám và mã xác nhận.",
       },
       {
@@ -71,7 +71,7 @@ const SUPPORT_CATEGORIES = [
     ],
     stepsEn: [
       {
-        title: "View bookings & FastTrack check-in code",
+        title: "View bookings & check-in code",
         desc: "Sign in and open \"Appointments\" in the top bar to review your doctor, time slot, clinic room, and confirmation code.",
       },
       {
@@ -179,7 +179,7 @@ const SUPPORT_CATEGORIES = [
       },
       {
         title: "Cập nhật số điện thoại & thông tin cá nhân",
-        desc: "Đảm bảo số điện thoại và email chính xác để nhận thông báo nhắc lịch khám và mã Check-in FastTrack kịp thời.",
+        desc: "Đảm bảo số điện thoại và email chính xác để nhận thông báo nhắc lịch khám và mã check-in kịp thời.",
       },
       {
         title: "Quên mật khẩu hoặc lỗi đăng nhập",
@@ -218,9 +218,9 @@ const SUPPORT_CATEGORIES = [
     key: "HOSPITAL",
     Icon: MapPin,
     titleVi: "Hướng dẫn tại viện",
-    descVi: "Địa chỉ, check-in FastTrack & giấy tờ cần mang",
+    descVi: "Địa chỉ, check-in & giấy tờ cần mang",
     titleEn: "Hospital Visit Guide",
-    descEn: "Directions, FastTrack check-in & required IDs",
+    descEn: "Directions, check-in & required IDs",
     contactTopicKey: "HOSPITAL",
     tipVi:
       "Địa chỉ: Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng • Giờ khám: 07:00 – 20:00 (Thứ 2 – Thứ 7) • Chủ nhật: 07:30 – 17:00 • Cấp cứu 24/7.",
@@ -232,7 +232,7 @@ const SUPPORT_CATEGORIES = [
         desc: "Mang theo CCCD gắn chip (hoặc ứng dụng VNeID), thẻ BHYT (nếu có), mã Check-in đặt lịch online và hồ sơ/đơn thuốc cũ gần nhất.",
       },
       {
-        title: "Check-in FastTrack tại Quầy Lễ tân Tầng 1",
+        title: "Check-in tại Quầy Lễ tân Tầng 1",
         desc: "Đến viện trước giờ hẹn 10–15 phút, đọc số điện thoại hoặc quét mã lịch hẹn để nhận số thứ tự ưu tiên — không cần xếp hàng bốc số giấy.",
       },
       {
@@ -246,7 +246,7 @@ const SUPPORT_CATEGORIES = [
         desc: "Bring your ID card (or VNeID), health insurance card (if applicable), online booking code, and recent medical reports.",
       },
       {
-        title: "FastTrack check-in at Floor 1 Reception",
+        title: "Check-in at Floor 1 Reception",
         desc: "Arrive 10–15 minutes early and scan your booking code or share your phone number for priority access.",
       },
       {
@@ -284,9 +284,9 @@ const SUPPORT_FAQS = [
     id: 2,
     category: "HOSPITAL",
     qVi: "Tôi cần mang theo giấy tờ gì khi đến khám tại Bệnh viện Life Care?",
-    aVi: "Khi đến Bệnh viện Đa khoa Quốc tế Life Care (Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng), bạn vui lòng mang theo CCCD gắn chip (hoặc VNeID), thẻ BHYT (nếu khám BHYT), mã Check-in FastTrack và các hồ sơ/đơn thuốc cũ gần nhất nếu có.",
+    aVi: "Khi đến Bệnh viện Đa khoa Quốc tế Life Care (Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng), bạn vui lòng mang theo CCCD gắn chip (hoặc VNeID), thẻ BHYT (nếu khám BHYT), mã check-in và các hồ sơ/đơn thuốc cũ gần nhất nếu có.",
     qEn: "What documents should I bring to my appointment?",
-    aEn: "Please bring your ID card (or VNeID), health insurance card (if applicable), your FastTrack check-in code, and any recent prescriptions or lab reports.",
+    aEn: "Please bring your ID card (or VNeID), health insurance card (if applicable), your check-in code, and any recent prescriptions or lab reports.",
   },
   {
     id: 3,
@@ -323,9 +323,9 @@ const SUPPORT_FAQS = [
   {
     id: 7,
     category: "HOSPITAL",
-    qVi: "Quy trình Check-in FastTrack và theo dõi hàng đợi số diễn ra ra sao?",
+    qVi: "Quy trình Check-in và theo dõi hàng đợi số diễn ra ra sao?",
     aVi: "Khi đến Quầy Lễ tân Tầng 1, bạn chỉ cần xuất trình mã QR trong mục Vé khám hoặc đọc số điện thoại đặt lịch để nhận số thứ tự ưu tiên. Bạn có thể theo dõi số người chờ phía trước và thời gian dự kiến vào phòng trực tiếp trên mục Vé khám.",
-    qEn: "How does FastTrack check-in and live queue tracking work?",
+    qEn: "How does check-in and live queue tracking work?",
     aEn: "Present your QR ticket or phone number at Floor 1 Reception to enter the priority queue. You can track the number of patients ahead and estimated wait time live on the Smart Ticket page.",
   },
 ];
@@ -334,7 +334,7 @@ const QUICK_SEARCH_CHIPS = [
   { vi: "Hủy lịch khám", en: "Cancel appointment" },
   { vi: "BHYT", en: "Insurance" },
   { vi: "VietQR", en: "VietQR" },
-  { vi: "FastTrack", en: "FastTrack" },
+  { vi: "Check-in", en: "Check-in" },
   { vi: "Lịch sử khám", en: "History" },
 ];
 
@@ -582,8 +582,8 @@ class SupportPage extends Component {
 
             <p className="sp-hero-sub">
               {isVi
-                ? "Tra cứu nhanh hướng dẫn đặt lịch, thanh toán VietQR, chính sách BHYT, check-in FastTrack hoặc kết nối trực tiếp với đội ngũ chăm sóc bệnh nhân 24/7."
-                : "Find quick guides on appointments, VietQR payments, health insurance, FastTrack check-in, or connect directly with our 24/7 patient support desk."}
+                ? "Tra cứu nhanh hướng dẫn đặt lịch, thanh toán VietQR, chính sách BHYT, check-in hoặc kết nối trực tiếp với đội ngũ chăm sóc bệnh nhân 24/7."
+                : "Find quick guides on appointments, VietQR payments, health insurance, check-in, or connect directly with our 24/7 patient support desk."}
             </p>
           </div>
         </section>

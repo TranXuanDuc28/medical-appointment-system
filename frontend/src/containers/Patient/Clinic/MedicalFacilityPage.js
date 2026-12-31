@@ -113,7 +113,7 @@ class MedicalFacilityPage extends Component {
       directions: null,
       timeSlots: [],
 
-      // Modal đăng ký tiếp đón nhanh (FastTrack)
+      // Modal đăng ký tiếp đón nhanh
       isOpenBookingModal: false,
       selectedDepartmentId: null,
       selectedPackageId: null,
@@ -405,7 +405,7 @@ class MedicalFacilityPage extends Component {
       toast.success(
         currentIsVi
           ? "Đăng ký khám tại bệnh viện thành công! Vui lòng lưu lại Phiếu Khám Tiếp Đón."
-          : "Hospital registration successful! Please save your FastTrack Reception Pass."
+          : "Hospital registration successful! Please save your Reception Pass."
       );
     }, 500);
   };
@@ -608,8 +608,8 @@ class MedicalFacilityPage extends Component {
                 <CalendarCheck size={17} />
                 <span>
                   {isVi
-                    ? "Đặt lịch khám nhanh (FastTrack)"
-                    : "Book Priority Check-In (FastTrack)"}
+                    ? "Đặt lịch khám nhanh"
+                    : "Book Priority Check-In"}
                 </span>
               </button>
               <button
@@ -1010,8 +1010,8 @@ class MedicalFacilityPage extends Component {
                 </h2>
                 <p>
                   {isVi
-                    ? "Bệnh nhân đặt trước qua website được ưu tiên tiếp đón qua luồng FastTrack không phải chờ đợi."
-                    : "Patients who book online receive priority FastTrack check-in with minimal waiting time."}
+                    ? "Bệnh nhân đặt trước qua website được tiếp đón tại lối ưu tiên."
+                    : "Patients who book online receive priority check-in with minimal waiting time."}
                 </p>
               </div>
 
@@ -1243,8 +1243,8 @@ class MedicalFacilityPage extends Component {
               <div className="header-text">
                 <span className="badge-fasttrack">
                   {isVi
-                    ? "PHIẾU ĐĂNG KÝ TIẾP ĐÓN NHANH (FASTTRACK)"
-                    : "FASTTRACK PRIORITY CHECK-IN REGISTRATION"}
+                    ? "PHIẾU ĐĂNG KÝ TIẾP ĐÓN NHANH"
+                    : "PRIORITY CHECK-IN REGISTRATION"}
                 </span>
                 <h2>{selectedTitle}</h2>
               </div>
@@ -1683,7 +1683,7 @@ class MedicalFacilityPage extends Component {
                           <span>
                             {isVi
                               ? "Xác Nhận Đăng Ký Khám Tiếp Đón Nhanh"
-                              : "Confirm FastTrack Registration"}
+                              : "Confirm Registration"}
                           </span>
                         </span>
                       )}

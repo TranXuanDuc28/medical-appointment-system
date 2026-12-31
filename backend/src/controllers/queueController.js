@@ -3,7 +3,7 @@ const queue = require("../services/queue/queueService");
 const analytics = require("../services/queue/queueAnalytics");
 const etaAccuracy = require("../services/ai/etaAccuracy");
 const audit = require("../services/auditService");
-const { QueueError } = require("../services/queue/queueRules");
+const { QueueError, CONFIG } = require("../services/queue/queueRules");
 const billing = require("../services/queue/queueBilling");
 
 /** Bọc handler: QueueError -> HTTP status + errCode; lỗi lạ -> 500 (không lộ chi tiết). */
@@ -157,7 +157,10 @@ const createRoom = handle(async (req) => queue.createRoom(req.body || {}, actorO
 const updateRoom = handle(async (req) => queue.updateRoom(idOf(req), req.body || {}, actorOf(req)));
 const assignRoom = handle(async (req) => queue.assignRoom(req.body || {}, actorOf(req)));
 
+const checkInRules = handle(async () => ({ earlyMin: CONFIG.SELF_CHECKIN_EARLY_MIN, graceMin: CONFIG.GRACE_MIN }));
+
 module.exports = {
+  checkInRules,
   checkIn, todayBookings, todayTickets, walkIn, searchPatients, suggestWalkIn, heatmap, stats, etaAccuracyReport, callNext, call, start, finish, noShow, transfer, postpone, cancel, emergency,
   doctorBoard, triageList, walkInBills, invoices, payInvoice, billWalkIn, myTickets, roomDisplay, tts, listRooms, createRoom, updateRoom, assignRoom,
 };

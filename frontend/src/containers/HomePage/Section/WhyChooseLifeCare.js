@@ -49,8 +49,8 @@ class WhyChooseLifeCare extends Component {
         route: "/medical-facility?tab=process",
         title: isVi ? "Công nghệ hiện đại" : "Advanced Medical Tech",
         desc: isVi
-          ? "Trang bị đồng bộ MRI 3.0 Tesla, CT 128 lát, xét nghiệm tự động hóa ISO 15189 cùng quy trình đặt lịch FastTrack 5 giây."
-          : "Equipped with 3.0T MRI, 128-slice CT, ISO 15189 automated labs, and seamless 5-second FastTrack check-in.",
+          ? "Trang bị đồng bộ MRI 3.0 Tesla, CT 128 lát, xét nghiệm tự động hóa ISO 15189 cùng quy trình đặt lịch 5 giây."
+          : "Equipped with 3.0T MRI, 128-slice CT, ISO 15189 automated labs, and seamless 5-second check-in.",
       },
       {
         image: consultationReal,

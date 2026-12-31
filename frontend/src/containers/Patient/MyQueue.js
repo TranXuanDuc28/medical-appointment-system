@@ -195,7 +195,7 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
               <span className="qr-kicker">
                 <QrCode size={14} />
                 <span>
-                  {isVi ? "MÃ CHECK-IN FASTTRACK" : "FASTTRACK QR PASS"}
+                  {isVi ? "MÃ CHECK-IN" : "CHECK-IN QR CODE"}
                 </span>
               </span>
               <div className="qr-code-val">
@@ -266,6 +266,19 @@ export default function MyQueue() {
   const [busy, setBusy] = useState(false);
   const [flashId, setFlashId] = useState(null);
   const loadingRef = useRef(false);
+
+  // Mốc check-in sớm / đến trễ (quản trị đổi được trong phần cài đặt)
+  const [rules, setRules] = useState({ earlyMin: 60, graceMin: 15 });
+  useEffect(() => {
+    if (!loggedIn) return;
+    Promise.resolve(queueApi.checkInRules && queueApi.checkInRules())
+      .then((r) => r && r.errCode === 0 && r.data && setRules(r.data))
+      .catch(() => {});
+  }, [loggedIn]);
+  const earlyText =
+    rules.earlyMin % 60 === 0 && rules.earlyMin > 0
+      ? `${rules.earlyMin / 60} ${isVi ? "giờ" : "h"}`
+      : `${rules.earlyMin} ${isVi ? "phút" : "min"}`;
 
   const load = useCallback(
     async (isManual = false) => {
@@ -441,8 +454,8 @@ export default function MyQueue() {
           <div className="mq-hero-left">
             <span className="mq-script-tagline">
               {isVi
-                ? "Tiếp đón ưu tiên FastTrack"
-                : "FastTrack Priority Check-in"}
+                ? "Tiếp đón ưu tiên"
+                : "Priority Check-in"}
             </span>
             <h1>
               {isVi
@@ -550,8 +563,8 @@ export default function MyQueue() {
               </h3>
               <p>
                 {isVi
-                  ? "Khi bạn có lịch hẹn khám trong ngày và đã xác nhận qua email, vé điện tử FastTrack và số thứ tự trực tiếp sẽ xuất hiện tại đây."
-                  : "Once you have a confirmed appointment for today, your FastTrack digital pass and live queue tracker will appear here."}
+                  ? "Khi bạn có lịch hẹn khám trong ngày và đã xác nhận qua email, vé điện tử và số thứ tự trực tiếp sẽ xuất hiện tại đây."
+                  : "Once you have a confirmed appointment for today, your digital pass and live queue tracker will appear here."}
               </p>
               <div className="empty-actions">
                 <Link to="/doctors" className="btn-mq-primary">
@@ -693,7 +706,7 @@ export default function MyQueue() {
         <aside className="mq-sidebar">
           <div className="mq-side-card is-sage">
             <span className="side-eyebrow">
-              {isVi ? "HƯỚNG DẪN FASTTRACK" : "FASTTRACK GUIDE"}
+              {isVi ? "HƯỚNG DẪN CHECK-IN" : "CHECK-IN GUIDE"}
             </span>
             <h3>
               {isVi
@@ -705,12 +718,12 @@ export default function MyQueue() {
                 <span className="step-num">01</span>
                 <div>
                   <strong>
-                    {isVi ? "Check-in trước 1 giờ" : "Check in up to 1h early"}
+                    {isVi ? `Check-in từ ${earlyText} trước hẹn` : `Check in from ${earlyText} before your slot`}
                   </strong>
                   <span>
                     {isVi
-                      ? "Bấm Check-in trên web hoặc quét mã QR ngay tại sảnh lễ tân."
-                      : "Tap Check-in here or scan your QR code at the reception kiosk."}
+                      ? `Bấm Check-in trên web hoặc đưa mã QR cho lễ tân. Đến trễ quá ${rules.graceMin} phút, bạn vẫn được khám nhưng xếp theo giờ đến.`
+                      : `Tap Check-in here or show your QR code at reception. If you are more than ${rules.graceMin} minutes late, you are still seen but queued by arrival time.`}
                   </span>
                 </div>
               </li>

@@ -124,6 +124,7 @@ module.exports = {
     ["POST", "/api/queue/tickets/:id/bill", [P.PAYMENT_CONFIRM]],
     ["POST", "/api/queue/tickets/:id/cancel", AUTH], // chủ vé hoặc queue:checkin
     ["GET", "/api/queue/my-tickets", AUTH],
+    ["GET", "/api/queue/checkin-rules", AUTH],
     ["GET", "/api/queue/rooms/:roomId/display", [P.QUEUE_DISPLAY_READ, P.QUEUE_CALL, P.QUEUE_CHECKIN, P.QUEUE_REBALANCE]],
     ["GET", "/api/queue/tts", [P.QUEUE_DISPLAY_READ, P.QUEUE_CALL, P.QUEUE_CHECKIN, P.QUEUE_REBALANCE]],
     ["GET", "/api/queue/rooms", [P.QUEUE_DISPLAY_READ, P.QUEUE_CHECKIN, P.QUEUE_CALL, P.QUEUE_REBALANCE, P.ROOM_MANAGE]],

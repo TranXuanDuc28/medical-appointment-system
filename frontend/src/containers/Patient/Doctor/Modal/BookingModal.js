@@ -508,8 +508,8 @@ class BookingModal extends Component {
               <ShieldCheck size={15} />
               <span>
                 {isVi
-                  ? "Bảo mật thông tin y khoa • Gửi mã FastTrack qua email"
-                  : "Medical-grade privacy • Instant FastTrack email pass"}
+                  ? "Bảo mật thông tin y khoa • Gửi mã check-in qua email"
+                  : "Medical-grade privacy • Check-in code by email"}
               </span>
             </div>
 

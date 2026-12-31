@@ -408,11 +408,11 @@ class HomeHeader extends Component {
       },
       {
         img: heroReceptionLobby,
-        alt: "Life Care — Đại sảnh lễ tân & khu vực tiếp đón FastTrack",
-        tag: isVi ? "Life Care • Sảnh Lễ Tân FastTrack" : "Life Care • FastTrack Lobby",
+        alt: "Life Care — Đại sảnh lễ tân & khu vực tiếp đón",
+        tag: isVi ? "Life Care • Sảnh Lễ Tân" : "Life Care • Reception Lobby",
         title: isVi
           ? "Khu vực tiếp đón hiện đại, check-in QR nhanh chóng không cần chờ đợi"
-          : "Welcoming reception lobby with 5-second QR FastTrack check-in",
+          : "Welcoming reception lobby with 5-second QR check-in",
         route: "/medical-facility?tab=process",
         objectPosition: "center 52%",
       },
@@ -1005,8 +1005,8 @@ class HomeHeader extends Component {
                       <div className="badge-text-wrap">
                         <strong>
                           {isVi
-                            ? "Tiếp đón ưu tiên FastTrack"
-                            : "FastTrack Priority Check-in"}
+                            ? "Tiếp đón ưu tiên"
+                            : "Priority Check-in"}
                         </strong>
                         <span>
                           {isVi

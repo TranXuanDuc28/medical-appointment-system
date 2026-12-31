@@ -134,8 +134,8 @@ class VerifyEmail extends Component {
                 <div className="verify-body">
                   <p className="verify-desc">
                     {isVi
-                      ? "Lịch khám của bạn đã được ghi nhận trên hệ thống Bệnh viện Đa khoa Quốc tế Life Care. Trong ngày khám, bạn có thể tự check-in trước 1 giờ hoặc quét mã QR tại sảnh lễ tân FastTrack."
-                      : "Your appointment is confirmed at Life Care International General Hospital. On your visit day, you can self check-in 1 hour before your slot or scan your FastTrack QR code at reception."}
+                      ? "Lịch khám của bạn đã được ghi nhận trên hệ thống Bệnh viện Đa khoa Quốc tế Life Care. Trong ngày khám, bạn có thể tự check-in từ 1 giờ trước hẹn hoặc quét mã QR tại sảnh lễ tân."
+                      : "Your appointment is confirmed at Life Care International General Hospital. On your visit day, you can self check-in from 1 hour before your slot or scan your QR code at reception."}
                   </p>
 
                   {!this.props.isLoggedInPatient && (
