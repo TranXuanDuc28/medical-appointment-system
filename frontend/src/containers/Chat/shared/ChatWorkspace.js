@@ -27,8 +27,8 @@ export default function ChatWorkspace({
   welcomeSub,
   statContactsLabel,
   quickReplies = [],
-  initialDraft = "",
-  onDraftUsed,
+  attachment = "",
+  onClearAttachment,
   headerAction = null,
   partnerAction = null,
   selfAction = null,
@@ -194,8 +194,8 @@ export default function ChatWorkspace({
 
               <ChatComposer
                 onSend={chat.sendMessage}
-                initialDraft={initialDraft}
-                onDraftUsed={onDraftUsed}
+                attachment={attachment}
+                onClearAttachment={onClearAttachment}
                 isUploading={chat.isUploading}
                 quickReplies={quickReplies}
                 placeholder={

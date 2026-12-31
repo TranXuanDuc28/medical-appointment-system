@@ -109,8 +109,8 @@ export default function PatientChat() {
         welcomeSub={t.selectPromptPatientSub}
         statContactsLabel={t.statPatientContacts}
         quickReplies={t.patientQuickReplies}
-        initialDraft={handoffDraft}
-        onDraftUsed={clearHandoff}
+        attachment={handoffDraft}
+        onClearAttachment={clearHandoff}
         showOfflineNotice={true}
         isGuest={!isLoggedInPatient}
         onLoginClick={() => setShowLoginModal(true)}

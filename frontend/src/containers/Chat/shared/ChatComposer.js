@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import EmojiPicker from "emoji-picker-react";
-import { Loader2, Paperclip, Send, Smile, X, Zap } from "lucide-react";
+import { FileText, Loader2, Paperclip, Send, Smile, X, Zap } from "lucide-react";
 
 export default function ChatComposer({
   onSend,
-  initialDraft = "",
-  onDraftUsed,
+  attachment = "",
+  onClearAttachment,
   isUploading = false,
   quickReplies = [],
   placeholder,
@@ -19,12 +19,8 @@ export default function ChatComposer({
   const [showEmoji, setShowEmoji] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(false);
 
-  // Tóm tắt do trợ lý AI chuyển sang: điền sẵn để bệnh nhân xem lại, KHÔNG tự gửi
-  useEffect(() => {
-    if (!initialDraft) return;
-    setDraft((prev) => prev || initialDraft);
-    if (onDraftUsed) onDraftUsed();
-  }, [initialDraft, onDraftUsed]);
+  // Phiếu triệu chứng do trợ lý AI chuyển sang: đính kèm tin nhắn, bệnh nhân tự viết câu hỏi
+  const [showAttachment, setShowAttachment] = useState(false);
   const fileInputRef = useRef(null);
   const textRef = useRef(null);
 
@@ -54,7 +50,9 @@ export default function ChatComposer({
   const handleSubmit = async (e) => {
     e.preventDefault();
     const trimmed = draft.trim();
-    if (!trimmed && pendingFiles.length === 0) return;
+    if (!trimmed && (attachment || pendingFiles.length === 0)) return;
+    // Bác sĩ đọc câu hỏi trước, phiếu nằm bên dưới
+    const content = attachment ? `${trimmed}\n\n${t.attachmentHeading}\n${attachment}` : trimmed;
 
     const filesToSend = [...pendingFiles];
     setDraft("");
@@ -62,7 +60,8 @@ export default function ChatComposer({
     setShowEmoji(false);
     setShowQuickReplies(false);
 
-    const ok = await onSend(trimmed, filesToSend);
+    const ok = await onSend(content, filesToSend);
+    if (ok && attachment && onClearAttachment) onClearAttachment();
     if (!ok) {
       // Khôi phục lại draft nếu người dùng chưa đăng nhập hoặc lỗi kết nối
       setDraft(trimmed);
@@ -101,6 +100,23 @@ export default function ChatComposer({
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {attachment && (
+        <div className="cw-summary-card">
+          <div className="cw-summary-head">
+            <FileText size={15} />
+            <b>{t.attachmentTitle}</b>
+            <button type="button" className="cw-summary-link" onClick={() => setShowAttachment((v) => !v)}>
+              {showAttachment ? t.attachmentHide : t.attachmentView}
+            </button>
+            <button type="button" className="cw-summary-link is-remove" onClick={onClearAttachment}>
+              {t.attachmentRemove}
+            </button>
+          </div>
+          {showAttachment && <p className="cw-summary-body">{attachment}</p>}
+          <p className="cw-summary-note">{t.attachmentNote}</p>
         </div>
       )}
 
@@ -184,7 +200,7 @@ export default function ChatComposer({
           className="cw-input"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={placeholder || t.inputPlaceholder}
+          placeholder={placeholder || (attachment ? t.attachmentPlaceholder : t.inputPlaceholder)}
           disabled={disabled}
         />
 
@@ -192,7 +208,7 @@ export default function ChatComposer({
           type="submit"
           className="cw-send-btn"
           disabled={
-            disabled || isUploading || (!draft.trim() && pendingFiles.length === 0)
+            disabled || isUploading || (!draft.trim() && (!!attachment || pendingFiles.length === 0))
           }
         >
           {isUploading ? (
