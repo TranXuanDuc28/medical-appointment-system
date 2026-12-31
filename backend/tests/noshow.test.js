@@ -19,6 +19,7 @@ test("CSDL: đánh vắng mặt sau khung giờ; quét đêm chỉ đóng lịch
   const doctor = await db.User.findOne({ where: { email: "bacsi1@demo.local" }, raw: true });
   const desk = { id: 0, permissions: new Set(["queue:checkin"]) };
   const mk = (workDate, n) => db.Appointment.create({ code: `NS${n}${Date.now() % 1e8}`.slice(0, 16), doctorId: doctor.id, workDate, timeType: "T1", bookedByUserId: doctor.id, status: "CONFIRMED", source: "ONLINE" });
+  const statusOf = async (id) => (await db.Appointment.findOne({ where: { id }, raw: true })).status;
   const added = [];
   for (const workDate of [todayDate(), msToDate(Date.now() - 3 * 24 * 3600 * 1000)]) {
     const [slot, created] = await db.Schedule.findOrCreate({ where: { doctorId: doctor.id, workDate, timeType: "T1" }, defaults: { capacity: 5 } });
@@ -30,10 +31,10 @@ test("CSDL: đánh vắng mặt sau khung giờ; quét đêm chỉ đóng lịch
     await assert.rejects(markAbsent({ bookingId: today.id, actor: desk, now: new Date(`${todayDate()}T08:30:00+07:00`) }), /hết khung giờ/);
     await assert.rejects(markAbsent({ bookingId: today.id, actor: { permissions: new Set() } }), /quyền/);
     await sweepAbsent();
-    assert.strictEqual((await old.reload()).status, "NO_SHOW");
-    assert.strictEqual((await today.reload()).status, "CONFIRMED"); // trong ngày không tự đánh
+    assert.strictEqual(await statusOf(old.id), "NO_SHOW");
+    assert.strictEqual(await statusOf(today.id), "CONFIRMED"); // trong ngày không tự đánh
     await markAbsent({ bookingId: today.id, actor: desk, now: new Date(`${todayDate()}T09:30:00+07:00`) });
-    assert.strictEqual((await today.reload()).status, "NO_SHOW");
+    assert.strictEqual(await statusOf(today.id), "NO_SHOW");
   } finally {
     await db.Appointment.destroy({ where: { id: [today.id, old.id] } });
     if (added.length) await db.Schedule.destroy({ where: { id: added } });
