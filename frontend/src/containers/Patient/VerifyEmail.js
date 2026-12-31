@@ -223,13 +223,14 @@ class VerifyEmail extends Component {
         </main>
 
         <HomeFooter />
-        <LoginModal
-          isOpen={this.state.showLoginModal}
-          onClose={() =>
-            this.setState({ showLoginModal: false, pendingRoute: null })
-          }
-          onLoginSuccess={this.handleLoginSuccess}
-        />
+        {this.state.showLoginModal && (
+          <LoginModal
+            onClose={() =>
+              this.setState({ showLoginModal: false, pendingRoute: null })
+            }
+            onLoginSuccess={this.handleLoginSuccess}
+          />
+        )}
       </div>
     );
   }
