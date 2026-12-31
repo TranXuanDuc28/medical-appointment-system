@@ -26,6 +26,22 @@ export default function ChatComposer({
     if (onDraftUsed) onDraftUsed();
   }, [initialDraft, onDraftUsed]);
   const fileInputRef = useRef(null);
+  const textRef = useRef(null);
+
+  // Ô nhập tự cao theo nội dung (giới hạn bởi max-height trong CSS)
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (el.scrollHeight) el.style.height = `${el.scrollHeight + 2}px`;
+  }, [draft]);
+
+  // Enter gửi, Shift+Enter xuống dòng; không gửi khi bộ gõ đang ghép chữ
+  const handleKeyDown = (e) => {
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    if (!disabled && !isUploading) handleSubmit(e);
+  };
 
   const handleFileChange = (e) => {
     const picked = Array.from(e.target.files || []);
@@ -161,8 +177,10 @@ export default function ChatComposer({
           </button>
         )}
 
-        <input
-          type="text"
+        <textarea
+          ref={textRef}
+          rows={1}
+          onKeyDown={handleKeyDown}
           className="cw-input"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

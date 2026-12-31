@@ -1128,7 +1128,7 @@
 
 .cw-composer-form {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 7px;
 }
 
@@ -1157,10 +1157,15 @@
 .cw-input {
   flex: 1;
   min-width: 0;
-  height: 38px;
+  min-height: 38px;
+  max-height: 160px;
+  resize: none;
+  overflow-y: auto;
+  font-family: inherit;
+  line-height: 20px;
   border-radius: 10px;
   border: 1px solid #cbd5e1;
-  padding: 0 12px;
+  padding: 8px 12px;
   font-size: 13.5px;
   color: #0f172a;
   background: #f8fafc;
