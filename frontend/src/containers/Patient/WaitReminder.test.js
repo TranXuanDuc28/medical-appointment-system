@@ -18,5 +18,7 @@ test("nhắc kèm mốc giờ cụ thể; quá 30 phút thì bảo báo quầy n
   expect(render(15, 3).text).toBe("");
   const early = render(15, 0);
   expect(early.text).toContain(`Nếu đến ${formatHm(new Date(new Date(early.dueAt).getTime() + 30 * 60000))} bạn vẫn chưa được gọi`);
+  expect(render(115, 2).text).toContain("Bạn đã chờ 1 giờ 55 phút,");
+  expect(render(60, 2).text).toContain("Bạn đã chờ 1 giờ,");
   expect(render(45, 2).text).toBe("Bạn đã chờ 45 phút, vui lòng báo quầy tiếp đón tại Tầng 2 để được hỗ trợ.");
 });

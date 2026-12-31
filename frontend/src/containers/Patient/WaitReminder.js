@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { formatHm } from "../Queue/queueUtils";
+import { durationText, formatHm } from "../Queue/queueUtils";
 
 /** Nhắc bệnh nhân khi đã đến lượt mà chưa được gọi, hoặc đã chờ quá lâu. Tự cập nhật theo thời gian. */
 export default function WaitReminder({ ticket, isVi }) {
@@ -19,7 +19,7 @@ export default function WaitReminder({ ticket, isVi }) {
   const next = myTurn ? (isVi ? "Bạn là người được gọi tiếp theo. " : "You are next in line. ") : "";
   // luôn nêu mốc cụ thể: "chờ lâu" thì bệnh nhân không biết là bao lâu
   const action = late
-    ? isVi ? `Bạn đã chờ ${waited} phút, vui lòng báo ${desk} để được hỗ trợ.` : `You have waited ${waited} minutes, please tell ${desk}.`
+    ? isVi ? `Bạn đã chờ ${durationText(waited)}, vui lòng báo ${desk} để được hỗ trợ.` : `You have waited ${durationText(waited, false)}, please tell ${desk}.`
     : isVi ? `Nếu đến ${formatHm(new Date(due + 30 * 60000))} bạn vẫn chưa được gọi, vui lòng báo ${desk}.` : `If you have not been called by ${formatHm(new Date(due + 30 * 60000))}, please tell ${desk}.`;
   return (
     <div className="mq-wait-remind" role="status">

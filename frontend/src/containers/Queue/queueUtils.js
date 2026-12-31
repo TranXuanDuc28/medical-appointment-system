@@ -57,7 +57,16 @@ export const formatElapsed = (sec) => {
   return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
 };
 
-export const minutesText = (m) => (m === null || m === undefined ? "—" : `${Math.round(m)} phút`);
+/** 45 -> "45 phút", 115 -> "1 giờ 55 phút": bệnh nhân không phải tự đổi phút ra giờ. */
+export const durationText = (m, isVi = true) => {
+  const total = Math.round(m);
+  const h = Math.floor(total / 60);
+  const rest = total % 60;
+  if (!h) return `${total} ${isVi ? "phút" : "min"}`;
+  const hours = `${h} ${isVi ? "giờ" : "hr"}`;
+  return rest ? `${hours} ${rest} ${isVi ? "phút" : "min"}` : hours;
+};
+export const minutesText = (m) => (m === null || m === undefined ? "—" : durationText(m));
 
 /**
  * Phân tích nội dung máy quét QR (gõ như bàn phím) hoặc nhập tay thành tham số check-in:

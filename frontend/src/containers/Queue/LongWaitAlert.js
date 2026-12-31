@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { AlertTriangle } from "lucide-react";
 import queueApi from "../../services/queueServices";
-import { errorText } from "./queueUtils";
+import { durationText, errorText } from "./queueUtils";
 import "./LongWaitAlert.scss";
 
 const POLL_MS = 30000;
@@ -112,7 +112,7 @@ export default function LongWaitAlert({ canTransfer, canReassign = canTransfer }
               {isVi ? "BS. " : "Dr. "}
               {t.doctor && t.doctor.name} · {t.room && t.room.name}
             </span>
-            <b className="lw-min">{t.waitedMin} {isVi ? "phút" : "min"}</b>
+            <b className="lw-min">{durationText(t.waitedMin, isVi)}</b>
             {t.booked && canReassign && <Reassign item={t} isVi={isVi} onDone={load} />}
             {!t.booked &&
               canTransfer && (
