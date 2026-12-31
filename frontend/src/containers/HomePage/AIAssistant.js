@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   ImagePlus,
+  Info,
   Loader2,
   Mic,
   MicOff,
@@ -144,6 +145,8 @@ const AIAssistant = () => {
   const [isListening, setIsListening] = useState(false);
   const [speakingId, setSpeakingId] = useState(null);
   const [feedbackMap, setFeedbackMap] = useState({});
+  // Ghi chú quyền riêng tư: hiện khi rê chuột / focus, hoặc bấm (màn cảm ứng không có hover)
+  const [showNotice, setShowNotice] = useState(false);
 
   // Conversational Quick-Booking draft inside chat
   const [bookingDraft, setBookingDraft] = useState(null);
@@ -535,6 +538,19 @@ const AIAssistant = () => {
             </div>
 
             <div className="ai-head-actions">
+              <div className={`ai-notice ${showNotice ? "is-open" : ""}`}>
+                <button
+                  type="button"
+                  className="ai-head-btn"
+                  aria-label={ui.notice}
+                  aria-expanded={showNotice}
+                  onClick={() => setShowNotice((v) => !v)}
+                  onBlur={() => setShowNotice(false)}
+                >
+                  <Info size={15} />
+                </button>
+                <span className="ai-notice-tip" role="tooltip">{ui.notice}</span>
+              </div>
               <button
                 type="button"
                 className="ai-head-btn"
@@ -849,8 +865,6 @@ const AIAssistant = () => {
             )}
             <div ref={messagesEndRef} />
           </div>
-
-          <div className="ai-privacy-note">{ui.notice}</div>
 
           {/* Input Bar */}
           <form
