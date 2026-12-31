@@ -707,6 +707,7 @@ let getListPatientForDoctor = async (doctorId, roleId, date, lang) => {
     // Nhánh bác sĩ: Doctor_Infor là INNER JOIN trong code cũ; nhánh thu ngân: required:false
     if (!entry && !isCashier) continue;
     const b = appointmentRow(p);
+    if (isCashier) delete b.symptoms; // thu ngân không cần thông tin y tế
     if (b.patientData && p.patient) {
       b.patientData = {
         ...b.patientData,

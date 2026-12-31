@@ -38,6 +38,7 @@ const T = {
     noShowToast: "Đã đánh vắng mặt",
     emgNotePrefix: "Lý do khẩn cấp",
     notePrefix: "Lý do khám",
+    symptomsLabel: "Triệu chứng khai khi đặt lịch",
     patientFallback: "Bệnh nhân",
 
     // Waiting table
@@ -167,6 +168,7 @@ const T = {
     noShowToast: "Marked as no-show",
     emgNotePrefix: "Emergency reason",
     notePrefix: "Visit note",
+    symptomsLabel: "Symptoms reported at booking",
     patientFallback: "Patient",
 
     waitingTitle: "Waiting Queue",

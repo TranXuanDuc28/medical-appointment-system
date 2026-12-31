@@ -918,3 +918,20 @@ test("lượt khám (visits): CSDL ràng buộc nguồn ↔ lịch hẹn và ch�
     await cleanup(ctx);
   }
 });
+
+test("bảng bác sĩ: kèm triệu chứng khai khi đặt lịch, chỉ cho chính bác sĩ; triệu chứng không lọt sang phân loại", opt, async () => {
+  const ctx = await setup();
+  const { queue, doctors, nurse, db } = ctx;
+  const [d1] = doctors;
+  try {
+    const b = await makeConfirmedBooking(ctx, d1, "T2", "symptom");
+    await db.Appointment.update({ symptoms: "Đau đầu gối 2 ngày" }, { where: { id: b.bookingId } });
+    await queue.checkIn({ bookingId: b.bookingId, actor: b.patient });
+    const own = await queue.getDoctorBoard({ doctorId: d1.id, actor: d1.actor });
+    assert.equal(own.waiting[0].symptoms, "Đau đầu gối 2 ngày");
+    const triage = await queue.getTriageList({ actor: nurse });
+    assert.ok(!JSON.stringify(triage).includes("Đau đầu gối"));
+  } finally {
+    await cleanup(ctx);
+  }
+});

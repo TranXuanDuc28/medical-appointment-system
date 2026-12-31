@@ -338,6 +338,16 @@ export default function DoctorQueue() {
                           </span>
                         </div>
                       )}
+                      {current.symptoms && (
+                        <div className="dq-cur-note symptoms">
+                          <FileText size={14} strokeWidth={2} />
+                          <span>
+                            <b>{txt.symptomsLabel}:</b>
+                            {"\n"}
+                            {current.symptoms}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="dq-timer">

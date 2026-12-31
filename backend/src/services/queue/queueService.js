@@ -892,7 +892,11 @@ const getDoctorBoard = async ({ doctorId, date, actor }) => {
   const ticketDate = date ? msToDate(date) : todayDate();
   const rows = await loadPlain({ doctorId, ticketDate });
   const etas = await etaForDoctor(doctorId, ticketDate);
-  const out = (t) => publicTicket(t, etas.get(Number(t.id)));
+  // Triệu chứng là thông tin y tế: chỉ trả cho chính bác sĩ phụ trách, không đưa vào publicTicket (dùng chung với phân loại, TV...)
+  const bookingIds = String(doctorId) === String(actor.id) ? rows.map((t) => t.bookingId).filter(Boolean) : [];
+  const bookings = bookingIds.length ? await db.Appointment.findAll({ where: { id: bookingIds }, attributes: ["id", "symptoms"], raw: true }) : [];
+  const symptomsOf = new Map(bookings.map((b) => [Number(b.id), b.symptoms]));
+  const out = (t) => ({ ...publicTicket(t, etas.get(Number(t.id))), symptoms: symptomsOf.get(Number(t.bookingId)) || null });
   const waiting = rows.filter((t) => t.status === STATUS.WAITING).sort(compareTickets).map(out);
   const current = rows.filter((t) => [STATUS.CALLED, STATUS.IN_PROGRESS].includes(t.status)).map(out);
   const done = rows.filter((t) => t.status === STATUS.COMPLETED).sort((a, b) => new Date(b.finishedAt) - new Date(a.finishedAt));

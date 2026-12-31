@@ -734,6 +734,14 @@ class ManagePatient extends Component {
                                 </>
                               )}
                             </div>
+                            {item.symptoms && (
+                              <details className="mp-symptoms">
+                                <summary>
+                                  {t.symptomsLabel}: {item.symptoms.split("\n")[0].replace(/^-\s*[^:]*:\s*/, "")}
+                                </summary>
+                                <p>{item.symptoms}</p>
+                              </details>
+                            )}
                           </td>
                           <td className="mp-col-contact">
                             <div className="mp-contact-line">

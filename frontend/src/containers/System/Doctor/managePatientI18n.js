@@ -76,6 +76,7 @@ export const MANAGE_PATIENT_COPY = {
     priorityBadge: "Ưu tiên",
     recordedDiagnosis: "Chẩn đoán",
     noAddress: "Chưa cập nhật địa chỉ",
+    symptomsLabel: "Lý do khám",
     noPhone: "Chưa có SĐT",
 
     // Actions
@@ -275,6 +276,7 @@ export const MANAGE_PATIENT_COPY = {
     priorityBadge: "Priority",
     recordedDiagnosis: "Diagnosis",
     noAddress: "No address provided",
+    symptomsLabel: "Reason for visit",
     noPhone: "No phone",
 
     // Actions
