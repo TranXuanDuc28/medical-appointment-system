@@ -218,6 +218,7 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
         {/* Waiting Actions */}
         {t.status === "WAITING" && (
           <div className="mq-actions">
+            {t.behindCount > 0 && (
             <button
               type="button"
               className="btn-mq-postpone"
@@ -226,7 +227,7 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
             >
               <Clock size={14} />
               <span>
-                {isVi ? "Dời lượt (nhường 2 người)" : "Postpone (yield 2 spots)"}
+                {isVi ? `Dời lượt (nhường ${Math.min(t.behindCount, 2)} người)` : `Postpone (yield ${Math.min(t.behindCount, 2)})`}
                 {(t.postponedCount || 0) > 0
                   ? isVi
                     ? ` · đã dời ${t.postponedCount}/${MAX_POSTPONE}`
@@ -234,6 +235,7 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
                   : ""}
               </span>
             </button>
+            )}
             <button
               type="button"
               className="btn-mq-cancel"
@@ -375,6 +377,17 @@ export default function MyQueue() {
         isVi
           ? `Huỷ vé ${t.displayNo}? Bạn sẽ phải check-in lại nếu vẫn muốn khám.`
           : `Cancel ticket ${t.displayNo}? You will need to check in again to be seen.`
+      )
+    ) {
+      return;
+    }
+    const yieldTo = Math.min(t.behindCount || 0, 2);
+    if (
+      kind === "postpone" &&
+      !window.confirm(
+        isVi
+          ? `Bạn sẽ nhường ${yieldTo} người phía sau vào khám trước, nên phải chờ lâu hơn. Số ${t.displayNo} giữ nguyên. Mỗi vé chỉ dời được 2 lần. Bạn muốn dời lượt?`
+          : `You will let ${yieldTo} patient(s) behind you go first, so your wait gets longer. Number ${t.displayNo} stays the same. A ticket can be postponed twice. Postpone?`
       )
     ) {
       return;

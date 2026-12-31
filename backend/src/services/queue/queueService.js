@@ -861,7 +861,7 @@ const publicTicket = (t, eta) => {
     booking: t.booking ? { id: Number(t.booking.id), code: t.booking.code, status: t.booking.status } : null,
     checkInAt: t.checkInAt, dueAt: t.dueAt || null, calledAt: t.calledAt, startedAt: t.startedAt, finishedAt: t.finishedAt,
     callCount: t.callCount, postponedCount: t.postponedCount,
-    ...(eta ? { aheadCount: eta.aheadCount, estimatedWaitMin: eta.waitMinutes, estimatedStartAt: eta.estimatedStartAt, etaBasis: eta.basis,
+    ...(eta ? { behindCount: eta.behindCount, aheadCount: eta.aheadCount, estimatedWaitMin: eta.waitMinutes, estimatedStartAt: eta.estimatedStartAt, etaBasis: eta.basis,
       predictedDurationMin: Math.round(eta.durationMin * 10) / 10,
       ...(eta.basis === "ml" ? { predictedDurationRangeMin: [eta.p10, eta.p90], modelVersion: eta.modelVersion } : {}) } : {}),
   };
@@ -888,7 +888,14 @@ const computeEta = async (doctorId, ticketDate) => {
   });
   const avg = await historyAvgMinutes(doctorId);
   const durations = await queueAi.predictDurations(active, { doctorId, avgMinutes: avg });
-  return estimateForDoctor(active, avg, new Date(), { durations });
+  const etas = await estimateForDoctor(active, avg, new Date(), { durations });
+  // số người đang chờ xếp SAU mình: không có ai thì không có gì để "dời lượt"
+  const waiting = active.filter((t) => t.status === STATUS.WAITING).sort(compareTickets);
+  waiting.forEach((t, i) => {
+    const e = etas.get(Number(t.id));
+    if (e) e.behindCount = waiting.length - i - 1;
+  });
+  return etas;
 };
 
 /**
