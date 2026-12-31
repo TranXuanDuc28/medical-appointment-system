@@ -1,3 +1,4 @@
+import { PersistGate } from "redux-persist/integration/react";
 import ChatAlerts from "./Chat/ChatAlerts";
 import SitePassCapture from "./Queue/SitePassCapture";
 import CheckInScreen from "./Queue/CheckInScreen";
@@ -284,101 +285,104 @@ class App extends Component {
   render() {
     return (
       <Fragment>
-        <Router history={history}>
-          <div className="main-container">
-            <div className="content-container">
-              <Switch>
-                <Route path={path.HOME} exact component={Home} />
-                <Route
-                  path={path.LOGIN}
-                  component={userIsNotAuthenticated(Login)}
-                />
-                <Route
-                  path={path.SYSTEM}
-                  component={userIsAuthenticated(System)}
-                />
-                <Route
-                  path={"/doctor/"}
-                  component={userIsAuthenticated(Doctor)}
-                />
-                <Route
-                  path="/coordinator"
-                  component={userIsAuthenticated(Coordinator)}
-                />
-                <Route
-                  path="/reception"
-                  component={userIsAuthenticated(Reception)}
-                />
-                <Route
-                  path="/triage"
-                  component={userIsAuthenticated(Triage)}
-                />
-                <Route path="/checkin-screen" component={GuardedCheckInScreen} />
-                <Route
-                  path="/tv/:roomId?"
-                  component={GuardedTvDisplay}
-                />
-                <Route path={path.HOMEPAGE} component={HomePage} />
-                <Route path={path.SPECIALTY_PAGE} component={SpecialtyPage} />
-                <Route
-                  path={path.GENERAL_EXAM_PAGE}
-                  component={GeneralExamPage}
-                />
-                <Route
-                  path={path.MEDICAL_FACILITY_PAGE}
-                  component={MedicalFacilityPage}
-                />
-                <Route path={path.DOCTOR_PAGE} component={DoctorPage} />
-                <Route path={path.DETAIL_DOCTOR} component={DetailDoctors} />
-                <Route
-                  path={path.DETAIL_SPECIALTY}
-                  component={DetailSpecialty}
-                />
-                <Route path={path.HOSPITAL} component={HospitalPage} />
-                <Redirect from="/detail-clinic/:id" to={path.HOSPITAL} />
-                <Route
-                  path={path.VERIFY_EMAIL_BOOKING}
-                  component={VerifyEmail}
-                />
-                <Route path={path.SET_PASSWORD} component={SetPassword} />
-                <Route path={path.CHAT_PATIENT} component={PatientChat} />
-                <Route
-                  path={path.HANDBOOK_PAGE}
-                  exact
-                  component={HandBookPage}
-                />
-                <Route path="/handbook/:id" component={HandBookDetail} />
-                <Route path="/lich-hen" component={AppointmentHistory} />
-                <Route path="/ve-kham" component={MyQueue} />
-                <Route path={path.SUPPORT_PAGE} component={SupportPage} />
+        {/* Đợi khôi phục phiên đăng nhập rồi mới dựng route, nếu không gõ thẳng địa chỉ trang nhân viên sẽ bị đá về /login */}
+        <PersistGate persistor={this.props.persistor} loading={null}>
+          <Router history={history}>
+            <div className="main-container">
+              <div className="content-container">
+                <Switch>
+                  <Route path={path.HOME} exact component={Home} />
+                  <Route
+                    path={path.LOGIN}
+                    component={userIsNotAuthenticated(Login)}
+                  />
+                  <Route
+                    path={path.SYSTEM}
+                    component={userIsAuthenticated(System)}
+                  />
+                  <Route
+                    path={"/doctor/"}
+                    component={userIsAuthenticated(Doctor)}
+                  />
+                  <Route
+                    path="/coordinator"
+                    component={userIsAuthenticated(Coordinator)}
+                  />
+                  <Route
+                    path="/reception"
+                    component={userIsAuthenticated(Reception)}
+                  />
+                  <Route
+                    path="/triage"
+                    component={userIsAuthenticated(Triage)}
+                  />
+                  <Route path="/checkin-screen" component={GuardedCheckInScreen} />
+                  <Route
+                    path="/tv/:roomId?"
+                    component={GuardedTvDisplay}
+                  />
+                  <Route path={path.HOMEPAGE} component={HomePage} />
+                  <Route path={path.SPECIALTY_PAGE} component={SpecialtyPage} />
+                  <Route
+                    path={path.GENERAL_EXAM_PAGE}
+                    component={GeneralExamPage}
+                  />
+                  <Route
+                    path={path.MEDICAL_FACILITY_PAGE}
+                    component={MedicalFacilityPage}
+                  />
+                  <Route path={path.DOCTOR_PAGE} component={DoctorPage} />
+                  <Route path={path.DETAIL_DOCTOR} component={DetailDoctors} />
+                  <Route
+                    path={path.DETAIL_SPECIALTY}
+                    component={DetailSpecialty}
+                  />
+                  <Route path={path.HOSPITAL} component={HospitalPage} />
+                  <Redirect from="/detail-clinic/:id" to={path.HOSPITAL} />
+                  <Route
+                    path={path.VERIFY_EMAIL_BOOKING}
+                    component={VerifyEmail}
+                  />
+                  <Route path={path.SET_PASSWORD} component={SetPassword} />
+                  <Route path={path.CHAT_PATIENT} component={PatientChat} />
+                  <Route
+                    path={path.HANDBOOK_PAGE}
+                    exact
+                    component={HandBookPage}
+                  />
+                  <Route path="/handbook/:id" component={HandBookDetail} />
+                  <Route path="/lich-hen" component={AppointmentHistory} />
+                  <Route path="/ve-kham" component={MyQueue} />
+                  <Route path={path.SUPPORT_PAGE} component={SupportPage} />
 
-                <Route path="/health-test" component={AppQuestion} />
-              </Switch>
+                  <Route path="/health-test" component={AppQuestion} />
+                </Switch>
+              </div>
+              <ScrollUnlockOnRoute />
+              <ChatAlerts />
+              <SitePassCapture />
+              <PatientOnlyAIAssistant />
+
+              {/* <ToastContainer
+                              className="toast-container" toastClassName="toast-item" bodyClassName="toast-item-body"
+                              autoClose={false} hideProgressBar={true} pauseOnHover={false}
+                              pauseOnFocusLoss={true} closeOnClick={false} draggable={false}
+                              closeButton={<CustomToastCloseButton />}
+                          /> */}
+              <ToastContainer
+                position="bottom-right"
+                autoClose={5000}
+                hideProgressBar={false}
+                newestOnTop={false}
+                closeOnClick
+                rtl={false}
+                pauseOnFocusLoss
+                draggable
+                pauseOnHover
+              />
             </div>
-            <ScrollUnlockOnRoute />
-            <ChatAlerts />
-            <SitePassCapture />
-            <PatientOnlyAIAssistant />
-
-            {/* <ToastContainer
-                            className="toast-container" toastClassName="toast-item" bodyClassName="toast-item-body"
-                            autoClose={false} hideProgressBar={true} pauseOnHover={false}
-                            pauseOnFocusLoss={true} closeOnClick={false} draggable={false}
-                            closeButton={<CustomToastCloseButton />}
-                        /> */}
-            <ToastContainer
-              position="bottom-right"
-              autoClose={5000}
-              hideProgressBar={false}
-              newestOnTop={false}
-              closeOnClick
-              rtl={false}
-              pauseOnFocusLoss
-              draggable
-              pauseOnHover
-            />
-          </div>
-        </Router>
+          </Router>
+        </PersistGate>
       </Fragment>
     );
   }
