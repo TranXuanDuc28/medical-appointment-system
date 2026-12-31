@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { QRCodeSVG } from "qrcode.react";
+import { getSitePass, SITE_PASS_EVENT } from "../../utils/sitePass";
 import moment from "moment";
 import HomeHeader from "../HomePage/HomeHeader";
 import HomeFooter from "../HomePage/HomeFooter";
@@ -269,6 +270,14 @@ export default function MyQueue() {
 
   // Mốc check-in sớm / đến trễ (quản trị đổi được trong phần cài đặt)
   const [rules, setRules] = useState({ earlyMin: 60, graceMin: 15 });
+  // Đã quét mã QR tại sảnh chưa (vẽ lại khi vừa đổi được giấy thông hành)
+  const [, setPassTick] = useState(0);
+  useEffect(() => {
+    const onPass = () => setPassTick((n) => n + 1);
+    window.addEventListener(SITE_PASS_EVENT, onPass);
+    return () => window.removeEventListener(SITE_PASS_EVENT, onPass);
+  }, []);
+  const needScan = rules.qrRequired && !getSitePass();
   useEffect(() => {
     if (!loggedIn) return;
     Promise.resolve(queueApi.checkInRules && queueApi.checkInRules())
@@ -393,7 +402,8 @@ export default function MyQueue() {
   const checkIn = async (b) => {
     if (busy) return;
     setBusy(true);
-    const res = await queueApi.checkIn(b.id);
+    const sitePass = getSitePass();
+    const res = await queueApi.checkIn(sitePass ? { bookingId: b.id, sitePass } : b.id);
     setBusy(false);
     if (res.ok) {
       toast.success(
@@ -640,8 +650,8 @@ export default function MyQueue() {
                       </div>
                       <p className="booking-hint">
                         {isVi
-                          ? "Tự check-in được từ 1 giờ trước giờ hẹn; hoặc đưa mã QR cho lễ tân."
-                          : "Self check-in opens 1 hour before your slot, or show this QR code at reception."}
+                          ? `Tự check-in được từ ${earlyText} trước giờ hẹn; hoặc đưa mã QR cho lễ tân.`
+                          : `Self check-in opens ${earlyText} before your slot, or show this QR code at reception.`}
                       </p>
                     </div>
 
@@ -649,7 +659,12 @@ export default function MyQueue() {
                       <div className="booking-qr-wrap">
                         <QRCodeSVG value={checkInPayload(b.id)} size={82} />
                       </div>
-                      <button
+                      {needScan ? (
+                        <p className="booking-hint">
+                          {isVi ? "Đến bệnh viện, quét mã QR trên màn hình ở sảnh để check-in." : "At the hospital, scan the QR code on the lobby screen to check in."}
+                        </p>
+                      ) : (
+                        <button
                         type="button"
                         className="btn-mq-checkin"
                         disabled={busy}
@@ -662,6 +677,7 @@ export default function MyQueue() {
                             : "I'm Here — Check In"}
                         </span>
                       </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -722,8 +738,8 @@ export default function MyQueue() {
                   </strong>
                   <span>
                     {isVi
-                      ? `Bấm Check-in trên web hoặc đưa mã QR cho lễ tân. Đến trễ quá ${rules.graceMin} phút, bạn vẫn được khám nhưng xếp theo giờ đến.`
-                      : `Tap Check-in here or show your QR code at reception. If you are more than ${rules.graceMin} minutes late, you are still seen but queued by arrival time.`}
+                      ? `Đến bệnh viện, quét mã QR ở sảnh để check-in hoặc đưa mã cho lễ tân. Đến trễ quá ${rules.graceMin} phút, bạn vẫn được khám nhưng xếp theo giờ đến.`
+                      : `At the hospital, scan the lobby QR code to check in or show your code at reception. If you are more than ${rules.graceMin} minutes late, you are still seen but queued by arrival time.`}
                   </span>
                 </div>
               </li>

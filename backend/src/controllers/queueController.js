@@ -5,6 +5,8 @@ const etaAccuracy = require("../services/ai/etaAccuracy");
 const audit = require("../services/auditService");
 const { QueueError, CONFIG } = require("../services/queue/queueRules");
 const billing = require("../services/queue/queueBilling");
+const siteQr = require("../utils/siteQr");
+const { PERMISSIONS } = require("../config/permissions");
 
 /** Bọc handler: QueueError -> HTTP status + errCode; lỗi lạ -> 500 (không lộ chi tiết). */
 const handle = (fn) => async (req, res) => {
@@ -25,6 +27,11 @@ const actorOf = (req) => req.user;
 
 const checkIn = handle(async (req) => {
   const b = req.body || {};
+  // Bệnh nhân tự check-in phải đang ở bệnh viện (đã quét mã QR tại sảnh); nhân viên tại quầy thì không cần
+  const staff = !!(req.user.permissions && req.user.permissions.has(PERMISSIONS.QUEUE_CHECKIN));
+  if (!staff && siteQr.qrRequired() && !siteQr.isValidPass(b.sitePass)) {
+    throw new QueueError("SITE_REQUIRED", "Vui lòng quét mã QR tại sảnh bệnh viện để check-in, hoặc nhờ lễ tân tại quầy", 409);
+  }
   return queue.checkIn({ bookingId: b.bookingId ? Number(b.bookingId) : null, code: b.code, actor: actorOf(req) });
 });
 const todayBookings = handle(async (req) =>
@@ -157,10 +164,17 @@ const createRoom = handle(async (req) => queue.createRoom(req.body || {}, actorO
 const updateRoom = handle(async (req) => queue.updateRoom(idOf(req), req.body || {}, actorOf(req)));
 const assignRoom = handle(async (req) => queue.assignRoom(req.body || {}, actorOf(req)));
 
-const checkInRules = handle(async () => ({ earlyMin: CONFIG.SELF_CHECKIN_EARLY_MIN, graceMin: CONFIG.GRACE_MIN }));
+const checkInRules = handle(async () => ({ earlyMin: CONFIG.SELF_CHECKIN_EARLY_MIN, graceMin: CONFIG.GRACE_MIN, qrRequired: siteQr.qrRequired() }));
+const checkInQr = handle(async () => siteQr.currentCode());
+const sitePass = handle(async (req) => {
+  if (!siteQr.isValidCode((req.body || {}).code)) throw new QueueError("QR_EXPIRED", "Mã QR đã hết hạn, vui lòng quét lại mã đang hiện trên màn hình", 409);
+  return siteQr.issuePass();
+});
 
 module.exports = {
   checkInRules,
+  checkInQr,
+  sitePass,
   checkIn, todayBookings, todayTickets, walkIn, searchPatients, suggestWalkIn, heatmap, stats, etaAccuracyReport, callNext, call, start, finish, noShow, transfer, postpone, cancel, emergency,
   doctorBoard, triageList, walkInBills, invoices, payInvoice, billWalkIn, myTickets, roomDisplay, tts, listRooms, createRoom, updateRoom, assignRoom,
 };

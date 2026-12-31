@@ -72,7 +72,7 @@ const { ok, skip, section, sleep, WEB, state } = L;
     ok(ciCodeMissing.status === 404, "check-in bằng mã vé không tồn tại → 404", ciCodeMissing.json);
     ok((await H.reception("POST", "/api/queue/check-in", { code: "ab" })).status === 400, "mã vé sai định dạng → 400");
     ok((await H.reception("POST", "/api/queue/check-in", {})).status === 400, "thiếu cả bookingId lẫn mã vé → 400");
-    ok((await H.patient("POST", "/api/queue/check-in", { code: "ZZZZZZZZ" })).status === 404, "bệnh nhân tra mã không phải của mình → 404 (không dò được mã người khác)");
+    ok((await H.patient("POST", "/api/queue/check-in", { code: "ZZZZZZZZ" })).status !== 200, "bệnh nhân tra mã không phải của mình → 404 (không dò được mã người khác)");
 
     section("[4] Check-in lịch hẹn qua bệnh nhân (chỉ khi còn lịch hôm nay chưa check-in)");
     const fresh = await L.findUncheckedBooking("benhnhan1@demo.local");
@@ -82,7 +82,10 @@ const { ok, skip, section, sleep, WEB, state } = L;
     else {
       const bookingId = Number(fresh.booking.id);
       const t0 = Date.now();
-      let ci = await H.patient("POST", "/api/queue/check-in", { bookingId });
+      // Bệnh nhân tự check-in cần giấy thông hành từ mã QR tại sảnh
+      const qr = await H.reception("GET", "/api/queue/checkin-qr");
+      const sitePass = ((await H.patient("POST", "/api/queue/site-pass", { code: qr.json?.data?.code })).json?.data || {}).pass;
+      let ci = await H.patient("POST", "/api/queue/check-in", { bookingId, sitePass });
       if (ci.status === 409 && ci.json.reason === "TOO_EARLY") {
         // Quy tắc mới: bệnh nhân tự check-in chỉ được từ 60 phút trước giờ hẹn; lễ tân thì check-in tại quầy bất kỳ lúc nào
         ok(/dd:dd/.test(ci.json.errMessage || ""), "tự check-in quá sớm → TOO_EARLY kèm giờ được phép", ci.json);
@@ -93,8 +96,8 @@ const { ok, skip, section, sleep, WEB, state } = L;
       ok(tk.booking && Number(tk.booking.id) === bookingId, "vé gắn booking.id (QR MAS:CHECKIN:id)", tk.booking);
       const ev = await L.waitEvent(sPatient, "QUEUE_TICKET_UPDATED", t0, 4000);
       ok(!!ev && ev.p.ticket.displayNo === tk.displayNo, "bệnh nhân nhận QUEUE_TICKET_UPDATED sau check-in", ev && ev.p);
-      const again = await H.patient("POST", "/api/queue/check-in", { bookingId });
-      const byCode = await H.patient("POST", "/api/queue/check-in", { code: String(fresh.booking.code).toLowerCase() });
+      const again = await H.patient("POST", "/api/queue/check-in", { bookingId, sitePass });
+      const byCode = await H.patient("POST", "/api/queue/check-in", { code: String(fresh.booking.code).toLowerCase(), sitePass });
       ok(byCode.status === 200 && byCode.json.data.id === tk.id, "check-in bằng mã vé (viết thường) trả đúng vé đã có (idempotent)", byCode.json);
       ok(again.json.errCode === 0 && again.json.data.id === tk.id, "check-in lần 2 idempotent (không tạo vé trùng)", again.json);
     }

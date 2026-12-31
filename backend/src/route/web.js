@@ -136,6 +136,8 @@ let initWebRoutes = (app) => {
   router.post("/api/queue/tickets/:id/cancel", queueController.cancel);
   router.get("/api/queue/my-tickets", queueController.myTickets);
   router.get("/api/queue/checkin-rules", queueController.checkInRules);
+  router.get("/api/queue/checkin-qr", queueController.checkInQr);
+  router.post("/api/queue/site-pass", queueController.sitePass);
   router.get("/api/queue/rooms/:roomId/display", queueController.roomDisplay);
   router.get("/api/queue/tts", queueController.tts);
   router.get("/api/queue/rooms", queueController.listRooms);

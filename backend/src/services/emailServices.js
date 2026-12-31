@@ -259,6 +259,26 @@ let sendRescheduleEmailDirect = async (dataSend) => {
 const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // Gửi thẳng (không qua hàng đợi): người dùng cần biết ngay email có đi được không
+let sendCheckInReminderEmail = async ({ reciverEmail, patientName, when, doctorName, code, redirectLink }) => {
+  const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    auth: { user: process.env.EMAIL_APP, pass: process.env.EMAIL_APP_PASSWORD },
+    connectionTimeout: 15000,
+    socketTimeout: 20000,
+  });
+  await transporter.sendMail({
+    from: `"Life Care" <${process.env.EMAIL_APP}>`,
+    to: reciverEmail,
+    subject: "Sắp đến giờ khám – bạn đã có thể check-in",
+    html: `<h3>Xin chào ${escapeHtml(patientName)}!</h3>
+<p>Bạn có lịch khám lúc <b>${escapeHtml(when)}</b>${doctorName ? ` với bác sĩ ${escapeHtml(doctorName)}` : ""}. Mã lịch: <b>${escapeHtml(code)}</b>.</p>
+<p>Khi đến bệnh viện, quét mã QR trên màn hình ở sảnh để check-in, hoặc đưa mã lịch cho lễ tân.</p>
+<p><a href="${redirectLink}">Xem vé khám của bạn</a></p>`,
+  });
+};
+
 let sendAccountClaimEmail = async ({ reciverEmail, patientName, redirectLink }) => {
   const transporter = nodemailer.createTransport({
     host: "smtp.gmail.com",
@@ -308,6 +328,7 @@ let sendEmailPaymentSuccess = async (dataSend) => {
 };
 
 module.exports = {
+  sendCheckInReminderEmail,
   sendAccountClaimEmail,
   sendSimpleEmail: sendSimpleEmail,
   sendAttachment: sendAttachment,

@@ -1,4 +1,6 @@
 import ChatAlerts from "./Chat/ChatAlerts";
+import SitePassCapture from "./Queue/SitePassCapture";
+import CheckInScreen from "./Queue/CheckInScreen";
 import React, { Component, Fragment } from "react";
 import { connect, useDispatch } from "react-redux";
 import { Redirect, Route, Switch, useLocation } from "react-router-dom";
@@ -177,7 +179,7 @@ function useSocketPaymentNotification() {
 }
 
 // Chỉ hiển thị trợ lý AI và thanh điều hướng đáy mobile trên khu vực bệnh nhân/công khai
-const STAFF_OR_AUTH_PATH = /^\/(reception|tv|doctor|triage|coordinator|system|login|chat-patient)(\/|$)/i;
+const STAFF_OR_AUTH_PATH = /^\/(reception|checkin-screen|tv|doctor|triage|coordinator|system|login|chat-patient)(\/|$)/i;
 function PatientOnlyAIAssistant() {
   const { pathname } = useLocation();
   if (STAFF_OR_AUTH_PATH.test(pathname || "")) return null;
@@ -209,6 +211,15 @@ function TvGuarded(props) {
   return <TvDisplay {...props} />;
 }
 const GuardedTvDisplay = userIsAuthenticated(TvGuarded);
+
+function CheckInScreenGuarded() {
+  const userInfo = useSelector((s) => s.user.userInfo);
+  if (!canAccessRoles(userInfo, ROUTE_ROLES.TV_DISPLAY)) {
+    return <Redirect to={getHomePathByRole(userInfo && userInfo.roleId)} />;
+  }
+  return <CheckInScreen />;
+}
+const GuardedCheckInScreen = userIsAuthenticated(CheckInScreenGuarded);
 
 // Kiểm tra phiên thực tế với server khi Redux vẫn lưu trạng thái đăng nhập (tránh lệch cookie / kẹt sau khi xoá cookie)
 function useVerifySession() {
@@ -302,6 +313,7 @@ class App extends Component {
                   path="/triage"
                   component={userIsAuthenticated(Triage)}
                 />
+                <Route path="/checkin-screen" component={GuardedCheckInScreen} />
                 <Route
                   path="/tv/:roomId?"
                   component={GuardedTvDisplay}
@@ -345,6 +357,7 @@ class App extends Component {
             </div>
             <ScrollUnlockOnRoute />
             <ChatAlerts />
+            <SitePassCapture />
             <PatientOnlyAIAssistant />
 
             {/* <ToastContainer
