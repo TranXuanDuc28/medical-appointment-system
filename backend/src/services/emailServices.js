@@ -327,8 +327,27 @@ let sendEmailPaymentSuccess = async (dataSend) => {
   await addEmailJob("sendEmailPaymentSuccess", dataSend);
 };
 
+let sendDoctorChangedEmail = async ({ reciverEmail, patientName, where, redirectLink }) => {
+  const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    auth: { user: process.env.EMAIL_APP, pass: process.env.EMAIL_APP_PASSWORD },
+    connectionTimeout: 15000,
+    socketTimeout: 20000,
+  });
+  await transporter.sendMail({
+    from: `"Life Care" <${process.env.EMAIL_APP}>`,
+    to: reciverEmail,
+    subject: "Lượt khám của bạn đã đổi bác sĩ",
+    html: `<h3>Xin chào ${escapeHtml(patientName)}!</h3>
+<p>Theo sự đồng ý của bạn, lượt khám hôm nay đã chuyển sang <b>${escapeHtml(where)}</b>.</p>
+<p><a href="${redirectLink}">Xem vé khám của bạn</a></p>`,
+  });
+};
+
 module.exports = {
-  sendCheckInReminderEmail,
+  sendCheckInReminderEmail, sendDoctorChangedEmail,
   sendAccountClaimEmail,
   sendSimpleEmail: sendSimpleEmail,
   sendAttachment: sendAttachment,

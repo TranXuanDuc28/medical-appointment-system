@@ -75,7 +75,7 @@ const noShow = handle(async (req) => queue.markNoShow({ ticketId: idOf(req), act
 const postpone = handle(async (req) => queue.postpone({ ticketId: idOf(req), actor: actorOf(req) }));
 const transfer = handle(async (req) => {
   const b = req.body || {};
-  const ticket = await queue.transferTicket({ ticketId: idOf(req), toDoctorId: b.toDoctorId ? Number(b.toDoctorId) : null, reason: b.reason, actor: actorOf(req) });
+  const ticket = await queue.transferTicket({ ticketId: idOf(req), toDoctorId: b.toDoctorId ? Number(b.toDoctorId) : null, reason: b.reason, patientConsent: b.patientConsent === true, actor: actorOf(req) });
   audit.log({ req, action: "QUEUE_TRANSFER", resource: "queue-ticket", resourceId: ticket.id, meta: { reason: b.reason, toDoctorId: ticket.doctorId } });
   return ticket;
 });

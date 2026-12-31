@@ -1297,7 +1297,7 @@ export default function Reception() {
   return (
     <div className="rc-shell">
       <div className="rc-page">
-        <LongWaitAlert />
+        <LongWaitAlert canReassign />
         <div className="rc-hero">
           <div className="rc-hero-left">
             <div className="rc-hero-icon"><Hospital size={23} strokeWidth={2} /></div>

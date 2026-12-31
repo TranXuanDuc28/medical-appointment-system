@@ -685,23 +685,36 @@ const autoNoShow = async ({ now = new Date(), timeoutMin = CONFIG.AUTO_NOSHOW_MI
 
 /**
  * Chuyển vé sang phòng/bác sĩ khác (điều phối viên, quyền queue:rebalance) khi một phòng quá tải.
- *  - Chỉ vé WAITING của HÔM NAY và chỉ bệnh nhân VÃNG LAI. Vé đã đặt đúng bác sĩ không được tự ý chuyển
- *    (mâu thuẫn "đặt theo bác sĩ mong muốn", xem DanhGia_NangCap_HeThong.md mục 7).
+ *  - Chỉ vé WAITING của HÔM NAY. Vé đã đặt đúng bác sĩ không được tự ý chuyển (mâu thuẫn "đặt theo bác sĩ mong muốn",
+ *    xem DanhGia_NangCap_HeThong.md mục 7); chỉ đổi khi bệnh nhân ĐỒNG Ý (patientConsent) và nhân viên chỉ rõ bác sĩ đã được đồng ý.
+ *    Lịch hẹn gốc giữ nguyên, chỉ vé chuyển sang bác sĩ mới.
+ *  - Lễ tân (không có quyền điều phối) chỉ được đổi theo đồng ý, khi bệnh nhân đã chờ quá LONG_WAIT_MIN phút.
  *  - Đích phải cùng chuyên khoa và đang trực (có phòng). Không nêu toDoctorId: hệ thống chọn bác sĩ chờ ngắn nhất,
  *    và chỉ chuyển nếu thật sự chờ ít hơn phòng hiện tại.
  *  - Bệnh nhân KHÔNG mất lượt: giữ nguyên giờ vào hàng, mức ưu tiên và sortAt; chỉ đổi phòng/bác sĩ và cấp số mới ở phòng đích.
  *  - Bắt buộc nêu lý do; ghi queue_events (TRANSFER) với phòng/số cũ và mới.
  */
-const transferTicket = async ({ ticketId, toDoctorId, reason, actor }) => {
-  if (!has(actor, P.REBALANCE)) throw forbid();
+const transferTicket = async ({ ticketId, toDoctorId, reason, patientConsent, actor }) => {
+  const coordinator = has(actor, P.REBALANCE);
+  if (!coordinator && !has(actor, P.CHECKIN)) throw forbid();
   if (!reason || String(reason).trim().length < 3) throw new QueueError("BAD_REQUEST", "Cần nêu lý do chuyển phòng", 400);
   const cur = await db.Visit.findOne({ where: { id: ticketId }, raw: true });
   if (!cur) throw notFound("Không tìm thấy vé");
-  if (cur.bookingId || cur.source !== "WALK_IN") {
+  const booked = !!cur.bookingId || cur.source !== "WALK_IN";
+  const consented = booked && patientConsent === true;
+  if (!coordinator && !consented) throw forbid();
+  if (booked && !consented) {
     throw new QueueError("NOT_ALLOWED", "Bệnh nhân đã đặt lịch theo bác sĩ không được tự ý chuyển phòng; chỉ chuyển được bệnh nhân vãng lai", 409);
   }
   if (cur.status !== STATUS.WAITING) throw new QueueError("INVALID_TRANSITION", "Chỉ chuyển phòng được khi bệnh nhân đang chờ", 409);
   if (cur.ticketDate !== todayDate()) throw new QueueError("NOT_ALLOWED", "Chỉ chuyển được vé của hôm nay", 409);
+  if (consented && !toDoctorId) throw new QueueError("BAD_REQUEST", "Cần chọn đúng bác sĩ mà bệnh nhân đã đồng ý", 400);
+  if (!coordinator) {
+    const [full] = await loadPlain({ id: ticketId });
+    if (!full.dueAt || overdueMinutes(full.dueAt) < LONG_WAIT_MIN) {
+      throw new QueueError("NOT_ALLOWED", `Lễ tân chỉ đổi bác sĩ khi bệnh nhân đã chờ quá ${LONG_WAIT_MIN} phút`, 409);
+    }
+  }
 
   const profile = await db.DoctorProfile.findOne({ where: { doctorId: cur.doctorId }, attributes: ["specialtyId"], raw: true });
   const candidates = await loadWalkInCandidates({ specialtyId: profile ? profile.specialtyId : undefined, priority: cur.priority });
@@ -721,7 +734,7 @@ const transferTicket = async ({ ticketId, toDoctorId, reason, actor }) => {
     }
   }
 
-  return run(async (t) => {
+  const moved = await run(async (t) => {
     const ticket = await lockTicket(ticketId, t);
     assertTransition(EVENT.TRANSFER, ticket, "Chỉ chuyển phòng được khi bệnh nhân đang chờ");
     const room = await db.Room.findOne({ where: { id: target.room.id }, attributes: ["id", "code"], raw: true, transaction: t });
@@ -730,7 +743,7 @@ const transferTicket = async ({ ticketId, toDoctorId, reason, actor }) => {
     const from = { doctorId: Number(ticket.doctorId), roomId: Number(ticket.roomId), displayNo: ticket.displayNo, shift: ticket.shift, ticketDate: ticket.ticketDate };
     await ticket.update({ roomId: room.id, doctorId: target.doctorId, seq, displayNo: formatDisplayNo(room.code, seq), callCount: 0, calledAt: null }, { transaction: t });
     await logEvent(ticket.id, EVENT.TRANSFER, actor, {
-      reason: String(reason).trim(), assignedBy,
+      reason: String(reason).trim(), assignedBy, ...(consented ? { patientConsent: true } : {}),
       fromDoctorId: from.doctorId, fromRoomId: from.roomId, fromDisplayNo: from.displayNo,
       toDoctorId: Number(target.doctorId), toRoomId: Number(room.id), toDisplayNo: ticket.displayNo,
       fromWaitMin: here ? here.waitMin : null, toWaitMin: target.waitMin,
@@ -741,6 +754,23 @@ const transferTicket = async ({ ticketId, toDoctorId, reason, actor }) => {
       extra: { postCommit: async () => afterCommit({ ...from, id: ticket.id, status: STATUS.WAITING }, EVENT.TRANSFER, { transferredOut: true }) },
     };
   }, { event: EVENT.TRANSFER });
+  if (consented) runInBackground("transfer-notice", () => notifyDoctorChanged(moved));
+  return moved;
+};
+
+/** Báo cho người đặt lịch bác sĩ và số mới (thông báo + email); lỗi gửi không ảnh hưởng việc đã chuyển. */
+const notifyDoctorChanged = async (ticket) => {
+  if (!ticket.patientUserId) return;
+  const where = `bác sĩ ${ticket.doctor.name}, ${ticket.room.name}, số ${ticket.displayNo}`;
+  await require("../notificationService").notify({
+    userId: ticket.patientUserId, type: "QUEUE_TRANSFER", title: "Đã đổi bác sĩ khám",
+    body: `Theo sự đồng ý của bạn, lượt khám đã chuyển sang ${where}.`, payload: { visitId: ticket.id },
+  });
+  const user = await db.User.findOne({ where: { id: ticket.patientUserId }, attributes: ["email"], raw: true });
+  if (!user || !user.email || /(\.local|@example\.com)$/i.test(user.email)) return;
+  await require("../emailServices").sendDoctorChangedEmail({
+    reciverEmail: user.email, patientName: ticket.patientName || "bạn", where, redirectLink: `${process.env.URL_REACT}/ve-kham`,
+  });
 };
 
 /* ------------------------------ ghi: bệnh nhân / lễ tân ------------------------------ */
@@ -1143,14 +1173,19 @@ const assignRoom = async ({ doctorId, date, roomId }, actor) => {
 const getLongWaits = async ({ actor, now = new Date() }) => {
   if (!has(actor, P.CHECKIN) && !has(actor, P.REBALANCE)) throw forbid();
   const rows = await loadPlain({ ticketDate: todayDate(), status: STATUS.WAITING });
+  const profiles = rows.length
+    ? await db.DoctorProfile.findAll({ where: { doctorId: rows.map((t) => t.doctorId) }, attributes: ["doctorId", "specialtyId"], raw: true })
+    : [];
+  const specialtyOf = new Map(profiles.map((p) => [Number(p.doctorId), Number(p.specialtyId)]));
   const items = rows
     .filter((t) => t.dueAt && overdueMinutes(t.dueAt, now) >= LONG_WAIT_MIN)
     .sort((a, b) => a.dueAt - b.dueAt)
     .map((t) => ({
       ...publicTicket(t),
       waitedMin: overdueMinutes(t.dueAt, now),
-      // chỉ vé vãng lai mới chuyển phòng được (xem transferTicket)
-      transferable: t.source === "WALK_IN" && !t.bookingId,
+      // vé đã đặt lịch chỉ đổi bác sĩ khi bệnh nhân đồng ý (xem transferTicket)
+      booked: !!t.bookingId || t.source !== "WALK_IN",
+      specialtyId: specialtyOf.get(Number(t.doctorId)) || null,
     }));
   return { thresholdMin: LONG_WAIT_MIN, items };
 };

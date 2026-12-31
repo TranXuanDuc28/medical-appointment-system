@@ -15,3 +15,13 @@
   button { border: 1px solid #0f766e; background: #fff; color: #0f766e; border-radius: 8px; padding: 4px 10px; font-weight: 600; }
   button:disabled { opacity: 0.6; }
 }
+
+.lw-alert .lw-reassign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  select { border-radius: 8px; border: 1px solid #d1d5db; padding: 4px 8px; }
+  label { margin: 0; }
+}
