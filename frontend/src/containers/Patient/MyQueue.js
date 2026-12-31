@@ -76,17 +76,22 @@ export function WaitReminder({ ticket, isVi }) {
     return () => clearInterval(timer);
   }, []);
   if (ticket.status !== "WAITING" || !ticket.dueAt) return null;
-  const waited = Math.floor((now - new Date(ticket.dueAt).getTime()) / 60000);
+  const due = new Date(ticket.dueAt).getTime();
+  const waited = Math.floor((now - due) / 60000);
   const myTurn = ticket.aheadCount === 0 && waited >= 10;
-  if (!myTurn && waited < 30) return null;
+  const late = waited >= 30;
+  if (!myTurn && !late) return null;
   const floor = ticket.room && ticket.room.floor;
-  const where = floor || floor === 0 ? (isVi ? ` tại Tầng ${floor}` : ` on floor ${floor}`) : "";
-  const lead = myTurn
-    ? isVi ? "Bạn là người được gọi tiếp theo." : "You are next in line."
-    : isVi ? `Bạn đã chờ ${waited} phút.` : `You have waited ${waited} minutes.`;
+  const desk = (isVi ? "quầy tiếp đón" : "the reception desk") + (floor || floor === 0 ? (isVi ? ` tại Tầng ${floor}` : ` on floor ${floor}`) : "");
+  const next = myTurn ? (isVi ? "Bạn là người được gọi tiếp theo. " : "You are next in line. ") : "";
+  // luôn nêu mốc cụ thể: "chờ lâu" thì bệnh nhân không biết là bao lâu
+  const action = late
+    ? isVi ? `Bạn đã chờ ${waited} phút, vui lòng báo ${desk} để được hỗ trợ.` : `You have waited ${waited} minutes, please tell ${desk}.`
+    : isVi ? `Nếu đến ${formatHm(new Date(due + 30 * 60000))} bạn vẫn chưa được gọi, vui lòng báo ${desk}.` : `If you have not been called by ${formatHm(new Date(due + 30 * 60000))}, please tell ${desk}.`;
   return (
     <div className="mq-wait-remind" role="status">
-      {lead} {isVi ? `Nếu chờ lâu, vui lòng báo quầy tiếp đón${where}.` : `If it takes long, please tell the reception desk${where}.`}
+      {next}
+      {action}
     </div>
   );
 }
