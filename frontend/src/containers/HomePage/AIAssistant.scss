@@ -750,3 +750,30 @@
     }
   }
 }
+
+// Ghi chú quyền riêng tư sau nút (i) ở đầu khung chat
+.ai-assistant-root .ai-drawer-head {
+  position: relative;
+
+  .ai-notice-tip {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 12px;
+    left: 12px;
+    z-index: 5;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 12px;
+    line-height: 1.45;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .ai-notice:hover .ai-notice-tip,
+  .ai-notice:focus-within .ai-notice-tip,
+  .ai-notice.is-open .ai-notice-tip {
+    visibility: visible;
+  }
+}
