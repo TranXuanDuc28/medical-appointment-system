@@ -22,6 +22,7 @@ import { accessControl, authenticate } from "./middleware/accessControl";
 import { makeUploadsHandler } from "./middleware/uploadAccess";
 import { apiLimiter } from "./middleware/rateLimit";
 import { startHoldSweeper } from "./services/bookingService";
+import { startNoShowSweeper } from "./services/noShowService";
 import { syncRbac } from "./services/rbacService";
 import { purgeExpired } from "./services/tokenService";
 import { startReminderScheduler } from "./services/reminderScheduler";
@@ -86,6 +87,7 @@ connectDB().then(async () => {
 initRedis();
 initQueue();
 startHoldSweeper(); // nhả slot đặt lịch quá hạn xác nhận email
+startNoShowSweeper(); // lịch quá ngày mà chưa check-in => vắng mặt
 
 const server = http.createServer(app);
 socketInit(app, server);

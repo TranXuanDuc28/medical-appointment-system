@@ -315,6 +315,17 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCa
     } else toast.error(errorText(res));
   };
 
+  const doAbsent = async (b) => {
+    if (busyId) return;
+    if (!window.confirm(txt.confirmAbsent(b.patientName, b.timeLabel))) return;
+    setBusyId(b.id);
+    const res = await queueApi.bookingNoShow(b.id);
+    setBusyId(null);
+    if (res.ok) toast.info(txt.absentToast(b.patientName));
+    else toast.error(errorText(res));
+    load();
+  };
+
   const doCancelBooking = async (b) => {
     if (busyId) return;
     if (!window.confirm(txt.confirmCancelBooking(b.patientName, b.timeLabel))) return;
@@ -402,7 +413,7 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCa
                           {activeTicket.displayNo} · {txt.ticketStatus[activeTicket.status] || activeTicket.status}
                         </span>
                       ) : (
-                        <span className={`rc-bk-badge ${stMeta.cls}`}>{stMeta.label}</span>
+                        <span className={`rc-bk-badge ${b.overdue ? "overdue" : stMeta.cls}`}>{b.overdue ? txt.overdueLabel : stMeta.label}</span>
                       )}
                     </td>
                     <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
@@ -446,6 +457,11 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCa
                           style={{ marginLeft: 6 }}
                         >
                           {txt.cancelBookingBtn}
+                        </button>
+                      )}
+                      {b.overdue && (
+                        <button type="button" className="rc-mini-btn danger" disabled={busyId === b.id} onClick={() => doAbsent(b)} style={{ marginLeft: 6 }}>
+                          {txt.absentBtn}
                         </button>
                       )}
                       {!activeTicket && !canCheckIn && !canCancel && <span className="rc-bk-sub">—</span>}

@@ -109,6 +109,7 @@ let initWebRoutes = (app) => {
   // Hàng đợi khám bệnh (quyền kiểm bởi accessControl theo accessRules + kiểm tra chủ vé/bác sĩ trong queueService)
   router.post("/api/queue/check-in", queueController.checkIn);
   router.get("/api/queue/today-bookings", queueController.todayBookings);
+  router.post("/api/queue/bookings/:id/no-show", queueController.bookingNoShow);
   router.get("/api/queue/today-tickets", queueController.todayTickets);
   router.get("/api/queue/long-waits", queueController.longWaits);
   router.post("/api/queue/walk-in", queueController.walkIn);

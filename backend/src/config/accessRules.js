@@ -97,6 +97,7 @@ module.exports = {
 
     // ---- Hàng đợi (quyền chi tiết + kiểm tra chủ vé/bác sĩ nằm trong queueService) ----
     ["POST", "/api/queue/check-in", AUTH], // nhân viên có queue:checkin hoặc chính bệnh nhân đặt lịch
+    ["POST", "/api/queue/bookings/:id/no-show", [P.QUEUE_CHECKIN]],
     ["GET", "/api/queue/today-bookings", [P.QUEUE_CHECKIN, P.BOOKING_READ_ANY]],
     ["GET", "/api/queue/today-tickets", [P.QUEUE_CHECKIN, P.QUEUE_WALKIN_CREATE]],
     ["GET", "/api/queue/long-waits", [P.QUEUE_CHECKIN, P.QUEUE_REBALANCE]],

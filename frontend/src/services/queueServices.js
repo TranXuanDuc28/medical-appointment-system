@@ -43,6 +43,7 @@ export const queueApi = {
   sitePass: (code) => post("/api/queue/site-pass", { code }),
   /** `target`: số (bookingId) hoặc { bookingId } / { code } (mã vé 8 ký tự). */
   checkIn: (target) => post("/api/queue/check-in", typeof target === "object" ? target : { bookingId: target }),
+  bookingNoShow: (id) => post(`/api/queue/bookings/${id}/no-show`),
   todayBookings: (params) => get("/api/queue/today-bookings", params),
   todayTickets: (params) => get("/api/queue/today-tickets", params),
   cancelBooking: (bookingId) => post("/api/cancel-appointment", { bookingId }),

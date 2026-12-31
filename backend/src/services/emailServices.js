@@ -346,8 +346,27 @@ let sendDoctorChangedEmail = async ({ reciverEmail, patientName, where, redirect
   });
 };
 
+let sendAbsentEmail = async ({ reciverEmail, patientName, body, redirectLink }) => {
+  const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    auth: { user: process.env.EMAIL_APP, pass: process.env.EMAIL_APP_PASSWORD },
+    connectionTimeout: 15000,
+    socketTimeout: 20000,
+  });
+  await transporter.sendMail({
+    from: `"Life Care" <${process.env.EMAIL_APP}>`,
+    to: reciverEmail,
+    subject: "Lịch khám được ghi nhận vắng mặt",
+    html: `<h3>Xin chào ${escapeHtml(patientName)}!</h3>
+<p>${escapeHtml(body)}</p>
+<p><a href="${redirectLink}">Đặt lịch mới</a></p>`,
+  });
+};
+
 module.exports = {
-  sendCheckInReminderEmail, sendDoctorChangedEmail,
+  sendCheckInReminderEmail, sendDoctorChangedEmail, sendAbsentEmail,
   sendAccountClaimEmail,
   sendSimpleEmail: sendSimpleEmail,
   sendAttachment: sendAttachment,

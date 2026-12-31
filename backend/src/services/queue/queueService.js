@@ -21,6 +21,7 @@ const queueAi = require("../ai/queueAi");
 const aiPredictions = require("../ai/aiPredictions");
 const billing = require("../billingService");
 const encounterService = require("../encounterService");
+const { isOverdue } = require("../noShowService");
 const {
   STATUS, EVENT, ACTIVE_STATUSES, CONFIG, QueueError,
   canTransition, selfCheckInOpensAt, canSelfCheckInNow, computeSortAt, compareTickets, postponeSortAt, formatDisplayNo, LONG_WAIT_MIN, waitDueAt, overdueMinutes,
@@ -1010,8 +1011,9 @@ const getTodayBookings = async ({ q, status, actor }) => {
           raw: false,
         }).then((v) => v.map((r) => r.get({ plain: true })))
       : [],
-    db.TimeSlot.findAll({ attributes: ["code", "startTime"], raw: true }),
+    db.TimeSlot.findAll({ attributes: ["code", "startTime", "endTime"], raw: true }),
   ]);
+  const endByCode = new Map(slots.map((s) => [s.code, s.endTime]));
 
   const visitByBooking = new Map(visits.map((v) => [Number(v.bookingId), v]));
   const startByCode = new Map(slots.map((s) => [s.code, String(s.startTime || "99:99").slice(0, 5)]));
@@ -1038,6 +1040,7 @@ const getTodayBookings = async ({ q, status, actor }) => {
         dateOfBirth: (b.patient && b.patient.dateOfBirth) || null,
         doctorName,
         symptoms: b.symptoms || null,
+        overdue: b.status === "CONFIRMED" && !v && isOverdue(b.workDate, endByCode.get(b.timeType)),
         ticket: v ? {
           id: Number(v.id),
           displayNo: v.displayNo,
