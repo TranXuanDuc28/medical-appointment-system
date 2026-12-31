@@ -9,7 +9,7 @@ import Coordinator from "./Coordinator";
 jest.mock("../../services/queueServices", () => ({
   __esModule: true,
   default: {
-    heatmap: jest.fn(), stats: jest.fn(), roomDisplay: jest.fn(), transfer: jest.fn(),
+    heatmap: jest.fn(), stats: jest.fn(), roomDisplay: jest.fn(), transfer: jest.fn(), longWaits: jest.fn(() => Promise.resolve({ ok: true, data: { thresholdMin: 30, items: [] } })),
     etaAccuracy: jest.fn(), feedbackSummary: jest.fn(),
   },
 }));

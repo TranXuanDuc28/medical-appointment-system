@@ -68,6 +68,29 @@ const getStatusView = (status, isVi) => {
 /** Nội dung QR để nhân viên quầy quét/nhập khi check-in: chỉ chứa mã lịch hẹn, không có thông tin cá nhân. */
 export const checkInPayload = (bookingId) => `MAS:CHECKIN:${bookingId}`;
 
+/** Nhắc bệnh nhân khi đã đến lượt mà chưa được gọi, hoặc đã chờ quá lâu. Tự cập nhật theo thời gian. */
+export function WaitReminder({ ticket, isVi }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  if (ticket.status !== "WAITING" || !ticket.dueAt) return null;
+  const waited = Math.floor((now - new Date(ticket.dueAt).getTime()) / 60000);
+  const myTurn = ticket.aheadCount === 0 && waited >= 10;
+  if (!myTurn && waited < 30) return null;
+  const floor = ticket.room && ticket.room.floor;
+  const where = floor || floor === 0 ? (isVi ? ` tại Tầng ${floor}` : ` on floor ${floor}`) : "";
+  const lead = myTurn
+    ? isVi ? "Bạn là người được gọi tiếp theo." : "You are next in line."
+    : isVi ? `Bạn đã chờ ${waited} phút.` : `You have waited ${waited} minutes.`;
+  return (
+    <div className="mq-wait-remind" role="status">
+      {lead} {isVi ? `Nếu chờ lâu, vui lòng báo quầy tiếp đón${where}.` : `If it takes long, please tell the reception desk${where}.`}
+    </div>
+  );
+}
+
 function TicketCard({ t, onAct, busy, highlight, isVi }) {
   const view = getStatusView(t.status, isVi);
   const active = ["WAITING", "CALLED", "IN_PROGRESS"].includes(t.status);
@@ -143,6 +166,8 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
             </span>
           </div>
         )}
+
+        <WaitReminder ticket={t} isVi={isVi} />
 
         {/* Live ETA 3-Tile Metrics */}
         {t.status === "WAITING" && (

@@ -30,6 +30,7 @@ import {
   XCircle,
 } from "lucide-react";
 import axios from "../../axios";
+import LongWaitAlert from "./LongWaitAlert";
 import queueApi from "../../services/queueServices";
 import { getAllSpecialty } from "../../services/userServices";
 import { errorText, formatHm, minutesText, parseCheckIn } from "./queueUtils";
@@ -1296,6 +1297,7 @@ export default function Reception() {
   return (
     <div className="rc-shell">
       <div className="rc-page">
+        <LongWaitAlert />
         <div className="rc-hero">
           <div className="rc-hero-left">
             <div className="rc-hero-icon"><Hospital size={23} strokeWidth={2} /></div>

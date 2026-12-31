@@ -23,7 +23,7 @@ const billing = require("../billingService");
 const encounterService = require("../encounterService");
 const {
   STATUS, EVENT, ACTIVE_STATUSES, CONFIG, QueueError,
-  canTransition, selfCheckInOpensAt, canSelfCheckInNow, computeSortAt, compareTickets, postponeSortAt, formatDisplayNo,
+  canTransition, selfCheckInOpensAt, canSelfCheckInNow, computeSortAt, compareTickets, postponeSortAt, formatDisplayNo, LONG_WAIT_MIN, waitDueAt, overdueMinutes,
 } = require("./queueRules");
 
 const P = { CHECKIN: "queue:checkin", WALKIN: "queue:walkin:create", EMERGENCY: "queue:emergency", ANY_DOCTOR: "doctor-data:manage:any", ROOM: "room:manage", REBALANCE: "queue:rebalance" };
@@ -829,7 +829,7 @@ const publicTicket = (t, eta) => {
     gender: t.profile && t.profile.gender ? t.profile.gender : null,
     note: t.triageNote || null,
     booking: t.booking ? { id: Number(t.booking.id), code: t.booking.code, status: t.booking.status } : null,
-    checkInAt: t.checkInAt, calledAt: t.calledAt, startedAt: t.startedAt, finishedAt: t.finishedAt,
+    checkInAt: t.checkInAt, dueAt: t.dueAt || null, calledAt: t.calledAt, startedAt: t.startedAt, finishedAt: t.finishedAt,
     callCount: t.callCount, postponedCount: t.postponedCount,
     ...(eta ? { aheadCount: eta.aheadCount, estimatedWaitMin: eta.waitMinutes, estimatedStartAt: eta.estimatedStartAt, etaBasis: eta.basis,
       predictedDurationMin: Math.round(eta.durationMin * 10) / 10,
@@ -837,8 +837,16 @@ const publicTicket = (t, eta) => {
   };
 };
 
-const loadPlain = (where, extra = {}) =>
-  db.Visit.findAll({ where, include: TICKET_INCLUDE, raw: false, ...extra }).then((rows) => rows.map((r) => r.get({ plain: true })));
+/** Đọc vé kèm liên kết, gắn thêm dueAt = mốc bắt đầu tính thời gian chờ. */
+const loadPlain = async (where, extra = {}) => {
+  const rows = (await db.Visit.findAll({ where, include: TICKET_INCLUDE, raw: false, ...extra })).map((r) => r.get({ plain: true }));
+  for (const t of rows) {
+    const meta = t.booking && t.booking.timeType ? await slotMeta(t.booking.timeType) : null;
+    const slotStart = meta && meta.start ? new Date(`${t.ticketDate}T${meta.start}:00+07:00`) : null;
+    t.dueAt = t.checkInAt ? waitDueAt(t.checkInAt, slotStart) : null;
+  }
+  return rows;
+};
 
 /**
  * ETA cho tất cả vé đang hoạt động của một bác sĩ trong ngày.
@@ -1131,7 +1139,24 @@ const assignRoom = async ({ doctorId, date, roomId }, actor) => {
   return { updatedSlots: updated };
 };
 
+/** Vé HÔM NAY còn chờ quá LONG_WAIT_MIN phút: cảnh báo cho lễ tân/điều phối, người chờ lâu nhất đứng đầu. */
+const getLongWaits = async ({ actor, now = new Date() }) => {
+  if (!has(actor, P.CHECKIN) && !has(actor, P.REBALANCE)) throw forbid();
+  const rows = await loadPlain({ ticketDate: todayDate(), status: STATUS.WAITING });
+  const items = rows
+    .filter((t) => t.dueAt && overdueMinutes(t.dueAt, now) >= LONG_WAIT_MIN)
+    .sort((a, b) => a.dueAt - b.dueAt)
+    .map((t) => ({
+      ...publicTicket(t),
+      waitedMin: overdueMinutes(t.dueAt, now),
+      // chỉ vé vãng lai mới chuyển phòng được (xem transferTicket)
+      transferable: t.source === "WALK_IN" && !t.bookingId,
+    }));
+  return { thresholdMin: LONG_WAIT_MIN, items };
+};
+
 module.exports = {
+  getLongWaits,
   checkIn, getTodayBookings, getTodayTickets, createWalkIn, searchPatients, suggestWalkInDoctors, callTicket, callNext, startTicket, finishTicket, markNoShow, autoNoShow, transferTicket, postpone, emergency, cancel,
   getTicket, getDoctorBoard, getTriageList, getMyTickets, getRoomDisplay, getRoomSnapshot, getActiveTicketsForPush,
   listRooms, createRoom, updateRoom, assignRoom,

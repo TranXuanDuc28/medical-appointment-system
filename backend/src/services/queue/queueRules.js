@@ -92,6 +92,14 @@ class QueueError extends Error {
 
 const MIN = 60 * 1000;
 
+/** Chờ quá lâu (phút) thì báo cho lễ tân/điều phối; đã đến lượt mà chưa được gọi quá TURN_REMIND_MIN thì nhắc bệnh nhân. */
+const LONG_WAIT_MIN = 30;
+const TURN_REMIND_MIN = 10;
+
+/** Mốc bắt đầu tính chờ: giờ hẹn hoặc giờ check-in, lấy mốc muộn hơn (đến sớm không phải là bị bỏ quên). */
+const waitDueAt = (checkInAt, slotStart) => new Date(Math.max(new Date(checkInAt).getTime(), slotStart ? new Date(slotStart).getTime() : 0));
+const overdueMinutes = (dueAt, now = new Date()) => Math.max(0, Math.floor((now.getTime() - new Date(dueAt).getTime()) / MIN));
+
 /**
  * Khoá sắp xếp của một vé mới vào hàng.
  *  - Lịch hẹn: giờ bắt đầu khung hẹn, nhưng đến trễ quá GRACE_MIN thì tính theo giờ đến (như vãng lai).
@@ -148,6 +156,7 @@ const canSelfCheckInNow = (slotStart, now = new Date(), earlyMin = CONFIG.SELF_C
 const formatDisplayNo = (roomCode, seq) => `${String(roomCode).replace(/\s+/g, "").slice(0, 10)}-${String(seq).padStart(3, "0")}`;
 
 module.exports = {
+  LONG_WAIT_MIN, TURN_REMIND_MIN, waitDueAt, overdueMinutes,
   STATUS, EVENT, FROM, ACTIVE_STATUSES, CONFIG, CONFIG_DEFAULTS, applyConfig,
   canTransition, QueueError, selfCheckInOpensAt, canSelfCheckInNow, computeSortAt, compareTickets, postponeSortAt, formatDisplayNo,
 };

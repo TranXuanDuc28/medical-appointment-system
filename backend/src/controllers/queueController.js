@@ -40,6 +40,7 @@ const todayBookings = handle(async (req) =>
 const todayTickets = handle(async (req) =>
   queue.getTodayTickets({ source: req.query.source, q: req.query.q, actor: actorOf(req) })
 );
+const longWaits = handle(async (req) => queue.getLongWaits({ actor: actorOf(req) }));
 const walkIn = handle(async (req) => {
   const b = req.body || {};
   const ticket = await queue.createWalkIn({
@@ -175,6 +176,6 @@ module.exports = {
   checkInRules,
   checkInQr,
   sitePass,
-  checkIn, todayBookings, todayTickets, walkIn, searchPatients, suggestWalkIn, heatmap, stats, etaAccuracyReport, callNext, call, start, finish, noShow, transfer, postpone, cancel, emergency,
+  checkIn, todayBookings, todayTickets, longWaits, walkIn, searchPatients, suggestWalkIn, heatmap, stats, etaAccuracyReport, callNext, call, start, finish, noShow, transfer, postpone, cancel, emergency,
   doctorBoard, triageList, walkInBills, invoices, payInvoice, billWalkIn, myTickets, roomDisplay, tts, listRooms, createRoom, updateRoom, assignRoom,
 };

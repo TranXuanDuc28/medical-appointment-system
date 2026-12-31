@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { Activity, RefreshCw } from "lucide-react";
 import moment from "moment";
+import LongWaitAlert from "./LongWaitAlert";
 import queueApi from "../../services/queueServices";
 import { errorText, minutesText } from "./queueUtils";
 import EtaAccuracy from "./EtaAccuracy";
@@ -431,6 +432,7 @@ export default function Coordinator() {
           <button className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>{txt.tabFeedback}</button>
         </div>
       </div>
+      <LongWaitAlert canTransfer={canTransfer} />
       <div className="co-panel">
         {tab === "heatmap" ? <HeatmapTab canTransfer={canTransfer} lang={lang} txt={txt} /> : tab === "stats" ? <StatsTab txt={txt} /> : tab === "eta" ? <EtaAccuracy /> : <FeedbackSummary />}
       </div>
