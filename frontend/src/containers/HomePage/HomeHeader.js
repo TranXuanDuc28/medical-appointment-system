@@ -28,6 +28,7 @@ import LoginModal from "../../containers/Auth/LoginModal";
 import * as actions from "../../store/actions";
 import { postLogout } from "../../services/userServices";
 import { disconnectSocket } from "../../socket";
+import ChatBadge from "../Chat/ChatBadge";
 import lifeCareLogo from "../../assets/images/lifecare-logo.svg";
 import heroHospitalExterior from "../../assets/images/banner/lifecare-hospital-exterior.jpg";
 import heroReceptionLobby from "../../assets/images/banner/lifecare-reception-lobby.jpg";
@@ -568,6 +569,7 @@ class HomeHeader extends Component {
                     <MessageCircle size={15} />
                     <span>
                       <FormattedMessage id="homeheader.chat" />
+                      <ChatBadge userId={this.props.isLoggedInPatient ? this.props.patientInfo?.id : null} />
                     </span>
                   </button>
                   <button
@@ -643,6 +645,7 @@ class HomeHeader extends Component {
                     <MessageCircle size={16} />
                     <span className="action-lbl">
                       <FormattedMessage id="homeheader.chat" />
+                      <ChatBadge userId={this.props.isLoggedInPatient ? this.props.patientInfo?.id : null} />
                     </span>
                   </button>
 

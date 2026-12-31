@@ -3,13 +3,12 @@ import { connect } from "react-redux";
 import { withRouter } from "react-router-dom";
 import { FormattedMessage } from "react-intl";
 import {
+  Captions,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Play,
   Star,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { LANGUAGE } from "../../../utils";
 
@@ -122,110 +121,28 @@ const PATIENT_REVIEWS = [
 
 const REVIEWS_PER_PAGE = 4;
 
+// Mốc chương khớp với lời đọc trong video (xem frontend/scripts/video/build/timeline.json)
+const fmtTime = (sec) =>
+  `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 const VIDEO_CHAPTERS = [
-  {
-    id: 0,
-    time: 0,
-    labelVi: "0:00 Giới thiệu",
-    labelEn: "0:00 Intro",
-    scriptVi:
-      "Chào mừng bạn đến với Life Care, nền tảng chăm sóc sức khỏe và đặt lịch khám toàn diện.",
-    scriptEn:
-      "Welcome to Life Care, your comprehensive medical and healthcare booking platform.",
-  },
-  {
-    id: 1,
-    time: 5.5,
-    labelVi: "0:05 Tổng quan",
-    labelEn: "0:05 Overview",
-    scriptVi:
-      "Life Care quy tụ hơn 50 bác sĩ chuyên khoa đầu ngành và 12 chuyên khoa mũi nhọn với đánh giá hài lòng 4.9 trên 5 sao.",
-    scriptEn:
-      "Life Care connects you with over 50 top specialists across 12 medical departments with a 4.9 star patient rating.",
-  },
-  {
-    id: 2,
-    time: 12.0,
-    labelVi: "0:12 Dịch vụ",
-    labelEn: "0:12 Services",
-    scriptVi:
-      "Dễ dàng lựa chọn khám tại viện chuẩn quốc tế có bảo hiểm y tế, cùng trợ lý y tế AI hỗ trợ 24 trên 7.",
-    scriptEn:
-      "Choose between international-standard hospital visits with insurance support, plus a 24/7 AI health assistant.",
-  },
-  {
-    id: 3,
-    time: 18.0,
-    labelVi: "0:18 Đặt lịch 3 bước",
-    labelEn: "0:18 3-Step Booking",
-    scriptVi:
-      "Đặt lịch khám nhanh chỉ trong 30 giây với 3 bước: chọn chuyên khoa hoặc bác sĩ, chọn ngày giờ phù hợp, và xác nhận nhận mã tiếp đón ưu tiên FastTrack không cần xếp hàng.",
-    scriptEn:
-      "Book in 30 seconds in 3 simple steps: choose your specialty or doctor, pick a convenient time slot, and receive your FastTrack priority check-in code.",
-  },
-  {
-    id: 4,
-    time: 27.5,
-    labelVi: "0:28 Bắt đầu ngay",
-    labelEn: "0:28 Get Started",
-    scriptVi:
-      "Chăm sóc sức khỏe chủ động ngay hôm nay cùng Life Care. Tổng đài hỗ trợ 1900 2805.",
-    scriptEn:
-      "Take charge of your health today with Life Care. Hotline 1900 2805.",
-  },
+  { id: 0, time: 0, nameVi: "Giới thiệu", nameEn: "Intro" },
+  { id: 1, time: 6.91, nameVi: "Tổng quan", nameEn: "Overview" },
+  { id: 2, time: 15.48, nameVi: "Dịch vụ", nameEn: "Services" },
+  { id: 3, time: 24.5, nameVi: "Đặt lịch 3 bước", nameEn: "3-Step Booking" },
+  { id: 4, time: 44.13, nameVi: "Bắt đầu ngay", nameEn: "Get Started" },
 ];
 
 class About extends Component {
   constructor(props) {
     super(props);
     this.videoRef = React.createRef();
-    this.lastSpokenChapter = -1;
     this.state = {
       isPlaying: false,
       activeChapter: 0,
-      narrationEnabled: false,
+      captionsOn: false,
       reviewPage: 0,
     };
   }
-
-  componentWillUnmount() {
-    this.stopSpeech();
-  }
-
-  stopSpeech = () => {
-    if (typeof window !== "undefined" && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-  };
-
-  speakChapter = (chapterIdx) => {
-    if (
-      !this.state.narrationEnabled ||
-      typeof window === "undefined" ||
-      !window.speechSynthesis
-    ) {
-      return;
-    }
-    const chapter = VIDEO_CHAPTERS[chapterIdx];
-    if (!chapter) return;
-
-    const isVi = this.props.language !== LANGUAGE.EN;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(
-      isVi ? chapter.scriptVi : chapter.scriptEn
-    );
-    utter.lang = isVi ? "vi-VN" : "en-US";
-    utter.rate = 1.02;
-
-    const voices = window.speechSynthesis.getVoices();
-    const matched = voices.find((v) =>
-      isVi
-        ? v.lang.toLowerCase().startsWith("vi")
-        : v.lang.toLowerCase().startsWith("en")
-    );
-    if (matched) utter.voice = matched;
-    window.speechSynthesis.speak(utter);
-  };
 
   handlePlayClick = () => {
     const vid = this.videoRef.current;
@@ -251,32 +168,27 @@ class About extends Component {
     if (chIdx !== this.state.activeChapter) {
       this.setState({ activeChapter: chIdx });
     }
-    if (this.state.isPlaying && chIdx !== this.lastSpokenChapter) {
-      this.lastSpokenChapter = chIdx;
-      this.speakChapter(chIdx);
-    }
   };
 
   handleJumpChapter = (chapter) => {
     const vid = this.videoRef.current;
     if (!vid) return;
     vid.currentTime = chapter.time + 0.05;
-    this.lastSpokenChapter = chapter.id;
     this.setState({ activeChapter: chapter.id });
     if (vid.paused) {
       vid.play().catch(() => {});
     }
-    this.speakChapter(chapter.id);
   };
 
-  toggleNarration = () => {
+  // Giọng đọc đã được ghép sẵn trong video nên tua/dừng luôn khớp hình; nút này chỉ bật/tắt phụ đề
+  toggleCaptions = () => {
     this.setState(
-      (prev) => ({ narrationEnabled: !prev.narrationEnabled }),
+      (prev) => ({ captionsOn: !prev.captionsOn }),
       () => {
-        if (!this.state.narrationEnabled) {
-          this.stopSpeech();
-        } else if (this.state.isPlaying) {
-          this.speakChapter(this.state.activeChapter);
+        const vid = this.videoRef.current;
+        if (!vid || !vid.textTracks) return;
+        for (let i = 0; i < vid.textTracks.length; i++) {
+          vid.textTracks[i].mode = this.state.captionsOn ? "showing" : "hidden";
         }
       }
     );
@@ -291,7 +203,7 @@ class About extends Component {
 
   render() {
     const isVi = this.props.language !== LANGUAGE.EN;
-    const { isPlaying, activeChapter, narrationEnabled, reviewPage } =
+    const { isPlaying, activeChapter, captionsOn, reviewPage } =
       this.state;
     const totalPages = Math.ceil(PATIENT_REVIEWS.length / REVIEWS_PER_PAGE);
     const visibleReviews = PATIENT_REVIEWS.slice(
@@ -323,27 +235,24 @@ class About extends Component {
                     playsInline
                     preload="metadata"
                     poster={`${process.env.PUBLIC_URL || ""}/videos/lifecare-poster.jpg`}
-                    onPlay={() => {
-                      this.setState({ isPlaying: true });
-                      if (this.lastSpokenChapter !== this.state.activeChapter) {
-                        this.lastSpokenChapter = this.state.activeChapter;
-                        this.speakChapter(this.state.activeChapter);
-                      }
-                    }}
-                    onPause={() => {
-                      this.setState({ isPlaying: false });
-                      this.stopSpeech();
-                    }}
-                    onEnded={() => {
-                      this.setState({ isPlaying: false });
-                      this.lastSpokenChapter = -1;
-                      this.stopSpeech();
-                    }}
+                    onPlay={() => this.setState({ isPlaying: true })}
+                    onPause={() => this.setState({ isPlaying: false })}
+                    onEnded={() => this.setState({ isPlaying: false })}
                     onTimeUpdate={this.handleTimeUpdate}
                   >
                     <source
                       src={`${process.env.PUBLIC_URL || ""}/videos/lifecare-intro.webm`}
                       type="video/webm"
+                    />
+                    <source
+                      src={`${process.env.PUBLIC_URL || ""}/videos/lifecare-intro.mp4`}
+                      type="video/mp4"
+                    />
+                    <track
+                      kind="captions"
+                      srcLang="vi"
+                      label="Tiếng Việt"
+                      src={`${process.env.PUBLIC_URL || ""}/videos/lifecare-intro.vi.vtt`}
                     />
                   </video>
 
@@ -378,28 +287,18 @@ class About extends Component {
                         }`}
                         onClick={() => this.handleJumpChapter(ch)}
                       >
-                        {isVi ? ch.labelVi : ch.labelEn}
+                        {fmtTime(ch.time)} {isVi ? ch.nameVi : ch.nameEn}
                       </button>
                     ))}
                   </div>
                   <button
                     type="button"
-                    className={`narration-toggle ${
-                      narrationEnabled ? "active" : ""
-                    }`}
-                    onClick={this.toggleNarration}
-                    title={
-                      isVi
-                        ? "Bật/tắt giọng đọc thuyết minh"
-                        : "Toggle voice narration"
-                    }
+                    className={`narration-toggle ${captionsOn ? "active" : ""}`}
+                    onClick={this.toggleCaptions}
+                    title={isVi ? "Bật/tắt phụ đề" : "Toggle captions"}
                   >
-                    {narrationEnabled ? (
-                      <Volume2 size={14} />
-                    ) : (
-                      <VolumeX size={14} />
-                    )}
-                    <span>{isVi ? "Thuyết minh" : "Voice"}</span>
+                    <Captions size={14} />
+                    <span>{isVi ? "Phụ đề" : "Captions"}</span>
                   </button>
                 </div>
               </div>

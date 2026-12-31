@@ -6,7 +6,7 @@ import ChatSidebar from "./ChatSidebar";
 import ChatMessageList from "./ChatMessageList";
 import ChatComposer from "./ChatComposer";
 import ChatInfoPanel from "./ChatInfoPanel";
-import { getDisplayName } from "./chatUtils";
+import { formatLastSeen, getDisplayName } from "./chatUtils";
 import "./ChatWorkspace.scss";
 
 /**
@@ -43,6 +43,14 @@ export default function ChatWorkspace({
   const [isInfoDrawerOpen, setIsInfoDrawerOpen] = useState(false);
 
   const selectedPeer = chat.selectedPeer;
+  // Vẽ lại mỗi phút để "X phút trước" tự tăng
+  const [, setTick] = React.useState(0);
+  React.useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const lastSeenText =
+    (selectedPeer && formatLastSeen(chat.lastSeenMap?.[Number(selectedPeer.id)], language)) || t.offline;
   const isPeerOnline =
     selectedPeer && chat.onlineIdSet.has(Number(selectedPeer.id));
 
@@ -141,7 +149,7 @@ export default function ChatWorkspace({
                           isPeerOnline ? "is-on" : "is-off"
                         }`}
                       >
-                        {isPeerOnline ? t.onlineNow : t.offline}
+                        {isPeerOnline ? t.onlineNow : lastSeenText}
                       </span>
                       {peerSubMeta() && (
                         <>
@@ -242,6 +250,7 @@ export default function ChatWorkspace({
           currentUser={currentUser}
           selectedPeer={selectedPeer}
           isPeerOnline={isPeerOnline}
+          offlineText={lastSeenText}
           isConnected={chat.isConnected}
           messages={chat.messages}
           onPreviewImage={(url) => {

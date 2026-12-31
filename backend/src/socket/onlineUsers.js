@@ -1,26 +1,27 @@
-// onlineUsers.js
-const onlineUsers = [];
+// Người đang trực tuyến. Một người có thể mở nhiều tab/thiết bị: chỉ offline khi kết nối cuối cùng đóng.
+const users = new Map(); // id -> { info, sockets }
 
 const addUser = (user, socketId) => {
-  const isExist = onlineUsers.findIndex((item) => item.id === user.id);
-  if (isExist !== -1) {
-    onlineUsers[isExist].socketId = socketId;
-    onlineUsers[isExist].roleId = user.roleId;
-  } else {
-    user.socketId = socketId;
-    onlineUsers.push(user);
-  }
-  return onlineUsers;
+  const key = Number(user.id);
+  const entry = users.get(key) || { info: {}, sockets: new Set() };
+  entry.info = { ...entry.info, ...user };
+  entry.sockets.add(socketId);
+  users.set(key, entry);
+  return getOnlineUsers();
 };
 
+/** Trả về id người vừa offline hẳn (không còn kết nối nào), ngược lại null. */
 const removeUser = (socketId) => {
-  const index = onlineUsers.findIndex((item) => item.socketId === socketId);
-  if (index !== -1) {
-    onlineUsers.splice(index, 1);
+  for (const [key, entry] of users) {
+    if (!entry.sockets.delete(socketId)) continue;
+    if (entry.sockets.size) return null;
+    users.delete(key);
+    return key;
   }
+  return null;
 };
 
-const getOnlineUsers = () => onlineUsers;
+const getOnlineUsers = () => [...users.values()].map((e) => e.info);
 
 module.exports = {
   addUser,

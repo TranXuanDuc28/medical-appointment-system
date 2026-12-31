@@ -9,6 +9,7 @@ module.exports = (sequelize, DataTypes) => {
       fileUrl: DataTypes.STRING(512),
       fileType: DataTypes.STRING(100),
       fileName: DataTypes.STRING,
+      readAt: DataTypes.DATE,
     },
     { tableName: "messages" }
   );

@@ -17,6 +17,7 @@ import {
 } from "./menuApp";
 import { postLogout } from "../../services/userServices";
 import { disconnectSocket } from "../../socket";
+import ChatBadge from "../Chat/ChatBadge";
 import lifecareLogo from "../../assets/images/lifecare-logo.svg";
 import _ from "lodash";
 import "./Header.scss";
@@ -121,6 +122,7 @@ class Header extends Component {
                       className={`flat-nav-tab ${isActive ? "is-active" : ""}`}
                     >
                       <FormattedMessage id={item.name} />
+                      {item.link === "/doctor/chat" && <ChatBadge userId={userInfo?.id} />}
                     </Link>
                   );
                 })}

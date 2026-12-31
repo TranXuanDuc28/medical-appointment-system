@@ -142,6 +142,8 @@ module.exports = {
 
     // ---- Chat / upload ----
     ["GET", "/api/chat/contacts", AUTH],
+    ["GET", "/api/chat/unread", AUTH],
+    ["POST", "/api/chat/read/:peerId", AUTH],
     ["GET", "/api/get-msg/:receiverId", AUTH],
     ["POST", "/api/del-msg/:id", AUTH],
     ["POST", "/api/upload-file", AUTH],

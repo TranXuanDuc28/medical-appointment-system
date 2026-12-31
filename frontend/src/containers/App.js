@@ -1,3 +1,4 @@
+import ChatAlerts from "./Chat/ChatAlerts";
 import React, { Component, Fragment } from "react";
 import { connect, useDispatch } from "react-redux";
 import { Redirect, Route, Switch, useLocation } from "react-router-dom";
@@ -343,6 +344,7 @@ class App extends Component {
               </Switch>
             </div>
             <ScrollUnlockOnRoute />
+            <ChatAlerts />
             <PatientOnlyAIAssistant />
 
             {/* <ToastContainer
