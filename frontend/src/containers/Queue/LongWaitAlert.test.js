@@ -24,7 +24,10 @@ test("điều phối chỉ chuyển được vé vãng lai; không ai chờ lâu
   queueApi.longWaits.mockResolvedValue({ ok: true, data: { thresholdMin: 30, items: [item(1, false), item(2, true)] } });
   await render();
   expect(node.textContent).toContain("2 bệnh nhân chờ quá 30 phút");
-  const labels = [...node.querySelectorAll("button")].map((b) => b.textContent);
+  expect(node.textContent).toContain("lâu nhất 45 phút");
+  expect(node.querySelectorAll("li")).toHaveLength(0); // thu gọn sẵn
+  act(() => { node.querySelector(".lw-toggle").click(); });
+  const labels = [...node.querySelectorAll("li button")].map((b) => b.textContent);
   expect(labels).toEqual(["Chuyển phòng vắng hơn", "Đổi bác sĩ (cần bệnh nhân đồng ý)"]);
   act(() => { ReactDOM.unmountComponentAtNode(node); });
 });

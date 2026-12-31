@@ -6,7 +6,8 @@
   background: #fffbeb;
   color: #78350f;
 
-  .lw-title { display: flex; align-items: center; gap: 8px; }
+  .lw-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lw-toggle { margin-left: auto; }
   ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 220px; overflow-y: auto; }
   li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 6px 0; border-top: 1px solid #fde68a; }
   .lw-no { min-width: 84px; }

@@ -68,6 +68,7 @@ export default function LongWaitAlert({ canTransfer, canReassign = canTransfer }
   const isVi = useSelector((s) => !s.app || s.app.language !== "en");
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [expanded, setExpanded] = useState(false); // thu gọn sẵn để không đẩy mất phần làm việc
 
   const load = useCallback(async () => {
     const res = await queueApi.longWaits();
@@ -99,8 +100,14 @@ export default function LongWaitAlert({ canTransfer, canReassign = canTransfer }
       <div className="lw-title">
         <AlertTriangle size={18} />
         <b>{isVi ? `${items.length} bệnh nhân chờ quá ${data.thresholdMin} phút` : `${items.length} patients waiting over ${data.thresholdMin} minutes`}</b>
+        <span>
+          · {isVi ? "lâu nhất" : "longest"} {durationText(Math.max(...items.map((i) => i.waitedMin)), isVi)}
+        </span>
+        <button type="button" className="lw-toggle" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+          {expanded ? (isVi ? "Thu gọn" : "Hide") : isVi ? "Xem danh sách" : "Show list"}
+        </button>
       </div>
-      <ul>
+      {expanded && <ul>
         {items.map((t) => (
           <li key={t.id}>
             <b className="lw-no">{t.displayNo}</b>
@@ -122,7 +129,7 @@ export default function LongWaitAlert({ canTransfer, canReassign = canTransfer }
               )}
           </li>
         ))}
-      </ul>
+      </ul>}
     </div>
   );
 }
