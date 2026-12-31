@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom";
 import { act } from "react-dom/test-utils";
-import { WaitReminder } from "./MyQueue";
+import WaitReminder from "./WaitReminder";
 import { formatHm } from "../Queue/queueUtils";
 
 const render = (waitedMin, aheadCount) => {
