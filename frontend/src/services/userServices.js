@@ -2,6 +2,9 @@ import axios from "../axios";
 const registerUser = (data) => {
   return axios.post("/api/register", data);
 };
+const claimAccount = (data) => {
+  return axios.post("/api/claim-account", data);
+};
 const handleLoginApi = (email, password) => {
   return axios.post("/api/login", { email, password });
 };
@@ -136,6 +139,7 @@ export {
   editUsersServices,
   getAllCodeServices,
   postVerifyBookAppointment,
+  claimAccount,
   createNewSpecialty,
   getAllSpecialty,
   getAllDetailSpecialtyById,

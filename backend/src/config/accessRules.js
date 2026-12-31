@@ -19,6 +19,7 @@ module.exports = {
   RULES: [
     // ---- Auth ----
     ["POST", "/api/register", PUBLIC],
+    ["POST", "/api/claim-account", PUBLIC],
     ["POST", "/api/login", PUBLIC],
     ["POST", "/api/login-google", PUBLIC],
     ["POST", "/api/login-facebook", PUBLIC],

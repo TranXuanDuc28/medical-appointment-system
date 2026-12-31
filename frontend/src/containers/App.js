@@ -29,6 +29,7 @@ import System from "../routes/System";
 import DetailDoctors from "./Patient/Doctor/DetailDoctors";
 import Doctor from "../routes/Doctor";
 import VerifyEmail from "./Patient/VerifyEmail";
+import SetPassword from "./Patient/SetPassword";
 import DetailSpecialty from "./Patient/Specialty/DetailSpecialty";
 import HospitalPage from "./Patient/Hospital/HospitalPage";
 import PatientChat from "./Chat/PatientChat";
@@ -326,6 +327,7 @@ class App extends Component {
                   path={path.VERIFY_EMAIL_BOOKING}
                   component={VerifyEmail}
                 />
+                <Route path={path.SET_PASSWORD} component={SetPassword} />
                 <Route path={path.CHAT_PATIENT} component={PatientChat} />
                 <Route
                   path={path.HANDBOOK_PAGE}

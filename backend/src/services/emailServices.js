@@ -256,6 +256,29 @@ let sendRescheduleEmailDirect = async (dataSend) => {
   }
 };
 
+const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// Gửi thẳng (không qua hàng đợi): người dùng cần biết ngay email có đi được không
+let sendAccountClaimEmail = async ({ reciverEmail, patientName, redirectLink }) => {
+  const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    auth: { user: process.env.EMAIL_APP, pass: process.env.EMAIL_APP_PASSWORD },
+    connectionTimeout: 15000,
+    socketTimeout: 20000,
+  });
+  await transporter.sendMail({
+    from: `"Life Care" <${process.env.EMAIL_APP}>`,
+    to: reciverEmail,
+    subject: "Đặt mật khẩu tài khoản Life Care",
+    html: `<h3>Xin chào ${escapeHtml(patientName)}!</h3>
+<p>Bạn (hoặc ai đó) vừa đăng ký tài khoản bằng email đã dùng để đặt lịch khám tại Life Care.</p>
+<p><a href="${redirectLink}">Đặt mật khẩu cho tài khoản</a> (liên kết hết hạn sau 30 phút).</p>
+<p>Nếu không phải bạn, hãy bỏ qua email này.</p>`,
+  });
+};
+
 // ---------------- WRAPPERS GỬI QUA TASK QUEUE ----------------
 
 let sendSimpleEmail = async (dataSend) => {
@@ -285,6 +308,7 @@ let sendEmailPaymentSuccess = async (dataSend) => {
 };
 
 module.exports = {
+  sendAccountClaimEmail,
   sendSimpleEmail: sendSimpleEmail,
   sendAttachment: sendAttachment,
   sendEmailPaymentSuccess: sendEmailPaymentSuccess,

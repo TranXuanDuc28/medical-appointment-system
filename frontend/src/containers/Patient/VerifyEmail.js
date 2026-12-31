@@ -138,6 +138,14 @@ class VerifyEmail extends Component {
                       : "Your appointment is confirmed at Life Care International General Hospital. On your visit day, you can self check-in 1 hour before your slot or scan your FastTrack QR code at reception."}
                   </p>
 
+                  {!this.props.isLoggedInPatient && (
+                    <p className="verify-desc">
+                      {isVi
+                        ? "Chưa có mật khẩu? Chọn Đăng ký bằng đúng email đã đặt lịch, chúng tôi sẽ gửi link đặt mật khẩu."
+                        : "No password yet? Register with the email you booked with and we will send you a link to set one."}
+                    </p>
+                  )}
+
                   <div className="verify-actions">
                     <button
                       type="button"

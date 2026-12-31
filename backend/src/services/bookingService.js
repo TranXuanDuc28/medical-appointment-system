@@ -426,10 +426,14 @@ const rescheduleBookingById = async (bookingId, { actor, date, timeType } = {}) 
 const verifyBooking = async ({ token, doctorId }) => {
   if (!token || !doctorId) return { errCode: 1, errMessage: "Missing parameter" };
   const booking = await db.Appointment.findOne({
-    where: { doctorId, confirmTokenHash: sha256(token), status: STATUS.HELD },
+    where: { doctorId, confirmTokenHash: sha256(token) },
     raw: false,
   });
-  if (!booking) {
+  // Mở lại link đã xác nhận (hoặc trang tải lại) vẫn phải báo thành công, không báo lỗi
+  if (booking && [STATUS.CONFIRMED, STATUS.FULFILLED].includes(booking.status)) {
+    return { errCode: 0, errMessage: "Appointment is already confirmed", alreadyConfirmed: true };
+  }
+  if (!booking || booking.status !== STATUS.HELD) {
     return { errCode: 2, errMessage: "Appointment has been activated or does not exist" };
   }
   if (!booking.holdExpiresAt || booking.holdExpiresAt < new Date()) {

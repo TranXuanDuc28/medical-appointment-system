@@ -2,6 +2,7 @@ const logger = require("../utils/logger");
 import bcrypt from "bcryptjs";
 import db from "../models/index";
 import deviceTokenService from "./deviceTokenService";
+import accountClaimService from "./accountClaimService";
 const salt = bcrypt.genSaltSync(10);
 let handleUserRegister = (
   email,
@@ -14,7 +15,10 @@ let handleUserRegister = (
     try {
       let userData = {};
       let isExits = await checkUserEmail(email);
-      if (isExits) {
+      const guest = isExits ? await accountClaimService.requestClaim(email) : null;
+      if (guest) {
+        userData = guest;
+      } else if (isExits) {
         userData.errCode = 1;
         userData.errMessage = "Email này đã được đăng ký!";
       } else {
