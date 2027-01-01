@@ -146,6 +146,13 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
           </div>
         )}
 
+        {t.appointmentAt && (
+          <div className="mq-appt">
+            <CalendarCheck size={14} />
+            {isVi ? "Giờ hẹn của bạn:" : "Your appointment:"} <b>{formatHm(t.appointmentAt)}</b>
+          </div>
+        )}
+
         <WaitReminder ticket={t} isVi={isVi} />
 
         {/* Live ETA 3-Tile Metrics */}
@@ -175,6 +182,10 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
               </div>
             </div>
             <div className="mq-eta-note">
+              {t.heldForSlot &&
+                (isVi
+                  ? "Bạn đến sớm nên tính theo giờ hẹn; bác sĩ trống có thể gọi sớm hơn. "
+                  : "You are early, so this follows your appointment time; you may be called sooner. ")}
               {isVi ? "Ước lượng:" : "Basis:"}{" "}
               {ETA_BASIS_LABEL[t.etaBasis] || "—"}
               {range

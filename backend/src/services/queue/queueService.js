@@ -24,7 +24,7 @@ const encounterService = require("../encounterService");
 const { isOverdue } = require("../noShowService");
 const {
   STATUS, EVENT, ACTIVE_STATUSES, CONFIG, QueueError,
-  canTransition, selfCheckInOpensAt, canSelfCheckInNow, computeSortAt, compareTickets, postponeSortAt, formatDisplayNo, LONG_WAIT_MIN, waitDueAt, overdueMinutes,
+  canTransition, selfCheckInOpensAt, canSelfCheckInNow, computeSortAt, compareTickets, postponeSortAt, formatDisplayNo, LONG_WAIT_MIN, waitDueAt, overdueMinutes, notBeforeSlot,
 } = require("./queueRules");
 
 const P = { CHECKIN: "queue:checkin", WALKIN: "queue:walkin:create", EMERGENCY: "queue:emergency", ANY_DOCTOR: "doctor-data:manage:any", ROOM: "room:manage", REBALANCE: "queue:rebalance" };
@@ -845,7 +845,8 @@ const historyAvgMinutes = async (doctorId) => {
   return v && v > 0 ? Math.min(60, Math.max(3, v)) : null;
 };
 
-const publicTicket = (t, eta) => {
+const publicTicket = (t, rawEta) => {
+  const eta = rawEta ? notBeforeSlot(rawEta, t.slotStart) : rawEta;
   const patientName = (t.profile && t.profile.fullName)
     || (t.booking && t.booking.patientData ? `${t.booking.patientData.firstName} ${t.booking.patientData.lastName}`.trim() : null);
   return {
@@ -860,9 +861,9 @@ const publicTicket = (t, eta) => {
     gender: t.profile && t.profile.gender ? t.profile.gender : null,
     note: t.triageNote || null,
     booking: t.booking ? { id: Number(t.booking.id), code: t.booking.code, status: t.booking.status } : null,
-    checkInAt: t.checkInAt, dueAt: t.dueAt || null, calledAt: t.calledAt, startedAt: t.startedAt, finishedAt: t.finishedAt,
+    checkInAt: t.checkInAt, dueAt: t.dueAt || null, appointmentAt: t.slotStart || null, calledAt: t.calledAt, startedAt: t.startedAt, finishedAt: t.finishedAt,
     callCount: t.callCount, postponedCount: t.postponedCount,
-    ...(eta ? { behindCount: eta.behindCount, aheadCount: eta.aheadCount, estimatedWaitMin: eta.waitMinutes, estimatedStartAt: eta.estimatedStartAt, etaBasis: eta.basis,
+    ...(eta ? { behindCount: eta.behindCount, aheadCount: eta.aheadCount, estimatedWaitMin: eta.waitMinutes, estimatedStartAt: eta.estimatedStartAt, etaBasis: eta.basis, heldForSlot: eta.heldForSlot,
       predictedDurationMin: Math.round(eta.durationMin * 10) / 10,
       ...(eta.basis === "ml" ? { predictedDurationRangeMin: [eta.p10, eta.p90], modelVersion: eta.modelVersion } : {}) } : {}),
   };
@@ -875,6 +876,7 @@ const loadPlain = async (where, extra = {}) => {
     const meta = t.booking && t.booking.timeType ? await slotMeta(t.booking.timeType) : null;
     const slotStart = meta && meta.start ? new Date(`${t.ticketDate}T${meta.start}:00+07:00`) : null;
     t.dueAt = t.checkInAt ? waitDueAt(t.checkInAt, slotStart) : null;
+    t.slotStart = slotStart;
   }
   return rows;
 };
