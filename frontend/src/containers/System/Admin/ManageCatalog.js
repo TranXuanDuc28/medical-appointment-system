@@ -106,30 +106,24 @@ export default function ManageCatalog() {
     <div className="mc-page">
       <div className="mc-head">
         <div className="mc-title">
-          <Pill size={22} />
+          <div className="mc-icon"><Pill size={22} /></div>
           <div>
-            <h2>Thuốc &amp; mã bệnh</h2>
-            <p>Danh mục bác sĩ chọn khi khám và kê đơn.</p>
+            <h2>Quản lý thuốc &amp; mã bệnh</h2>
+            <p>Danh mục bác sĩ chọn khi khám và kê đơn. Ngừng dùng không làm thay đổi đơn thuốc và bệnh án cũ.</p>
           </div>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setEditing({ id: null, values: { ...cfg.empty } })}>
-          <Plus size={15} /> {cfg.addLabel}
-        </button>
-      </div>
-
-      <div className="mc-bar">
-        <div className="mc-tabs" role="tablist">
-          {Object.entries(TABS).map(([key, t]) => (
-            <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "on" : ""} onClick={() => switchTab(key)}>
-              {t.label}
-            </button>
-          ))}
+        <div className="mc-head-actions">
+          <div className="mc-tabs" role="tablist">
+            {Object.entries(TABS).map(([key, t]) => (
+              <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "on" : ""} onClick={() => switchTab(key)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="mc-add" onClick={() => setEditing({ id: null, values: { ...cfg.empty } })}>
+            <Plus size={15} /> {cfg.addLabel}
+          </button>
         </div>
-        <label className="mc-search">
-          <Search size={15} />
-          <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Tìm theo tên, mã, công dụng..." />
-        </label>
-        <span className="mc-count">{shown.length} mục</span>
       </div>
 
       {editing && (
@@ -156,6 +150,13 @@ export default function ManageCatalog() {
       )}
 
       <div className="mc-table-wrap">
+        <div className="mc-list-head">
+          <h3>Danh sách {cfg.label.charAt(0).toLowerCase() + cfg.label.slice(1)} <span>({shown.length})</span></h3>
+          <label className="mc-search">
+            <Search size={15} />
+            <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Tìm theo tên, mã, công dụng..." />
+          </label>
+        </div>
         <table className="mc-table">
           <thead>
             <tr>
