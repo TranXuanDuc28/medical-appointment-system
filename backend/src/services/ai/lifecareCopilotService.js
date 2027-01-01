@@ -44,6 +44,17 @@ NGUYÊN TẮC BẮT BUỘC:
 
 /** Hướng dẫn thao tác trên web: trả câu soạn sẵn để không bị AI bịa bước. */
 function howToReply(queryNorm, en) {
+  // Hai câu có trong ô gợi ý: trả lời soạn sẵn để AI không tự thêm lời dặn (nhịn ăn, ngưng thuốc...)
+  if (/(di )?kham (can )?chuan bi (gi|nhung gi)|what should i (bring|prepare)/.test(queryNorm)) {
+    return en
+      ? "Please bring: your ID, health insurance card if any, previous results or films, and the list of medicines you are taking. Arrive a little early to check in."
+      : "Dạ, khi đi khám bạn mang theo: giấy tờ tùy thân, thẻ BHYT (nếu có), kết quả hoặc phim chụp cũ, và danh sách thuốc đang dùng. Bạn nhớ đến sớm một chút để check-in nhé.";
+  }
+  if (/khi nao (can|nen) (di )?kham (gap|ngay)|when should i (see|go).*(urgent|immediately)/.test(queryNorm)) {
+    return en
+      ? "Go right away or call **115** for: chest pain, difficulty breathing, fainting or seizure, sudden weakness or slurred speech, heavy bleeding. See a doctor soon for high fever, quickly worsening pain or swelling, or if you cannot move normally."
+      : "Bạn gọi **115** hoặc đến Cấp cứu ngay khi: đau ngực, khó thở, ngất hoặc co giật, đột ngột yếu liệt hay nói khó, chảy máu nhiều. Nên đi khám sớm nếu sốt cao, đau hoặc sưng tăng nhanh, hay không đi lại, sinh hoạt bình thường được.";
+  }
   if (!/lam the nao|lam sao|nhu the nao|cach |how (do|to|can)/.test(queryNorm)) return null;
   if (/\b(huy|doi) (lich|hen)|cancel|reschedule/.test(queryNorm)) {
     return en
@@ -234,18 +245,33 @@ async function fetchLiveWaitSummary() {
   }
 }
 
-const CITATION_STOPWORDS = new Set([
-  "toi", "ban", "minh", "anh", "chi", "cua", "cho", "voi", "nay", "nao", "nen",
-  "kham", "benh", "vien", "chuyen", "khoa", "bac", "con", "lich", "khong", "vai",
-  "ngay", "dau", "som", "phong", "ngua", "nguoi", "lon", "tre", "cach", "huong",
-  "dan", "trieu", "chung", "giup", "xem", "bao", "nhieu", "gia", "goi", "hien",
-  "tai", "dong", "muc", "biet", "them", "the", "duoc", "mot", "hai", "nhung",
-  "cac", "trong", "ngoai", "tren", "duoi", "sau", "truoc", "can", "phai", "khi",
-  "nhu", "hay", "hoac", "rat", "hoi", "nhe", "nang", "kem", "van", "dang", "life",
-  "care", "tong", "quat", "suc", "khoe", "dinh", "ky",
-]);
+/**
+ * Chỉ trích bài có TIÊU ĐỀ trùng một cụm triệu chứng/bộ phận người bệnh nói (vd. "khớp gối", "đau lưng").
+ * Không khớp theo chuyên khoa: đau đầu gối mà đưa bài vẹo cột sống thì thà không đưa.
+ */
+const CITATION_FILLER = new Set(
+  "toi minh em ban bi roi khong het thinh thoang no thi lam sao a nam ngay tuan thang nay qua hay co kham benh bac si di duoc nen gi the nao mot hai vai lau hom nhe lan dang".split(" ")
+);
+function rankCitations(handbooks, text) {
+  const clean = (s) => normalizeVi(s).replace(/dau goi/g, "khop goi").replace(/[^a-z0-9\s]/g, " ");
+  const words = clean(text).split(/\s+/).filter(Boolean);
+  const phrases = new Set();
+  for (let i = 0; i < words.length - 1; i++) {
+    const [a, b] = [words[i], words[i + 1]];
+    if (a.length < 2 || b.length < 2 || CITATION_FILLER.has(a) || CITATION_FILLER.has(b)) continue;
+    phrases.add(`${a} ${b}`);
+  }
+  return handbooks
+    .map((h) => {
+      const title = ` ${clean(h.title || "")} `;
+      return { id: Number(h.id), title: h.title, category: h.category, score: [...phrases].filter((p) => title.includes(` ${p} `)).length };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 2);
+}
 
-async function fetchGroundedCitations(queryNorm, specialtyHint = "") {
+async function fetchGroundedCitations(queryNorm) {
   try {
     const handbooks = await db.sequelize.query(
       `SELECT h.id, h.category, ht.title
@@ -255,39 +281,7 @@ async function fetchGroundedCitations(queryNorm, specialtyHint = "") {
        LIMIT 30`,
       { type: db.Sequelize.QueryTypes.SELECT }
     );
-    const cleanText = normalizeVi(`${queryNorm} ${specialtyHint}`).replace(/[^a-z0-9\s]/g, " ");
-    const words = cleanText.split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
-
-    const hintNorm = normalizeVi(specialtyHint).replace(/[^a-z0-9\s]/g, " ").trim();
-    const bigrams = new Set();
-    for (let i = 0; i < words.length - 1; i++) {
-      const a = words[i];
-      const b = words[i + 1];
-      if (a.length < 2 || b.length < 2) continue;
-      if (CITATION_STOPWORDS.has(a) && CITATION_STOPWORDS.has(b)) continue;
-      bigrams.add(`${a} ${b}`);
-    }
-    const unigrams = new Set(words.filter((w) => w.length >= 4 && !CITATION_STOPWORDS.has(w)));
-
-    const ranked = handbooks
-      .map((h) => {
-        const hay = ` ${normalizeVi(`${h.title || ""} ${h.category || ""}`).replace(/[^a-z0-9\s]/g, " ")} `;
-        let score = 0;
-        if (hintNorm && hintNorm.length >= 4 && hay.includes(` ${hintNorm} `)) {
-          score += 6;
-        }
-        for (const bg of bigrams) {
-          if (hay.includes(` ${bg} `)) score += 4;
-        }
-        for (const ug of unigrams) {
-          if (hay.includes(` ${ug} `)) score += 1;
-        }
-        return { id: Number(h.id), title: h.title, category: h.category, score };
-      })
-      .filter((x) => x.score >= 3)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 2);
+    const ranked = rankCitations(handbooks, queryNorm);
 
     return ranked.map(({ id, title, category }) => ({
       id,
@@ -390,35 +384,33 @@ async function fetchPatientPersonalStatus(userId) {
   }
 }
 
-function buildQuickReplies({ isVague, wantsWait, doctors, isEmergency, lang }) {
-  if (String(lang || "").toLowerCase().startsWith("en")) {
-    if (isEmergency) return ["Gọi cấp cứu 115", "Hotline Life Care 1900-2805"];
-    if (isVague) return ["Started 1-2 days ago, mild", "More than a week, moderate", "Severe, with fever or swelling"];
-    const en = doctors && doctors[0] ? [`Open slots for Dr. ${doctors[0].name}`] : [];
-    if (!wantsWait) en.push("Are the clinics busy now?");
-    en.push("How much is a general check-up?", "Talk to a doctor");
-    return en.slice(0, 4);
-  }
-  if (isEmergency) {
-    return ["Gọi cấp cứu 115", "Hotline Life Care 1900-2805"];
-  }
+/** Gợi ý câu hỏi tiếp theo, bám theo điều bệnh nhân vừa hỏi. topic: doctor | info | personal | general. */
+const FOLLOW_UPS = {
+  vi: {
+    doctor: ["Đi khám cần chuẩn bị gì?", "Khám có dùng BHYT được không?", "Khi nào cần đi khám gấp?"],
+    info: ["Đặt lịch như thế nào?", "Giờ làm việc của phòng khám?", "Khám có dùng BHYT được không?"],
+    personal: ["Bao lâu tới lượt tôi?", "Cách hủy hoặc dời lịch?"],
+    general: ["Đặt lịch như thế nào?", "Phòng khám hiện có đông không?", "Khám có dùng BHYT được không?"],
+  },
+  en: {
+    doctor: ["What should I prepare?", "Can I use health insurance?", "When should I see a doctor urgently?"],
+    info: ["How to book an appointment?", "What are the opening hours?", "Can I use health insurance?"],
+    personal: ["How long until my turn?", "How to cancel or reschedule?"],
+    general: ["How to book an appointment?", "Are the clinics busy now?", "Can I use health insurance?"],
+  },
+};
+
+function buildQuickReplies({ isVague, isEmergency, lang, topic = "general", asked = "" }) {
+  const en = String(lang || "").toLowerCase().startsWith("en");
+  if (isEmergency) return ["Gọi cấp cứu 115", "Hotline Life Care 1900-2805"];
   if (isVague) {
-    return [
-      "Triệu chứng mới bị 1–2 ngày, mức độ nhẹ",
-      "Kéo dài hơn 1 tuần, mức độ vừa",
-      "Đau nhiều, kèm sốt hoặc khó chịu rõ",
-    ];
+    return en
+      ? ["Started 1-2 days ago, mild", "More than a week, moderate", "Severe, with fever or swelling"]
+      : ["Triệu chứng mới bị 1–2 ngày, mức độ nhẹ", "Kéo dài hơn 1 tuần, mức độ vừa", "Đau nhiều, kèm sốt hoặc khó chịu rõ"];
   }
-  const chips = [];
-  if (doctors && doctors[0]) {
-    chips.push(`Xem lịch trống của BS ${doctors[0].name}`);
-  }
-  if (!wantsWait) {
-    chips.push("Phòng khám hiện có đông không?");
-  }
-  chips.push("Chi phí gói khám tổng quát bao nhiêu?");
-  chips.push("Chuyển tôi gặp bác sĩ tư vấn trực tiếp");
-  return chips.slice(0, 4);
+  // không gợi lại đúng câu vừa hỏi
+  const same = (s) => normalizeVi(s).replace(/[^a-z0-9]/g, "");
+  return FOLLOW_UPS[en ? "en" : "vi"][topic].filter((q) => same(q) !== same(asked)).slice(0, 3);
 }
 
 /**
@@ -486,7 +478,7 @@ async function chat({
   const queryNorm = normalizeVi(rawText);
   const howTo = howToReply(queryNorm, String(lang || "").toLowerCase().startsWith("en"));
   if (howTo) {
-    return { reply: howTo, cards: {}, quickReplies: buildQuickReplies({ lang }), escalationDoctorId: null, modelUsed: "dialog-howto", cached: false };
+    return { reply: howTo, cards: {}, quickReplies: buildQuickReplies({ lang, topic: "info", asked: rawText }), escalationDoctorId: null, modelUsed: "dialog-howto", cached: false };
   }
   const isPersonalQuery = /lich hen cua toi|ve cua toi|ve kham|toi co lich|luot cua toi|bao lau toi luot/i.test(queryNorm);
   const wantsWait = /dong khong|cho bao lau|hang doi|thoi gian cho|tai phong|phong nao nhanh/i.test(queryNorm);
@@ -566,7 +558,7 @@ async function chat({
     consulting || wantsDoctors
       ? fetchLiveDoctorsAndSlots({ specialtyHints: hints, queryNorm, limit: 3, onlyMatched: consulting })
       : Promise.resolve([]),
-    fetchGroundedCitations(queryNorm, hints[0] || ""),
+    consulting ? fetchGroundedCitations(described) : Promise.resolve([]),
   ]);
 
   // Đã biết khoa nhưng chưa có bác sĩ khoa đó: nói rõ, mời khám Nội tổng quát trước (ghi đúng là Nội tổng quát)
@@ -578,7 +570,7 @@ async function chat({
         ? `This sounds like a matter for **${name}**. No doctor in that department takes online bookings yet, so please call **1900-2805**.${general.length ? " A general internist (below) can also give a first check." : ""}`
         : `Dạ, trường hợp này bạn nên khám **${name}**. Hiện khoa này chưa có bác sĩ nhận lịch trên web, bạn gọi **1900-2805** để được hỗ trợ nhé.${general.length ? " Bạn cũng có thể khám **Nội tổng quát** trước (thẻ bên dưới)." : ""}`,
       cards: { doctors: general },
-      quickReplies: buildQuickReplies({ doctors: general, lang }),
+      quickReplies: buildQuickReplies({ lang, topic: "doctor" }),
       escalationDoctorId: (general[0] && general[0].id) || null,
       modelUsed: "dialog-no-specialty",
       cached: false,
@@ -592,7 +584,7 @@ async function chat({
         ? "I could not determine the right department just now. Please pick a specialty on the booking page, or call **1900-2805** for help."
         : "Hiện mình chưa xác định được chuyên khoa phù hợp cho triệu chứng này. Bạn vui lòng chọn chuyên khoa trên trang đặt lịch, hoặc gọi **1900-2805** để được hỗ trợ.",
       cards: {},
-      quickReplies: buildQuickReplies({ doctors: [], lang }),
+      quickReplies: buildQuickReplies({ lang, topic: "info" }),
       escalationDoctorId: null,
       modelUsed: "dialog-no-specialty",
       cached: false,
@@ -770,7 +762,11 @@ async function chat({
       citations: citations.length ? citations : [],
       personal: isPersonalQuery ? personalStatus : null,
     },
-    quickReplies: buildQuickReplies({ wantsWait, doctors, isEmergency: false, lang }),
+    quickReplies: buildQuickReplies({
+      lang,
+      asked: rawText,
+      topic: isPersonalQuery ? "personal" : doctors.length ? "doctor" : wantsWait || wantsPackages ? "info" : "general",
+    }),
     escalationDoctorId: (doctors[0] && doctors[0].id) || null,
     modelUsed,
     rotatedCount,
@@ -942,6 +938,9 @@ async function getFeedbackStats() {
 }
 
 module.exports = {
+  buildQuickReplies,
+  rankCitations,
+  howToReply,
   detectRedFlag,
   clearSemanticCache,
   chat,
