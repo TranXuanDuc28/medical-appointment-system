@@ -1,4 +1,4 @@
-"""Xuất dữ liệu THẬT từ hàng đợi (queue_tickets đã DONE) thành bảng huấn luyện đúng hợp đồng đặc trưng (schema.py).
+"""Xuất dữ liệu THẬT từ hàng đợi (lượt khám đã COMPLETED) thành bảng huấn luyện đúng hợp đồng đặc trưng (schema.py).
 
 Chạy khi hệ thống đã có đủ ca khám thật:  python -m ai_service export-real   ->  data/real/duration_from_queue.csv
 rồi:                                      python -m ai_service train-duration --source real
@@ -17,15 +17,18 @@ from ai_service.config import DATA_DIR
 from ai_service.duration import schema as S
 
 QUERY = """
-SELECT t.id AS ticket_id, t.doctor_id, t.ticket_date, t.shift, t.source, t.check_in_at, t.started_at, t.finished_at,
+SELECT t.id AS ticket_id, t.doctor_id, t.visit_date AS ticket_date, t.shift, t.source, t.check_in_at, t.started_at, t.finished_at,
        dp.years_of_experience, st.name AS specialty_vi,
-       pp.date_of_birth, pp.gender_code, pp.chronic_conditions, si.severity
-FROM queue_tickets t
+       pp.date_of_birth, pp.gender_code, pp.chronic_conditions, si.severity,
+       EXISTS (SELECT 1 FROM visits v2 JOIN doctor_profiles d2 ON d2.doctor_id = v2.doctor_id
+               WHERE v2.patient_id = t.patient_id AND d2.specialty_id = dp.specialty_id AND v2.status = 'COMPLETED'
+                 AND v2.visit_date < t.visit_date AND v2.visit_date >= DATE_SUB(t.visit_date, INTERVAL 90 DAY)) AS is_follow_up
+FROM visits t
 JOIN doctor_profiles dp ON dp.doctor_id = t.doctor_id
 JOIN specialty_translations st ON st.specialty_id = dp.specialty_id AND st.lang = 'vi'
-LEFT JOIN patient_profiles pp ON pp.id = t.patient_profile_id
-LEFT JOIN symptom_intakes si ON si.booking_id = t.booking_id
-WHERE t.status = 'DONE' AND t.started_at IS NOT NULL AND t.finished_at IS NOT NULL
+LEFT JOIN patients pp ON pp.id = t.patient_id
+LEFT JOIN symptom_intakes si ON si.booking_id = t.appointment_id
+WHERE t.status = 'COMPLETED' AND t.started_at IS NOT NULL AND t.finished_at IS NOT NULL
 """
 
 SEVERITY_MAP = {"MILD": "MILD", "MODERATE": "MODERATE", "SEVERE": "SEVERE"}
@@ -39,7 +42,7 @@ def _chronic_count(text) -> int:
 
 
 def build_frame(raw: pd.DataFrame) -> pd.DataFrame:
-    """Biến các dòng vé DONE (kết quả QUERY) thành bảng đặc trưng + nhãn `duration_min` + `session_id`, `position`."""
+    """Biến các dòng lượt khám đã xong (kết quả QUERY) thành bảng đặc trưng + nhãn `duration_min` + `session_id`, `position`."""
     df = raw.copy()
     for c in ("check_in_at", "started_at", "finished_at"):
         df[c] = pd.to_datetime(df[c])
@@ -55,7 +58,9 @@ def build_frame(raw: pd.DataFrame) -> pd.DataFrame:
     df["age"] = ((df["ticket_date"] - dob).dt.days / 365.25).round().clip(0, 120).fillna(S.DEFAULTS["age"]).astype(int)
     df["gender"] = df["gender_code"].where(df["gender_code"].isin(S.GENDERS), S.DEFAULTS["gender"])
     df["severity"] = df["severity"].map(SEVERITY_MAP).fillna(S.DEFAULTS["severity"])
-    df["visit_type"] = "NEW"  # chưa có dữ liệu tái khám trong schema hiện tại
+    # Tái khám = đã khám xong cùng chuyên khoa trong 90 ngày trước đó (cùng quy ước với backend/queueAi.js)
+    follow = df["is_follow_up"] if "is_follow_up" in df else pd.Series(0, index=df.index)
+    df["visit_type"] = np.where(follow.fillna(0).astype(int) == 1, "FOLLOW_UP", "NEW")
     df["source"] = df["source"].where(df["source"].isin(S.SOURCES), "BOOKED")
     df["chronic_count"] = df["chronic_conditions"].map(_chronic_count)
     df["doctor_experience_years"] = pd.to_numeric(df["years_of_experience"], errors="coerce").fillna(S.DEFAULTS["doctor_experience_years"]).astype(int)

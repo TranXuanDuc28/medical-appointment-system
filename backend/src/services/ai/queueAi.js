@@ -17,6 +17,8 @@ const doctorCache = new Map(); // doctorId -> {value, exp}
 const UNSUPPORTED_MS = 10 * 60 * 1000;
 const unsupported = new Map(); // tên khoa -> hết hạn
 const versionIds = new Map(); // `${kind}:${version}` -> id
+// Đã khám cùng chuyên khoa trong khoảng này thì tính là tái khám (cùng quy ước với ai-service/duration/export_real.py)
+const FOLLOW_UP_DAYS = 90;
 
 const hourOfDay = (now = new Date()) => {
   const [h, m] = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hour12: false }).split(":");
@@ -39,11 +41,37 @@ const doctorInfo = async (doctorId) => {
   let value = null;
   if (profile) {
     const tr = await db.Specialty_Translation.findOne({ where: { specialtyId: profile.specialtyId, lang: "vi" }, attributes: ["name"], raw: true });
-    value = { department: tr ? tr.name : null, experience: profile.yearsOfExperience };
+    value = { specialtyId: profile.specialtyId, department: tr ? tr.name : null, experience: profile.yearsOfExperience };
   }
   doctorCache.set(String(doctorId), { value, exp: Date.now() + TTL_DOCTOR_MS });
   return value;
 };
+
+const day = (v) => String(v).slice(0, 10);
+const daysBefore = (date, n) => new Date(Date.parse(`${day(date)}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
+
+/** Các ngày mỗi bệnh nhân đã khám xong ở chuyên khoa này: Map patientId -> ["YYYY-MM-DD"]. */
+const pastVisitDays = async (patientIds, specialtyId, tickets) => {
+  const out = new Map();
+  if (!patientIds.length || !specialtyId) return out;
+  const doctors = await db.DoctorProfile.findAll({ where: { specialtyId }, attributes: ["doctorId"], raw: true });
+  const dates = tickets.map((t) => day(t.ticketDate)).sort();
+  const rows = await db.Visit.findAll({
+    where: {
+      patientProfileId: patientIds, doctorId: doctors.map((d) => d.doctorId), status: "COMPLETED",
+      ticketDate: { [db.Sequelize.Op.gte]: daysBefore(dates[0], FOLLOW_UP_DAYS), [db.Sequelize.Op.lt]: dates[dates.length - 1] },
+    },
+    attributes: ["patientProfileId", "ticketDate"], raw: true,
+  });
+  rows.forEach((r) => {
+    const key = String(r.patientProfileId);
+    out.set(key, [...(out.get(key) || []), day(r.ticketDate)]);
+  });
+  return out;
+};
+
+const visitType = (pastDays, ticketDate) =>
+  (pastDays || []).some((d) => d < day(ticketDate) && d >= daysBefore(ticketDate, FOLLOW_UP_DAYS)) ? "FOLLOW_UP" : "NEW";
 
 /** Dựng đặc trưng cho từng vé (chỉ gửi thông tin có thật; thiếu thì AI Service tự dùng mặc định và báo lại). */
 const buildItems = async (tickets, { doctorId, avgMinutes }) => {
@@ -55,6 +83,7 @@ const buildItems = async (tickets, { doctorId, avgMinutes }) => {
     profileIds.length ? db.Patient.findAll({ where: { id: profileIds }, attributes: ["id", "dateOfBirth", "gender", "chronicConditions"], raw: true }) : [],
     bookingIds.length ? db.SymptomIntake.findAll({ where: { bookingId: bookingIds }, attributes: ["bookingId", "severity"], raw: true }) : [],
   ]);
+  const past = await pastVisitDays(profileIds, doc.specialtyId, tickets);
   const profileBy = new Map(profiles.map((p) => [String(p.id), p]));
   const severityBy = new Map(intakes.filter((i) => i.severity).map((i) => [String(i.bookingId), i.severity]));
   const waiting = tickets.filter((t) => t.status === "WAITING").length;
@@ -70,6 +99,7 @@ const buildItems = async (tickets, { doctorId, avgMinutes }) => {
       if (age !== null) item.age = age;
       if (p.gender) item.gender = p.gender;
       item.chronic_count = chronicCount(p.chronicConditions);
+      item.visit_type = visitType(past.get(String(t.patientProfileId)), t.ticketDate);
     }
     const sev = t.bookingId ? severityBy.get(String(t.bookingId)) : null;
     if (sev) item.severity = sev;
@@ -151,4 +181,5 @@ const clearCaches = () => {
   versionIds.clear();
 };
 
-module.exports = { predictDurations, ensureModelVersion, buildItems, clearCaches, _internal: { ageAt, chronicCount, hourOfDay } };
+module.exports = {
+  visitType, predictDurations, ensureModelVersion, buildItems, clearCaches, _internal: { ageAt, chronicCount, hourOfDay } };
