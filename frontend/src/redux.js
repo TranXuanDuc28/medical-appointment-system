@@ -9,6 +9,7 @@ import { persistStore } from 'redux-persist';
 
 import createRootReducer from './store/reducers/rootReducer';
 import actionTypes from './store/actions/actionTypes';
+import { bindDraftOwner, clearAllDrafts } from "./utils/formDraft";
 
 const environment = process.env.NODE_ENV || "development";
 let isDevelopment = environment === "development";
@@ -40,6 +41,16 @@ const reduxStore = createStore(
     rootReducer,
     composeEnhancers(applyMiddleware(...middleware)),
 )
+
+// Nháp form gắn với tài khoản đang đăng nhập; đăng xuất thì xoá hết
+const draftOwner = () => { const u = reduxStore.getState().user; return u && u.isLoggedIn && u.userInfo ? u.userInfo.id : null; };
+bindDraftOwner(draftOwner);
+let lastOwner = draftOwner();
+reduxStore.subscribe(() => {
+    const owner = draftOwner();
+    if (lastOwner && !owner) clearAllDrafts();
+    lastOwner = owner;
+});
 
 export const dispatch = reduxStore.dispatch;
 

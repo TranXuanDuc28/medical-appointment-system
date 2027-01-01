@@ -23,6 +23,8 @@ import { toast } from "react-toastify";
 import "./ManageHandbook.scss";
 import Lightbox from "react-image-lightbox";
 import Select from "react-select";
+import DraftNotice from "../../../components/draft/DraftNotice";
+import { FormDraft, pickFields } from "../../../utils/formDraft";
 
 const mdParser = new MarkdownIt(/* Markdown-it options */);
 
@@ -38,9 +40,12 @@ const LIFECARE_SELECT_THEME = (theme) => ({
   },
 });
 
+const DRAFT_FIELDS = ["title", "contentHTML", "contentMarkdown", "authors", "reviewers", "published", "updated", "category"];
+
 class ManageHandBook extends Component {
   constructor(props) {
     super(props);
+    this.draft = new FormDraft("handbook");
     this.state = {
       title: "",
       imageBase64: "",
@@ -66,11 +71,19 @@ class ManageHandBook extends Component {
     this.setState({
       published: today,
       updated: today,
-    });
+    }, () => this.openDraft("new"));
     await this.getAllHandBook();
   }
 
+  openDraft = (id) => {
+    const restored = this.draft.start(id, pickFields(this.state, DRAFT_FIELDS));
+    this.setState({ ...(restored ? restored.data : {}), draftAt: restored ? restored.at : null });
+  };
+
+  discardDraft = () => this.setState({ ...this.draft.discard(), draftAt: null });
+
   async componentDidUpdate(prevProps, prevState, snapshot) {
+    this.draft.keep(pickFields(this.state, DRAFT_FIELDS));
     if (this.props.language !== prevProps.language) {
       await this.getAllHandBook();
     }
@@ -215,6 +228,7 @@ class ManageHandBook extends Component {
 
   resetForm = () => {
     const today = new Date().toISOString().split("T")[0];
+    this.draft.clear();
     this.setState({
       title: "",
       imageBase64: "",
@@ -228,13 +242,14 @@ class ManageHandBook extends Component {
       selectedOption: null, // reset option
       previewImageUrl: "", // reset ảnh
       hasOldData: false, // reset về trạng thái thêm mới
-    });
+    }, () => this.openDraft("new"));
     // Nếu muốn xoá cả file input (tên file ảnh hiển thị), bạn cần clear thủ công:
     if (this.fileInputRef) {
       this.fileInputRef.value = ""; // reset tên file chọn
     }
   };
   handleChangeSelect = async (selectedOption) => {
+    this.draft.stop();
     this.setState({ selectedOption });
     if (selectedOption) {
       console.log("selectedOption", selectedOption);
@@ -259,7 +274,7 @@ class ManageHandBook extends Component {
           category: "Cẩm nang",
           previewImageUrl: res.data.image,
           hasOldData: true,
-        });
+        }, () => this.openDraft(id));
       } else {
         // Nếu không có dữ liệu, reset form về trạng thái tạo mới
         const today = new Date().toISOString().split("T")[0];
@@ -277,7 +292,7 @@ class ManageHandBook extends Component {
           selectedOption: null, // reset option
           hasOldData: false,
           previewImageUrl: "",
-        });
+        }, () => this.openDraft("new"));
       }
     }
   };
@@ -348,6 +363,7 @@ class ManageHandBook extends Component {
 
           <div className="card shadow-sm mhb-form-card">
             <div className="card-body">
+              <DraftNotice at={this.state.draftAt} onDiscard={this.discardDraft} en={!isVi} />
               <form
                 onSubmit={(e) => {
                   e.preventDefault();

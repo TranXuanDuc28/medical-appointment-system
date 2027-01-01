@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { useSelector } from "react-redux";
 import {
   Building2,
@@ -16,8 +16,11 @@ import { toast } from "react-toastify";
 import { CommonUtils } from "../../../utils";
 import { getHospital, saveHospital } from "../../../services/userServices";
 import "./ManageHospital.scss";
+import DraftNotice from "../../../components/draft/DraftNotice";
+import { FormDraft, pickFields } from "../../../utils/formDraft";
 
 const mdParser = new MarkdownIt();
+const DRAFT_FIELDS = ["name", "address", "phoneNumber", "contentHTML", "contentMarkdown"];
 const EMPTY = {
   name: "",
   address: "",
@@ -39,21 +42,36 @@ export default function ManageHospital() {
   const [editorKey, setEditorKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [lightbox, setLightbox] = useState(false);
+  const draft = useRef(new FormDraft("hospital"));
+  const [draftAt, setDraftAt] = useState(null);
+
+  useEffect(() => { draft.current.keep(pickFields(form, DRAFT_FIELDS)); }, [form]);
+  const discardDraft = () => {
+    const base = draft.current.discard();
+    setForm((f) => ({ ...f, ...base }));
+    setDraftAt(null);
+    setEditorKey((k) => k + 1);
+  };
 
   const load = useCallback(async () => {
+    draft.current.stop();
+    setDraftAt(null);
     setNewImage("");
     try {
       const res = await getHospital({ lang });
       if (res && res.errCode === 0) {
         const d = res.data;
-        setForm({
+        const loaded = {
           name: d.name || "",
           address: d.address || "",
           phoneNumber: d.phoneNumber || "",
           contentHTML: d.contentHTML || "",
           contentMarkdown: d.contentMarkdown || "",
           image: d.image || "",
-        });
+        };
+        const restored = draft.current.start(lang, pickFields(loaded, DRAFT_FIELDS));
+        setForm(restored ? { ...loaded, ...restored.data } : loaded);
+        setDraftAt(restored ? restored.at : null);
         setFallback(!!d.lang && d.lang !== lang);
       } else {
         setForm(EMPTY);
@@ -99,6 +117,7 @@ export default function ManageHospital() {
       });
       if (res && res.errCode === 0) {
         toast.success("Đã lưu thông tin bệnh viện");
+        draft.current.clear();
         load();
       } else toast.error((res && res.errMessage) || "Lưu không thành công");
     } catch (err) {
@@ -174,6 +193,7 @@ export default function ManageHospital() {
               </div>
             )}
 
+            <DraftNotice at={draftAt} onDiscard={discardDraft} />
             <form onSubmit={save}>
               <div className="row g-3 mb-3">
                 <div className="col-md-6">

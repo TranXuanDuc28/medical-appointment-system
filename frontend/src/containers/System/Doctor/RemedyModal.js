@@ -34,6 +34,8 @@ import {
   toDateInputValue,
 } from "./managePatientI18n";
 import "./RemedyModal.scss";
+import DraftNotice from "../../../components/draft/DraftNotice";
+import { FormDraft, pickFields } from "../../../utils/formDraft";
 
 const removeVietnameseTones = (str) => {
   if (!str) return "";
@@ -749,9 +751,12 @@ const PrescriptionTable = ({
   </div>
 );
 
+const DRAFT_FIELDS = ["patientInfo", "examInfo", "prescription", "sendEmail"];
+
 class RemedyModal extends Component {
   constructor(props) {
     super(props);
+    this.draft = new FormDraft("exam");
     this.state = {
       patientInfo: {
         fullName: "",
@@ -792,7 +797,15 @@ class RemedyModal extends Component {
     await this.loadAllMedicines();
   }
 
+  openDraft = () => {
+    const restored = this.draft.start(this.props.dataModal.visit?.id, pickFields(this.state, DRAFT_FIELDS));
+    this.setState({ ...(restored ? restored.data : {}), draftAt: restored ? restored.at : null }, this.calculateTotalPrice);
+  };
+
+  discardDraft = () => this.setState({ ...this.draft.discard(), draftAt: null }, this.calculateTotalPrice);
+
   componentDidUpdate(prevProps) {
+    this.draft.keep(pickFields(this.state, DRAFT_FIELDS));
     if (
       prevProps.dataModal !== this.props.dataModal ||
       (!prevProps.isOpenModal && this.props.isOpenModal)
@@ -804,6 +817,7 @@ class RemedyModal extends Component {
   initModalData = () => {
     const { dataModal } = this.props;
     if (!dataModal || _.isEmpty(dataModal)) return;
+    this.draft.stop();
 
     const patientName =
       dataModal.patientName ||
@@ -896,7 +910,7 @@ class RemedyModal extends Component {
       medicinePrice: medPrice,
       totalPrice: examPrice + medPrice,
       showExtraInfo: false,
-    });
+    }, this.openDraft);
   };
 
   loadAllMedicines = async () => {
@@ -1113,7 +1127,7 @@ class RemedyModal extends Component {
     return null;
   };
 
-  handleSendRemedy = () => {
+  handleSendRemedy = async () => {
     const t = getManagePatientCopy(this.props.language);
     const {
       patientInfo,
@@ -1155,7 +1169,7 @@ class RemedyModal extends Component {
       }
     }
 
-    this.props.sendRemedy({
+    const saved = await this.props.sendRemedy({
       sendEmail,
       patientInfo: {
         ...patientInfo,
@@ -1176,6 +1190,7 @@ class RemedyModal extends Component {
       totalPrice:
         Number(totalPrice) || Number(examinationPrice) + Number(medicinePrice),
     });
+    if (saved) this.draft.clear();
   };
 
   render() {
@@ -1211,6 +1226,7 @@ class RemedyModal extends Component {
       <Modal
         show={isOpenModal}
         onHide={closeRemedyModal}
+        backdrop="static"
         dialogClassName="rm-modal-dialog"
         className="rm-modal"
         size="xl"
@@ -1254,6 +1270,7 @@ class RemedyModal extends Component {
 
           {/* Body */}
           <div className="rm-body">
+            <DraftNotice at={this.state.draftAt} onDiscard={this.discardDraft} en={language === "en"} />
             {isNotReady && (
               <div className="rm-banner is-warn">
                 <AlertTriangle size={18} />

@@ -21,6 +21,8 @@ import {
 import CreatableSelect from "react-select/creatable";
 import { LANGUAGE } from "../../../utils";
 import "./ManageQuestion.scss";
+import DraftNotice from "../../../components/draft/DraftNotice";
+import { FormDraft, pickFields } from "../../../utils/formDraft";
 
 const LIFECARE_SELECT_THEME = (theme) => ({
   ...theme,
@@ -34,7 +36,11 @@ const LIFECARE_SELECT_THEME = (theme) => ({
   },
 });
 
+const DRAFT_FIELDS = ["question_text", "is_active", "optionInputs"];
+
 class ManageQuestion extends Component {
+  draft = new FormDraft("question");
+
   state = {
     questions: [],
     options: [],
@@ -47,6 +53,17 @@ class ManageQuestion extends Component {
     selectedCategory: null,
     newCategoryTitle: "",
   };
+
+  openDraft = (id) => {
+    const restored = this.draft.start(id, pickFields(this.state, DRAFT_FIELDS));
+    this.setState({ ...(restored ? restored.data : {}), draftAt: restored ? restored.at : null });
+  };
+
+  discardDraft = () => this.setState({ ...this.draft.discard(), draftAt: null });
+
+  componentDidUpdate() {
+    this.draft.keep(pickFields(this.state, DRAFT_FIELDS));
+  }
 
   componentDidMount() {
     this.fetchCategories();
@@ -89,13 +106,14 @@ class ManageQuestion extends Component {
   fetchQuestionsByCategory = async (categoryId) => {
     try {
       const res = await getAllQuestions({ category_question_id: categoryId });
+      this.draft.stop(); // form được làm trống ngay dưới đây: khôi phục nháp sau đó
       this.setState({
         questions: res.data || [],
         selectedQuestion: null,
         isEditing: false,
         question_text: "",
         optionInputs: [{ option_text: "", score: 0 }],
-      });
+      }, () => this.openDraft("new"));
     } catch (err) {
       console.error("Error fetching questions:", err);
     }
@@ -151,6 +169,7 @@ class ManageQuestion extends Component {
   handleSelectQuestion = async (q) => {
     try {
       const res = await getQuestionById(q.id);
+      this.draft.stop();
       this.setState({
         selectedQuestion: q,
         question_text: q.question_text,
@@ -163,20 +182,21 @@ class ManageQuestion extends Component {
             }))
           : [{ option_text: "", score: 0 }],
         isEditing: true,
-      });
+      }, () => this.openDraft(q.id));
     } catch (err) {
       toast.error("Lỗi tải đáp án của câu hỏi!");
     }
   };
 
   handleResetForm = () => {
+    this.draft.clear();
     this.setState({
       selectedQuestion: null,
       question_text: "",
       is_active: true,
       optionInputs: [{ option_text: "", score: 0 }],
       isEditing: false,
-    });
+    }, () => this.openDraft("new"));
   };
 
   handleSubmit = async (e) => {
@@ -345,6 +365,7 @@ class ManageQuestion extends Component {
             {/* Right: Sticky Add / Edit Question Form */}
             <aside className="mq-form-col">
               <form onSubmit={this.handleSubmit} className="mq-form-card">
+                <DraftNotice at={this.state.draftAt} onDiscard={this.discardDraft} />
                 <div className="mq-card-head">
                   <h4>{isEditing ? "Chỉnh sửa câu hỏi" : "Thêm câu hỏi mới"}</h4>
                   {isEditing && (

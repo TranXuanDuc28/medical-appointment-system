@@ -220,6 +220,7 @@ class ManagePatient extends Component {
         toast.success(dataChild.sendEmail ? t.toastSendSuccess : t.toastSaved);
         this.closeRemedyModal();
         await this.getDataPatient();
+        return true;
       } else {
         toast.error(res?.errMessage || t.toastSendFail);
       }

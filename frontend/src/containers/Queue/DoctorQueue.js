@@ -142,8 +142,12 @@ export default function DoctorQueue() {
     if (res && res.errCode === 0) {
       toast.success(txt.finishedToast(record.displayNo, form.sendEmail));
       setRecord(null);
-    } else toast.error((res && res.errMessage) || txt.recordSaveFail);
+      load();
+      return true;
+    }
+    toast.error((res && res.errMessage) || txt.recordSaveFail);
     load();
+    return false;
   };
 
   const current = board && board.current[0];

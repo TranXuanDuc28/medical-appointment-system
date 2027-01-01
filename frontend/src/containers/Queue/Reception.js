@@ -39,6 +39,8 @@ import { getReceptionText } from "./receptionI18n";
 import QrScannerModal from "./QrScannerModal";
 import RescheduleModal from "../Patient/RescheduleModal";
 import "./Reception.scss";
+import DraftNotice from "../../components/draft/DraftNotice";
+import { FormDraft } from "../../utils/formDraft";
 
 const todayKey = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
 const RECENT_STORAGE_KEY = () => `rc.recent.${todayKey()}`;
@@ -795,6 +797,30 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
   const [loadingSuggest, setLoadingSuggest] = useState(false);
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
+  const draft = useRef(new FormDraft("walkin"));
+  const [draftAt, setDraftAt] = useState(null);
+
+  // Nháp đăng ký tại quầy: mở lại trang thì form tự bung ra với nội dung đang gõ dở
+  useEffect(() => {
+    const restored = draft.current.start("new", { form, picked: null });
+    if (!restored) return;
+    setForm(restored.data.form);
+    setPicked(restored.data.picked);
+    setDraftAt(restored.at);
+    setFormOpen(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const firstKeep = useRef(true);
+  useEffect(() => {
+    if (firstKeep.current) { firstKeep.current = false; return; } // lượt đầu chưa khôi phục xong, không được ghi đè nháp
+    // Chỉ giữ nháp khi đã gõ thông tin người bệnh (mỗi chọn chuyên khoa thì không cần)
+    if (picked || form.fullName || form.phone || form.dateOfBirth || form.reason) draft.current.keep({ form, picked });
+    else draft.current.discard();
+  }, [form, picked]);
+  const discardDraft = () => {
+    const base = draft.current.discard();
+    if (base) { setForm(base.form); setPicked(base.picked); }
+    setDraftAt(null);
+  };
 
   const genderOptions = [
     { code: "M", label: txt.genderM },
@@ -872,6 +898,8 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
       setForm((f) => ({ ...f, fullName: "", phone: "", dateOfBirth: "", gender: "", reason: "", doctorId: "" }));
       setPicked(null);
       setFormOpen(false);
+      draft.current.discard();
+      setDraftAt(null);
       loadSuggest();
     } else toast.error(errorText(res));
   };
@@ -893,6 +921,7 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
           </button>
         </div>
 
+        <DraftNotice at={draftAt} onDiscard={discardDraft} en={lang === "en"} />
         <form onSubmit={submit}>
           <div className="rc-find">
             {picked ? (

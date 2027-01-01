@@ -9,6 +9,8 @@ import Select from "react-select";
 import { CRUD_ACTION, LANGUAGE } from "../../../utils";
 import "./ManageDoctor.scss";
 import { getDetailDoctorByIdServices } from "../../../services/doctorServices";
+import DraftNotice from "../../../components/draft/DraftNotice";
+import { FormDraft, pickFields } from "../../../utils/formDraft";
 
 const mdParser = new MarkdownIt(/* Markdown-it options */);
 
@@ -24,9 +26,12 @@ const LIFECARE_SELECT_THEME = (theme) => ({
   },
 });
 
+const DRAFT_FIELDS = ["contentMarkdown", "contentHTML", "description", "nameClinic", "addressClinic", "note", "selectedPrice", "selectedPayment", "selectedProvince", "selectedSpecialty"];
+
 class ManageDoctor extends Component {
   constructor(props) {
     super(props);
+    this.draft = new FormDraft("doctor");
     this.state = {
       // doctorId: 0, save infor to markdown table
       contentMarkdown: "",
@@ -62,7 +67,15 @@ class ManageDoctor extends Component {
     this.props.getAllDoctor();
     this.props.fetchAllRequireDoctorInforStart({ lang: this.props.language });
   }
+  openDraft = (id) => {
+    const restored = this.draft.start(id, pickFields(this.state, DRAFT_FIELDS));
+    this.setState({ ...(restored ? restored.data : {}), draftAt: restored ? restored.at : null });
+  };
+
+  discardDraft = () => this.setState({ ...this.draft.discard(), draftAt: null });
+
   componentDidUpdate(prevProps, prevState, snapshot) {
+    this.draft.keep(pickFields(this.state, DRAFT_FIELDS));
     if (prevProps.listAllDoctorRedux !== this.props.listAllDoctorRedux) {
       let dataSelect = this.buildDataInputSelect(
         this.props.listAllDoctorRedux,
@@ -144,6 +157,7 @@ class ManageDoctor extends Component {
     });
   };
   handleChangeSelect = async (selectedOption) => {
+    this.draft.stop();
     this.setState({
       selectedOption,
     });
@@ -212,7 +226,7 @@ class ManageDoctor extends Component {
         selectedProvince: selectedProvince,
         selectedSpecialty: selectedSpecialty,
         hasOldData: true,
-      });
+      }, () => this.openDraft(selectedOption.value));
     } else {
       this.setState({
         lang: this.props.language,
@@ -227,7 +241,7 @@ class ManageDoctor extends Component {
         selectedProvince: "",
         selectedSpecialty: "",
         hasOldData: false,
-      });
+      }, () => this.openDraft(selectedOption.value));
     }
   };
   handleChangeSelectDoctorInfor = async (selectedOption, name) => {
@@ -342,6 +356,7 @@ class ManageDoctor extends Component {
 
           <div className="card shadow-sm md-form-card">
             <div className="card-body">
+              <DraftNotice at={this.state.draftAt} onDiscard={this.discardDraft} en={!isVi} />
               {/* Chọn bác sĩ, Chuyên khoa & Mô tả */}
               <div className="row g-3 mb-3">
                 <div className="col-md-5 d-flex flex-column gap-3">

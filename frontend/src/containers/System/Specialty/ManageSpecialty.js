@@ -20,6 +20,8 @@ import {
 import { toast } from "react-toastify";
 import Lightbox from "react-image-lightbox";
 import Select from "react-select";
+import DraftNotice from "../../../components/draft/DraftNotice";
+import { FormDraft, pickFields } from "../../../utils/formDraft";
 
 const mdParser = new MarkdownIt();
 
@@ -35,9 +37,12 @@ const LIFECARE_SELECT_THEME = (theme) => ({
   },
 });
 
+const DRAFT_FIELDS = ["name", "description", "contentHTML", "contentMarkdown"];
+
 class ManageSpecialty extends Component {
   constructor(props) {
     super(props);
+    this.draft = new FormDraft("specialty");
     this.state = {
       name: "",
       description: "",
@@ -53,11 +58,21 @@ class ManageSpecialty extends Component {
     };
   }
   async componentDidMount() {
+    this.openDraft("new");
     await this.getAllSpecialty();
   }
 
+  openDraft = (id) => {
+    const restored = this.draft.start(id, pickFields(this.state, DRAFT_FIELDS));
+    this.setState({ ...(restored ? restored.data : {}), draftAt: restored ? restored.at : null });
+  };
+
+  discardDraft = () => this.setState({ ...this.draft.discard(), draftAt: null });
+
   async componentDidUpdate(prevProps, prevState, snapshot) {
+    this.draft.keep(pickFields(this.state, DRAFT_FIELDS));
     if (this.props.language !== prevProps.language) {
+      this.draft.stop(); // đổi ngôn ngữ không được coi là bỏ nháp
       this.resetForm();
       await this.getAllSpecialty();
     }
@@ -167,6 +182,7 @@ class ManageSpecialty extends Component {
     }
   };
   resetForm = () => {
+    this.draft.clear();
     this.setState({
       name: "",
       description: "",
@@ -176,7 +192,7 @@ class ManageSpecialty extends Component {
       selectedOption: null, // reset option
       previewImageUrl: "", // reset ảnh
       hasOldData: false, // reset về trạng thái thêm mới
-    });
+    }, () => this.openDraft("new"));
 
     // Nếu muốn xoá cả file input (tên file ảnh hiển thị), bạn cần clear thủ công:
     if (this.fileInputRef) {
@@ -184,6 +200,7 @@ class ManageSpecialty extends Component {
     }
   };
   handleChangeSelect = async (selectedOption) => {
+    this.draft.stop();
     this.setState({ selectedOption });
     if (selectedOption) {
       console.log("selectedOption", selectedOption);
@@ -202,7 +219,7 @@ class ManageSpecialty extends Component {
           contentMarkdown: res.data.specialtyMarkdown[0].contentMarkdown,
           previewImageUrl: res.data.image,
           hasOldData: true,
-        });
+        }, () => this.openDraft(id));
         console.log("check data", res.data.specialtyMarkdown);
       } else {
         // Nếu không có dữ liệu, reset form về trạng thái tạo mới
@@ -213,7 +230,7 @@ class ManageSpecialty extends Component {
           contentMarkdown: "",
           hasOldData: false,
           previewImageUrl: "",
-        });
+        }, () => this.openDraft(id));
       }
     }
   };
@@ -284,6 +301,7 @@ class ManageSpecialty extends Component {
 
           <div className="card shadow-sm ms-form-card">
             <div className="card-body">
+              <DraftNotice at={this.state.draftAt} onDiscard={this.discardDraft} en={!isVi} />
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
