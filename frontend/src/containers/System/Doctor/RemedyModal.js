@@ -365,6 +365,8 @@ const PatientInfoSection = ({
           className="form-control"
           value={patientInfo.age}
           onChange={(e) => onChange("age", e.target.value)}
+          // Đã có ngày sinh thì tuổi do hệ thống tính, không gõ đè để tránh lệch trên đơn thuốc
+          readOnly={Boolean(patientInfo.birthDate)}
           min="0"
           max="130"
           placeholder={t.phAge}
