@@ -43,7 +43,13 @@ const reduxStore = createStore(
 )
 
 // Nháp form gắn với tài khoản đang đăng nhập; đăng xuất thì xoá hết
-const draftOwner = () => { const u = reduxStore.getState().user; return u && u.isLoggedIn && u.userInfo ? u.userInfo.id : null; };
+const draftOwner = () => {
+    // Nhân viên nằm ở state.user, bệnh nhân ở state.patient
+    const { user, patient } = reduxStore.getState();
+    if (user && user.isLoggedIn && user.userInfo) return user.userInfo.id;
+    if (patient && patient.isLoggedInPatient && patient.patientInfo) return patient.patientInfo.id;
+    return null;
+};
 bindDraftOwner(draftOwner);
 let lastOwner = draftOwner();
 reduxStore.subscribe(() => {
