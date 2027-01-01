@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { Modal, Button } from "react-bootstrap";
 import {
@@ -18,13 +19,14 @@ import {
 import queueApi from "../../../services/queueServices";
 import { errorText, formatHm } from "../../Queue/queueUtils";
 import "./WalkInBilling.scss";
+import { tr } from "../../../utils/tr";
 
 const POLL_MS = 15000;
-const METHODS = { CASH: "Tiền mặt", TRANSFER: "Chuyển khoản", CARD: "Thẻ" };
+const METHODS = { get CASH() { return tr("Tiền mặt", "Cash"); }, get TRANSFER() { return tr("Chuyển khoản", "Bank transfer"); }, get CARD() { return tr("Thẻ", "Card"); } };
 const money = (n) =>
   n === null || n === undefined
     ? "—"
-    : `${Number(n).toLocaleString("vi-VN")} đ`;
+    : tr(`${Number(n).toLocaleString("vi-VN")} đ`, `${Number(n).toLocaleString("vi-VN")} VND`);
 const todayStr = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
@@ -35,6 +37,7 @@ const todayStr = () => {
 
 /** Thu tiền bệnh nhân vãng lai đã khám xong (không có lịch hẹn nên không nằm ở màn hình viện phí theo lịch hẹn): /system/walk-in-billing */
 export default function WalkInBilling() {
+  useSelector((state) => state.app.language); // vẽ lại khi đổi VI/EN
   const [date, setDate] = useState(todayStr());
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -84,7 +87,7 @@ export default function WalkInBilling() {
     if (busy || !target) return;
     const value = Number(String(amount).replace(/[^\d]/g, ""));
     if (!value) {
-      toast.warn("Cần nhập số tiền (số nguyên dương)");
+      toast.warn(tr("Cần nhập số tiền (số nguyên dương)", "Enter an amount (positive whole number)"));
       return;
     }
     setBusy(true);
@@ -94,7 +97,7 @@ export default function WalkInBilling() {
     });
     setBusy(false);
     if (res.ok) {
-      toast.success(`Đã thu ${money(value)} – ${target.displayNo}`);
+      toast.success(tr(`Đã thu ${money(value)} – ${target.displayNo}`, `Collected ${money(value)} – ${target.displayNo}`));
       setTarget(null);
     } else {
       toast.error(errorText(res));
@@ -139,10 +142,9 @@ export default function WalkInBilling() {
             <Receipt size={22} strokeWidth={2} />
           </div>
           <div>
-            <h2>Thu tiền bệnh nhân vãng lai</h2>
+            <h2>{tr("Thu tiền bệnh nhân vãng lai", "Walk-in billing")}</h2>
             <p className="wb-hint">
-              Chỉ thu sau khi bác sĩ đã hoàn thành ca khám; mỗi bệnh nhân vãng lai một hóa đơn.
-              Bệnh nhân có đặt lịch trước vẫn thu tại mục Quản lý viện phí.
+              {tr("Chỉ thu sau khi bác sĩ đã hoàn thành ca khám; mỗi bệnh nhân vãng lai một hóa đơn. Bệnh nhân có đặt lịch trước vẫn thu tại mục Quản lý viện phí.", "Collect only after the doctor has finished the visit; one invoice per walk-in patient. Patients with a booking pay under Fee management.")}
             </p>
           </div>
         </div>
@@ -160,14 +162,14 @@ export default function WalkInBilling() {
             className="wb-refresh-btn"
             onClick={() => load(true)}
             disabled={refreshing}
-            title="Làm mới danh sách"
+            title={tr("Làm mới danh sách", "Refresh the list")}
           >
             <RefreshCw size={15} className={refreshing ? "is-spin" : ""} />
-            <span>Làm mới</span>
+            <span>{tr("Làm mới", "Refresh")}</span>
           </button>
           <span className="wb-live-pill">
             <span className="wb-live-dot" />
-            Trực tiếp 15s
+            {tr("Trực tiếp 15s", "Live 15s")}
           </span>
         </div>
       </div>
@@ -185,7 +187,7 @@ export default function WalkInBilling() {
             <Users size={22} />
           </div>
           <div className="wb-stat-body">
-            <div className="wb-stat-label">Tổng vãng lai đã khám</div>
+            <div className="wb-stat-label">{tr("Tổng vãng lai đã khám", "Walk-ins examined")}</div>
             <div className="wb-stat-value">{stats.total} ca</div>
           </div>
         </button>
@@ -199,7 +201,7 @@ export default function WalkInBilling() {
             <Clock size={22} />
           </div>
           <div className="wb-stat-body">
-            <div className="wb-stat-label">Chưa thu tiền</div>
+            <div className="wb-stat-label">{tr("Chưa thu tiền", "Unpaid")}</div>
             <div className="wb-stat-value is-amber">{stats.unpaid} ca</div>
           </div>
         </button>
@@ -213,7 +215,7 @@ export default function WalkInBilling() {
             <CheckCircle2 size={22} />
           </div>
           <div className="wb-stat-body">
-            <div className="wb-stat-label">Đã hoàn tất thu</div>
+            <div className="wb-stat-label">{tr("Đã hoàn tất thu", "Collected")}</div>
             <div className="wb-stat-value is-green">{stats.paid} ca</div>
           </div>
         </button>
@@ -223,7 +225,7 @@ export default function WalkInBilling() {
             <Banknote size={22} />
           </div>
           <div className="wb-stat-body">
-            <div className="wb-stat-label">Tổng thực thu vãng lai</div>
+            <div className="wb-stat-label">{tr("Tổng thực thu vãng lai", "Walk-in revenue")}</div>
             <div className="wb-stat-value is-teal">{money(stats.revenue)}</div>
           </div>
         </div>
@@ -236,7 +238,7 @@ export default function WalkInBilling() {
           <input
             type="text"
             className="wb-search-input"
-            placeholder="Tìm theo số vé, tên bệnh nhân, SĐT, bác sĩ..."
+            placeholder={tr("Tìm theo số vé, tên bệnh nhân, SĐT, bác sĩ...", "Search by ticket number, patient, phone, doctor...")}
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
           />
@@ -245,7 +247,7 @@ export default function WalkInBilling() {
               type="button"
               className="wb-clear-btn"
               onClick={() => setSearchKeyword("")}
-              aria-label="Xóa tìm kiếm"
+              aria-label={tr("Xóa tìm kiếm", "Clear search")}
             >
               <X size={14} />
             </button>
@@ -258,21 +260,21 @@ export default function WalkInBilling() {
             className={`wb-tab-btn ${statusFilter === "ALL" ? "active" : ""}`}
             onClick={() => setStatusFilter("ALL")}
           >
-            Tất cả ({stats.total})
+            {tr("Tất cả (", "All (")}{stats.total})
           </button>
           <button
             type="button"
             className={`wb-tab-btn warning ${statusFilter === "UNPAID" ? "active" : ""}`}
             onClick={() => setStatusFilter("UNPAID")}
           >
-            Chưa thu ({stats.unpaid})
+            {tr("Chưa thu (", "Unpaid (")}{stats.unpaid})
           </button>
           <button
             type="button"
             className={`wb-tab-btn success ${statusFilter === "PAID" ? "active" : ""}`}
             onClick={() => setStatusFilter("PAID")}
           >
-            Đã thu ({stats.paid})
+            {tr("Đã thu (", "Paid (")}{stats.paid})
           </button>
         </div>
       </div>
@@ -286,13 +288,13 @@ export default function WalkInBilling() {
             </div>
             <div className="wb-empty-title">
               {items.length === 0
-                ? "Chưa có bệnh nhân vãng lai nào khám xong trong ngày"
-                : "Không tìm thấy hồ sơ phù hợp với bộ lọc"}
+                ? tr("Chưa có bệnh nhân vãng lai nào khám xong trong ngày", "No walk-in patient has finished an exam today")
+                : tr("Không tìm thấy hồ sơ phù hợp với bộ lọc", "No record matches the filter")}
             </div>
             <div className="wb-empty-desc">
               {items.length === 0
-                ? "Danh sách tự động cập nhật mỗi 15 giây ngay khi bác sĩ bấm hoàn thành ca khám."
-                : "Hãy thử xóa từ khóa tìm kiếm hoặc chuyển sang tab Tất cả."}
+                ? tr("Danh sách tự động cập nhật mỗi 15 giây ngay khi bác sĩ bấm hoàn thành ca khám.", "The list refreshes every 15 seconds once doctors finish visits.")
+                : tr("Hãy thử xóa từ khóa tìm kiếm hoặc chuyển sang tab Tất cả.", "Try clearing the search or switch to the All tab.")}
             </div>
           </div>
         ) : (
@@ -300,12 +302,12 @@ export default function WalkInBilling() {
             <table className="wb-table">
               <thead>
                 <tr>
-                  <th style={{ width: "110px" }}>Số vé</th>
-                  <th>Bệnh nhân</th>
-                  <th>Bác sĩ & Phòng khám</th>
-                  <th style={{ width: "120px" }}>Khám xong</th>
-                  <th style={{ width: "220px" }}>Thanh toán</th>
-                  <th style={{ width: "140px", textAlign: "right" }}>Thao tác</th>
+                  <th style={{ width: "110px" }}>{tr("Số vé", "Ticket")}</th>
+                  <th>{tr("Bệnh nhân", "Patient")}</th>
+                  <th>{tr("Bác sĩ & Phòng khám", "Doctor & room")}</th>
+                  <th style={{ width: "120px" }}>{tr("Khám xong", "Finished")}</th>
+                  <th style={{ width: "220px" }}>{tr("Thanh toán", "Payment")}</th>
+                  <th style={{ width: "140px", textAlign: "right" }}>{tr("Thao tác", "Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -335,7 +337,7 @@ export default function WalkInBilling() {
                       {t.paid ? (
                         <div>
                           <span className="wb-status-pill paid">
-                            <CheckCircle2 size={13} /> Đã thu {money(t.amount)}
+                            <CheckCircle2 size={13} />{" "}{tr("Đã thu", "Paid")}{" "}{money(t.amount)}
                           </span>
                           <div className="wb-sub mt-1">
                             {METHODS[t.paymentMethod] || t.paymentMethod}
@@ -345,11 +347,11 @@ export default function WalkInBilling() {
                       ) : (
                         <div>
                           <span className="wb-status-pill unpaid">
-                            <Clock size={13} /> Chưa thu
+                            <Clock size={13} />{" "}{tr("Chưa thu", "Unpaid")}
                           </span>
                           {t.suggestedAmount ? (
                             <div className="wb-sub mt-1">
-                              Giá khám gợi ý: {money(t.suggestedAmount)}
+                              {tr("Giá khám gợi ý:", "Suggested fee:")}{" "}{money(t.suggestedAmount)}
                             </div>
                           ) : null}
                         </div>
@@ -362,10 +364,10 @@ export default function WalkInBilling() {
                           className="wb-pay-btn"
                           onClick={() => open(t)}
                         >
-                          <CreditCard size={14} /> Thu tiền
+                          <CreditCard size={14} />{" "}{tr("Thu tiền", "Collect")}
                         </button>
                       ) : (
-                        <span className="wb-done-text">Hoàn tất</span>
+                        <span className="wb-done-text">{tr("Hoàn tất", "Done")}</span>
                       )}
                     </td>
                   </tr>
@@ -379,7 +381,7 @@ export default function WalkInBilling() {
       <Modal show={!!target} onHide={() => setTarget(null)} centered>
         <Modal.Header closeButton>
           <Modal.Title>
-            Thu tiền vãng lai {target ? `– ${target.displayNo}` : ""}
+            {tr("Thu tiền vãng lai", "Collect walk-in fee")}{" "}{target ? `– ${target.displayNo}` : ""}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
@@ -388,7 +390,7 @@ export default function WalkInBilling() {
             {target && target.doctorName ? ` – ${target.doctorName}` : ""}
           </p>
           <label className="wb-field">
-            <span>Số tiền (VNĐ)</span>
+            <span>{tr("Số tiền (VNĐ)", "Amount (VND)")}</span>
             <input
               className="form-control wb-amount"
               inputMode="numeric"
@@ -398,7 +400,7 @@ export default function WalkInBilling() {
             />
           </label>
           <label className="wb-field">
-            <span>Hình thức thanh toán</span>
+            <span>{tr("Hình thức thanh toán", "Payment method")}</span>
             <select
               className="form-control"
               value={method}
@@ -412,15 +414,15 @@ export default function WalkInBilling() {
             </select>
           </label>
           <p className="wb-modal-note">
-            Ghi nhận đã thanh toán ngay và không thể tự sửa; nếu thu nhầm vui lòng báo quản trị viên.
+            {tr("Ghi nhận đã thanh toán ngay và không thể tự sửa; nếu thu nhầm vui lòng báo quản trị viên.", "This records the payment immediately and cannot be edited; if collected by mistake, tell an administrator.")}
           </p>
         </Modal.Body>
         <Modal.Footer>
           <Button variant="outline-secondary" onClick={() => setTarget(null)}>
-            Hủy
+            {tr("Hủy", "Cancel")}
           </Button>
           <Button variant="primary" disabled={busy} onClick={submit}>
-            {busy ? "Đang lưu..." : "Xác nhận đã thu"}
+            {busy ? tr("Đang lưu...", "Saving...") : tr("Xác nhận đã thu", "Confirm collected")}
           </Button>
         </Modal.Footer>
       </Modal>

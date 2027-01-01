@@ -343,6 +343,20 @@ let getChatContacts = async (userId, roleId) => {
     }
   }
 
+  // Trạng thái hoạt động cuối + số tin chưa đọc theo từng người
+  const [seenRows, unreadRows] = await Promise.all([
+    allIds.length ? db.UserPresence.findAll({ where: { userId: allIds }, raw: true }) : [],
+    db.Message.findAll({ where: { receiverId: meId, readAt: null }, attributes: ["senderId"], raw: true }),
+  ]);
+  for (const s of seenRows) {
+    const entry = userMap.get(Number(s.userId));
+    if (entry) entry.lastSeenAt = s.lastSeenAt;
+  }
+  for (const m of unreadRows) {
+    const entry = userMap.get(Number(m.senderId));
+    if (entry) entry.unreadCount = (entry.unreadCount || 0) + 1;
+  }
+
   const conversations = convOrder
     .map((pid) => {
       const u = userMap.get(pid);
@@ -368,6 +382,21 @@ let getChatContacts = async (userId, roleId) => {
     data: { conversations, contacts },
   };
 };
+
+const touchLastSeen = (userId, at = new Date()) => db.UserPresence.upsert({ userId, lastSeenAt: at });
+
+/** Đánh dấu đã đọc mọi tin người kia gửi cho mình. */
+const markRead = async (userId, peerId) => {
+  const peer = Number(peerId);
+  if (!peer) return { errCode: 1, errMessage: "Missing parameter" };
+  await db.Message.update({ readAt: new Date() }, { where: { receiverId: userId, senderId: peer, readAt: null } });
+  return { errCode: 0 };
+};
+
+const getUnreadCount = async (userId) => ({
+  errCode: 0,
+  data: { total: await db.Message.count({ where: { receiverId: userId, readAt: null } }) },
+});
 
 let delMsg = ({ msgId, userId }) => {
   return new Promise(async (resolve, reject) => {
@@ -414,4 +443,7 @@ module.exports = {
   getMsg: getMsg,
   getChatContacts: getChatContacts,
   delMsg: delMsg,
+  markRead,
+  getUnreadCount,
+  touchLastSeen,
 };

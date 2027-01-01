@@ -31,6 +31,9 @@ _ALIASES = {
     "cot song": "spine", "spine": "spine",
     "ho hap - phoi": "respiratory", "ho hap": "respiratory", "respiratory - lungs": "respiratory", "respiratory": "respiratory", "pulmonology": "respiratory",
     "nha khoa": "dentistry", "dentistry": "dentistry", "dental": "dentistry",
+    # tên khoa đầy đủ đang dùng trong hệ thống bệnh viện
+    "co xuong khop & cot song": "musculoskeletal", "than kinh & dot quy": "neurology",
+    "tieu hoa & gan mat": "digestive", "ho hap & benh phoi": "respiratory",
 }
 
 

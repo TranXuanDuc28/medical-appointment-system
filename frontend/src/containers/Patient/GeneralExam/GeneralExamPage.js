@@ -2346,7 +2346,7 @@ class GeneralExamPage extends Component {
                     <p>
                       {isVi
                         ? "Hỗ trợ check-in ưu tiên tại Quầy Lễ tân Tầng 1 và đối chiếu kết quả xét nghiệm cũ nếu có."
-                        : "Priority FastTrack check-in at Floor 1 Reception; bring prior lab reports for comparison."}
+                        : "Priority check-in at Floor 1 Reception; bring prior lab reports for comparison."}
                     </p>
                   </div>
                 </div>

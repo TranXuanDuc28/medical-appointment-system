@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Star,
   Ticket,
+  IdCard,
   User,
   X,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import LoginModal from "../../containers/Auth/LoginModal";
 import * as actions from "../../store/actions";
 import { postLogout } from "../../services/userServices";
 import { disconnectSocket } from "../../socket";
+import ChatBadge from "../Chat/ChatBadge";
 import lifeCareLogo from "../../assets/images/lifecare-logo.svg";
 import heroHospitalExterior from "../../assets/images/banner/lifecare-hospital-exterior.jpg";
 import heroReceptionLobby from "../../assets/images/banner/lifecare-reception-lobby.jpg";
@@ -407,11 +409,11 @@ class HomeHeader extends Component {
       },
       {
         img: heroReceptionLobby,
-        alt: "Life Care — Đại sảnh lễ tân & khu vực tiếp đón FastTrack",
-        tag: isVi ? "Life Care • Sảnh Lễ Tân FastTrack" : "Life Care • FastTrack Lobby",
+        alt: "Life Care — Đại sảnh lễ tân & khu vực tiếp đón",
+        tag: isVi ? "Life Care • Sảnh Lễ Tân" : "Life Care • Reception Lobby",
         title: isVi
           ? "Khu vực tiếp đón hiện đại, check-in QR nhanh chóng không cần chờ đợi"
-          : "Welcoming reception lobby with 5-second QR FastTrack check-in",
+          : "Welcoming reception lobby with 5-second QR check-in",
         route: "/medical-facility?tab=process",
         objectPosition: "center 52%",
       },
@@ -568,6 +570,7 @@ class HomeHeader extends Component {
                     <MessageCircle size={15} />
                     <span>
                       <FormattedMessage id="homeheader.chat" />
+                      <ChatBadge userId={this.props.isLoggedInPatient ? this.props.patientInfo?.id : null} />
                     </span>
                   </button>
                   <button
@@ -643,6 +646,7 @@ class HomeHeader extends Component {
                     <MessageCircle size={16} />
                     <span className="action-lbl">
                       <FormattedMessage id="homeheader.chat" />
+                      <ChatBadge userId={this.props.isLoggedInPatient ? this.props.patientInfo?.id : null} />
                     </span>
                   </button>
 
@@ -742,6 +746,17 @@ class HomeHeader extends Component {
                           <span>
                             {isVi ? "Vé khám & Hàng chờ" : "Queue Ticket"}
                           </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="dropdown-item-btn"
+                          onClick={() => {
+                            this.setState({ showLogoutMenu: false });
+                            this.handleQuickNavigate("/ho-so");
+                          }}
+                        >
+                          <IdCard size={15} />
+                          <span>{isVi ? "Giấy tờ khám bệnh" : "Medical documents"}</span>
                         </button>
                         <div className="dropdown-sep" />
                         <button
@@ -1002,8 +1017,8 @@ class HomeHeader extends Component {
                       <div className="badge-text-wrap">
                         <strong>
                           {isVi
-                            ? "Tiếp đón ưu tiên FastTrack"
-                            : "FastTrack Priority Check-in"}
+                            ? "Tiếp đón ưu tiên"
+                            : "Priority Check-in"}
                         </strong>
                         <span>
                           {isVi

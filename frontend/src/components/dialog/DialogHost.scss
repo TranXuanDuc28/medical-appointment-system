@@ -1,0 +1,84 @@
+.app-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20000; // trên cả khung chat AI và modal
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.app-dialog {
+  width: 100%;
+  max-width: 400px;
+  padding: 26px 24px 20px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  text-align: center;
+
+  .app-dialog-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 12px;
+    border-radius: 50%;
+    color: #0f766e;
+    background: #ccfbf1;
+  }
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  p {
+    margin: 0 0 20px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #475569;
+    white-space: pre-line;
+  }
+
+  .app-dialog-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .app-dialog-btn {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.is-back {
+      background: #fff;
+      border-color: #cbd5e1;
+      color: #334155;
+    }
+
+    &.is-main {
+      background: #0f766e;
+      color: #fff;
+    }
+  }
+
+  &.is-danger {
+    .app-dialog-icon {
+      color: #b91c1c;
+      background: #fee2e2;
+    }
+
+    .app-dialog-btn.is-main {
+      background: #dc2626;
+    }
+  }
+}

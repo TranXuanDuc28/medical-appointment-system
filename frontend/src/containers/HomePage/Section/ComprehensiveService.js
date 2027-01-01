@@ -92,7 +92,7 @@ const SERVICE_ITEMS = [
     titleVi: "Vé khám & Hàng đợi số",
     titleEn: "Smart Ticket & Queue",
     subVi: "Theo dõi số thứ tự realtime",
-    subEn: "Live FastTrack queue tracking",
+    subEn: "Live queue tracking",
   },
   {
     key: "HEALTH_TEST",

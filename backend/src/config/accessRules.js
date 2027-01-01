@@ -19,6 +19,7 @@ module.exports = {
   RULES: [
     // ---- Auth ----
     ["POST", "/api/register", PUBLIC],
+    ["POST", "/api/claim-account", PUBLIC],
     ["POST", "/api/login", PUBLIC],
     ["POST", "/api/login-google", PUBLIC],
     ["POST", "/api/login-facebook", PUBLIC],
@@ -70,9 +71,17 @@ module.exports = {
 
     // ---- Khám bệnh / kê đơn ----
     ["GET", "/api/get-list-patient-for-doctor", [P.PATIENT_LIST_READ]],
+    ["GET", "/api/visit-record", [P.PRESCRIPTION_CREATE]],
     ["POST", "/api/send-remedy", [P.PRESCRIPTION_CREATE]],
     ["POST", "/api/update-medical-appointment-status", [P.PRESCRIPTION_CREATE]],
     ["GET", "/api/get-medicines", [P.MEDICINE_READ]],
+    ["GET", "/api/icd10", [P.MEDICINE_READ]],
+    ["GET", "/api/admin/medicines", [P.MEDICINE_MANAGE]],
+    ["POST", "/api/admin/medicines", [P.MEDICINE_MANAGE]],
+    ["PUT", "/api/admin/medicines/:id", [P.MEDICINE_MANAGE]],
+    ["GET", "/api/admin/icd10", [P.MEDICINE_MANAGE]],
+    ["POST", "/api/admin/icd10", [P.MEDICINE_MANAGE]],
+    ["PUT", "/api/admin/icd10/:code", [P.MEDICINE_MANAGE]],
 
     // ---- AI ----
     ["POST", "/api/ai/triage", PUBLIC],
@@ -92,17 +101,25 @@ module.exports = {
     ["POST", "/api/chatbot/analyze-image", PUBLIC],
     ["POST", "/api/chatbot/soap-summary", PUBLIC],
     ["POST", "/api/chatbot/quick-book", PUBLIC],
+    ["GET", "/api/chatbot/booking-status", PUBLIC],
     ["POST", "/api/chatbot/feedback", PUBLIC],
 
     // ---- Hàng đợi (quyền chi tiết + kiểm tra chủ vé/bác sĩ nằm trong queueService) ----
     ["POST", "/api/queue/check-in", AUTH], // nhân viên có queue:checkin hoặc chính bệnh nhân đặt lịch
+    ["POST", "/api/queue/bookings/:id/no-show", [P.QUEUE_CHECKIN]],
     ["GET", "/api/queue/today-bookings", [P.QUEUE_CHECKIN, P.BOOKING_READ_ANY]],
     ["GET", "/api/queue/today-tickets", [P.QUEUE_CHECKIN, P.QUEUE_WALKIN_CREATE]],
+    ["GET", "/api/queue/long-waits", [P.QUEUE_CHECKIN, P.QUEUE_REBALANCE]],
+    ["GET", "/api/queue/event-log", [P.QUEUE_REBALANCE, P.ANALYTICS_READ]],
     ["POST", "/api/queue/walk-in", [P.QUEUE_WALKIN_CREATE]],
     ["GET", "/api/queue/walk-in/suggest", [P.QUEUE_WALKIN_CREATE, P.QUEUE_REBALANCE]],
     ["GET", "/api/queue/heatmap", [P.QUEUE_REBALANCE, P.ANALYTICS_READ]],
     ["GET", "/api/queue/triage", [P.QUEUE_EMERGENCY]],
     ["GET", "/api/queue/patients/search", [P.QUEUE_WALKIN_CREATE]],
+    ["GET", "/api/queue/patients/:id/identity", [P.QUEUE_CHECKIN, P.QUEUE_WALKIN_CREATE]],
+    ["PUT", "/api/queue/patients/:id/identity", [P.QUEUE_CHECKIN, P.QUEUE_WALKIN_CREATE]],
+    ["GET", "/api/patient/identity", AUTH], // chỉ hồ sơ "bản thân" của người đang đăng nhập
+    ["PUT", "/api/patient/identity", AUTH],
     ["GET", "/api/queue/billing/walk-in", [P.PAYMENT_READ]],
     ["GET", "/api/billing/invoices", [P.PAYMENT_READ]],
     ["POST", "/api/billing/invoices/:id/pay", [P.PAYMENT_CONFIRM]],
@@ -117,12 +134,16 @@ module.exports = {
     ["POST", "/api/queue/tickets/:id/start", [P.QUEUE_START]],
     ["POST", "/api/queue/tickets/:id/finish", [P.QUEUE_FINISH]],
     ["POST", "/api/queue/tickets/:id/no-show", [P.QUEUE_NOSHOW]],
-    ["POST", "/api/queue/tickets/:id/transfer", [P.QUEUE_REBALANCE]],
+    ["POST", "/api/queue/tickets/:id/transfer", [P.QUEUE_REBALANCE, P.QUEUE_CHECKIN]], // lễ tân: chỉ khi bệnh nhân đồng ý
     ["POST", "/api/queue/tickets/:id/postpone", AUTH], // chủ vé hoặc queue:checkin
     ["POST", "/api/queue/tickets/:id/emergency", [P.QUEUE_EMERGENCY]],
     ["POST", "/api/queue/tickets/:id/bill", [P.PAYMENT_CONFIRM]],
     ["POST", "/api/queue/tickets/:id/cancel", AUTH], // chủ vé hoặc queue:checkin
     ["GET", "/api/queue/my-tickets", AUTH],
+    ["GET", "/api/queue/checkin-rules", AUTH],
+    // Mã QR chỉ cho màn hình sảnh và nhân viên quầy: bệnh nhân không được tự lấy mã từ xa
+    ["GET", "/api/queue/checkin-qr", [P.QUEUE_DISPLAY_READ, P.QUEUE_CHECKIN]],
+    ["POST", "/api/queue/site-pass", PUBLIC],
     ["GET", "/api/queue/rooms/:roomId/display", [P.QUEUE_DISPLAY_READ, P.QUEUE_CALL, P.QUEUE_CHECKIN, P.QUEUE_REBALANCE]],
     ["GET", "/api/queue/tts", [P.QUEUE_DISPLAY_READ, P.QUEUE_CALL, P.QUEUE_CHECKIN, P.QUEUE_REBALANCE]],
     ["GET", "/api/queue/rooms", [P.QUEUE_DISPLAY_READ, P.QUEUE_CHECKIN, P.QUEUE_CALL, P.QUEUE_REBALANCE, P.ROOM_MANAGE]],
@@ -141,6 +162,8 @@ module.exports = {
 
     // ---- Chat / upload ----
     ["GET", "/api/chat/contacts", AUTH],
+    ["GET", "/api/chat/unread", AUTH],
+    ["POST", "/api/chat/read/:peerId", AUTH],
     ["GET", "/api/get-msg/:receiverId", AUTH],
     ["POST", "/api/del-msg/:id", AUTH],
     ["POST", "/api/upload-file", AUTH],

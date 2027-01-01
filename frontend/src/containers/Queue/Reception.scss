@@ -1344,3 +1344,17 @@
     box-shadow: none !important;
   }
 }
+
+.rc-bk-badge.overdue {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.rc-page {
+  .rc-papers { display: block; font-size: 12px; padding: 0;
+    &.EXPIRED { color: #c2410c; font-weight: 700; }
+    &.VALID { color: #15803d; }
+  }
+  .rc-papers-block { margin-top: 12px; }
+  .rc-section-label .rc-link { float: right; text-transform: none; }
+}

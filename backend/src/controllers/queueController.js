@@ -3,8 +3,10 @@ const queue = require("../services/queue/queueService");
 const analytics = require("../services/queue/queueAnalytics");
 const etaAccuracy = require("../services/ai/etaAccuracy");
 const audit = require("../services/auditService");
-const { QueueError } = require("../services/queue/queueRules");
+const { QueueError, CONFIG } = require("../services/queue/queueRules");
 const billing = require("../services/queue/queueBilling");
+const siteQr = require("../utils/siteQr");
+const { PERMISSIONS } = require("../config/permissions");
 
 /** Bọc handler: QueueError -> HTTP status + errCode; lỗi lạ -> 500 (không lộ chi tiết). */
 const handle = (fn) => async (req, res) => {
@@ -25,6 +27,11 @@ const actorOf = (req) => req.user;
 
 const checkIn = handle(async (req) => {
   const b = req.body || {};
+  // Bệnh nhân tự check-in phải đang ở bệnh viện (đã quét mã QR tại sảnh); nhân viên tại quầy thì không cần
+  const staff = !!(req.user.permissions && req.user.permissions.has(PERMISSIONS.QUEUE_CHECKIN));
+  if (!staff && siteQr.qrRequired() && !siteQr.isValidPass(b.sitePass)) {
+    throw new QueueError("SITE_REQUIRED", "Vui lòng quét mã QR tại sảnh bệnh viện để check-in, hoặc nhờ lễ tân tại quầy", 409);
+  }
   return queue.checkIn({ bookingId: b.bookingId ? Number(b.bookingId) : null, code: b.code, actor: actorOf(req) });
 });
 const todayBookings = handle(async (req) =>
@@ -33,6 +40,16 @@ const todayBookings = handle(async (req) =>
 const todayTickets = handle(async (req) =>
   queue.getTodayTickets({ source: req.query.source, q: req.query.q, actor: actorOf(req) })
 );
+const eventLog = handle(async (req) => {
+  const day = String(req.query.date || "");
+  return require("../services/queue/queueLogService").getQueueLog({ date: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : require("../utils/dateKey").todayDate() });
+});
+const longWaits = handle(async (req) => queue.getLongWaits({ actor: actorOf(req) }));
+const bookingNoShow = handle(async (req) => {
+  const r = await require("../services/noShowService").markAbsent({ bookingId: idOf(req), actor: actorOf(req) });
+  audit.log({ req, action: "BOOKING_NO_SHOW", resource: "appointment", resourceId: r.bookingId });
+  return r;
+});
 const walkIn = handle(async (req) => {
   const b = req.body || {};
   const ticket = await queue.createWalkIn({
@@ -44,12 +61,23 @@ const walkIn = handle(async (req) => {
     gender: b.gender,
     reason: b.reason || b.symptoms,
     patientId: b.patientId ? Number(b.patientId) : null,
+    identity: { citizenId: b.citizenId, insuranceNumber: b.insuranceNumber, insuranceExpiry: b.insuranceExpiry, address: b.address },
     priority: b.priority,
     actor: actorOf(req),
   });
   audit.log({ req, action: "QUEUE_WALK_IN", resource: "queue-ticket", resourceId: ticket.id });
   return ticket;
 });
+const identity = () => require("../services/patientIdentityService");
+const patientIdentity = handle(async (req) => identity().getById(idOf(req)));
+const updatePatientIdentity = handle(async (req) => {
+  const r = await identity().updateById(idOf(req), req.body || {});
+  // Nhật ký chỉ ghi ai sửa hồ sơ nào, không ghi số giấy tờ
+  audit.log({ req, action: "PATIENT_IDENTITY_UPDATE", resource: "patient", resourceId: r.id });
+  return r;
+});
+const myIdentity = handle(async (req) => identity().getOwn(req.user.id));
+const updateMyIdentity = handle(async (req) => identity().updateOwn(req.user.id, req.body || {}));
 const searchPatients = handle(async (req) => queue.searchPatients({ q: req.query.q, actor: actorOf(req) }));
 const suggestWalkIn = handle(async (req) =>
   queue.suggestWalkInDoctors({ specialtyId: Number(req.query.specialtyId) || null, priority: req.query.priority || "NORMAL", actor: actorOf(req) }));
@@ -67,7 +95,7 @@ const noShow = handle(async (req) => queue.markNoShow({ ticketId: idOf(req), act
 const postpone = handle(async (req) => queue.postpone({ ticketId: idOf(req), actor: actorOf(req) }));
 const transfer = handle(async (req) => {
   const b = req.body || {};
-  const ticket = await queue.transferTicket({ ticketId: idOf(req), toDoctorId: b.toDoctorId ? Number(b.toDoctorId) : null, reason: b.reason, actor: actorOf(req) });
+  const ticket = await queue.transferTicket({ ticketId: idOf(req), toDoctorId: b.toDoctorId ? Number(b.toDoctorId) : null, reason: b.reason, patientConsent: b.patientConsent === true, actor: actorOf(req) });
   audit.log({ req, action: "QUEUE_TRANSFER", resource: "queue-ticket", resourceId: ticket.id, meta: { reason: b.reason, toDoctorId: ticket.doctorId } });
   return ticket;
 });
@@ -157,7 +185,17 @@ const createRoom = handle(async (req) => queue.createRoom(req.body || {}, actorO
 const updateRoom = handle(async (req) => queue.updateRoom(idOf(req), req.body || {}, actorOf(req)));
 const assignRoom = handle(async (req) => queue.assignRoom(req.body || {}, actorOf(req)));
 
+const checkInRules = handle(async () => ({ earlyMin: CONFIG.SELF_CHECKIN_EARLY_MIN, graceMin: CONFIG.GRACE_MIN, qrRequired: siteQr.qrRequired() }));
+const checkInQr = handle(async () => siteQr.currentCode());
+const sitePass = handle(async (req) => {
+  if (!siteQr.isValidCode((req.body || {}).code)) throw new QueueError("QR_EXPIRED", "Mã QR đã hết hạn, vui lòng quét lại mã đang hiện trên màn hình", 409);
+  return siteQr.issuePass();
+});
+
 module.exports = {
-  checkIn, todayBookings, todayTickets, walkIn, searchPatients, suggestWalkIn, heatmap, stats, etaAccuracyReport, callNext, call, start, finish, noShow, transfer, postpone, cancel, emergency,
+  checkInRules,
+  checkInQr,
+  sitePass,
+  checkIn, todayBookings, todayTickets, eventLog, longWaits, bookingNoShow, walkIn, searchPatients, patientIdentity, updatePatientIdentity, myIdentity, updateMyIdentity, suggestWalkIn, heatmap, stats, etaAccuracyReport, callNext, call, start, finish, noShow, transfer, postpone, cancel, emergency,
   doctorBoard, triageList, walkInBills, invoices, payInvoice, billWalkIn, myTickets, roomDisplay, tts, listRooms, createRoom, updateRoom, assignRoom,
 };

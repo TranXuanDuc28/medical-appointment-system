@@ -18,6 +18,8 @@ import DatePicker from "../../../../components/Input/DatePicker";
 import * as actions from "../../../../store/actions";
 import { LANGUAGE } from "../../../../utils/constant";
 import "./BookingModal.scss";
+import DraftNotice from "../../../../components/draft/DraftNotice";
+import { FormDraft, pickFields } from "../../../../utils/formDraft";
 
 const SELECT_STYLES = {
   control: (base, state) => ({
@@ -53,9 +55,12 @@ const SELECT_STYLES = {
   }),
 };
 
+const DRAFT_FIELDS = ["fullName", "phoneNumber", "email", "address", "reason", "birthday", "selectedGender"];
+
 class BookingModal extends Component {
   constructor(props) {
     super(props);
+    this.draft = new FormDraft("booking");
     this.state = {
       fullName: "",
       phoneNumber: "",
@@ -71,6 +76,15 @@ class BookingModal extends Component {
     };
   }
 
+  openDraft = () => {
+    const restored = this.draft.start("form", pickFields(this.state, DRAFT_FIELDS));
+    if (!restored) return;
+    const { birthday } = restored.data;
+    this.setState({ ...restored.data, birthday: birthday ? new Date(birthday) : "", draftAt: restored.at });
+  };
+
+  discardDraft = () => this.setState({ ...this.draft.discard(), draftAt: null });
+
   componentDidMount() {
     this.props.getGenders();
     this.syncPatientFields(this.props.patientInfo);
@@ -81,7 +95,8 @@ class BookingModal extends Component {
 
     this.onBookingConfirmed = () => {
       const isVi = this.props.language !== LANGUAGE.EN;
-      this.setState({ isSubmitting: false, reason: "" });
+      this.draft.clear();
+      this.setState({ isSubmitting: false, reason: "", draftAt: null });
       toast.success(
         isVi
           ? "Đặt lịch thành công! Vui lòng kiểm tra email để xác nhận."
@@ -142,6 +157,10 @@ class BookingModal extends Component {
   };
 
   componentDidUpdate(prevProps) {
+    // Bắt đầu nháp ở lần mở form đầu tiên (hoặc lần mở lại sau khi đã đặt xong)
+    if (this.props.isOpenModalBooking && !this.draft.key) this.openDraft();
+    else this.draft.keep(pickFields(this.state, DRAFT_FIELDS));
+
     if (
       this.props.language !== prevProps.language ||
       this.props.genders !== prevProps.genders
@@ -355,6 +374,7 @@ class BookingModal extends Component {
           </div>
 
           <div className="modal-booking-body">
+            <DraftNotice at={this.state.draftAt} onDiscard={this.discardDraft} en={language === "en"} />
             {/* Doctor & Appointment Slot Summary Card */}
             <div className="doctor-summary-card">
               <ProfileDoctor
@@ -508,8 +528,8 @@ class BookingModal extends Component {
               <ShieldCheck size={15} />
               <span>
                 {isVi
-                  ? "Bảo mật thông tin y khoa • Gửi mã FastTrack qua email"
-                  : "Medical-grade privacy • Instant FastTrack email pass"}
+                  ? "Bảo mật thông tin y khoa • Gửi mã check-in qua email"
+                  : "Medical-grade privacy • Check-in code by email"}
               </span>
             </div>
 

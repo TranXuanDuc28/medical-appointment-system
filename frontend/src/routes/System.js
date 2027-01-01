@@ -13,6 +13,7 @@ import ManageQuestion from "../containers/System/Question/ManageQuestion";
 import RbacManage from "../containers/System/Admin/RbacManage";
 import SettingsManage from "../containers/System/Admin/SettingsManage";
 import ManageAiTokens from "../containers/System/Admin/ManageAiTokens";
+import ManageCatalog from "../containers/System/Admin/ManageCatalog";
 import {
   getHomePathByRole,
   RoleRoute,
@@ -39,6 +40,12 @@ class System extends Component {
               <RoleRoute
                 path="/system/manage-doctor"
                 component={ManageDoctor}
+                allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
+                userInfo={userInfo}
+              />
+              <RoleRoute
+                path="/system/manage-catalog"
+                component={ManageCatalog}
                 allowedRoles={ROUTE_ROLES.ADMIN_ONLY}
                 userInfo={userInfo}
               />

@@ -5,6 +5,7 @@ import emailServices from "../services/emailServices";
 let emailQueue = null;
 let emailWorker = null;
 let queueConnectionOptions = null;
+const ENQUEUE_TIMEOUT_MS = 3000;
 
 // Helper to prepare PDF, generate PayOS link, and save medical record in background
 const prepareRemedyDataAndSaveHistory = async (data) => {
@@ -21,9 +22,8 @@ const prepareRemedyDataAndSaveHistory = async (data) => {
     logger.error("[Queue] Error generating PDF prescription:", pdfErr);
   }
 
-  // 2. Create PayOS Payment Link
-  logger.info(`[Queue] Creating PayOS payment link for booking ${data.bookingId}...`);
-  try {
+  // 2. Create PayOS Payment Link (chỉ khi gửi email và lượt khám có lịch hẹn; khách vãng lai trả tại quầy)
+  if (data.sendEmail !== false && data.bookingId) try {
     const payosRes = await doctorServices.createPayOSPaymentLink({
       bookingId: data.bookingId,
       amount: data.amount,
@@ -39,9 +39,9 @@ const prepareRemedyDataAndSaveHistory = async (data) => {
   logger.info(`[Queue] Saving encounter for booking ${data.bookingId}...`);
   try {
     const encounterService = require("../services/encounterService");
-    const visit = data.bookingId ? await db.Visit.findOne({ where: { bookingId: data.bookingId }, attributes: ["id"], raw: true }) : null;
+    const visit = data.visitId ? { id: data.visitId } : null;
     if (!visit) {
-      logger.error(`[Queue] Không có lượt khám cho booking ${data.bookingId}: không lưu được bệnh án`);
+      logger.error(`[Queue] Thiếu mã lượt khám: không lưu được bệnh án`);
     } else {
       // Không ghi đè PDF đã có bằng chuỗi rỗng khi lần này tạo PDF lỗi (document rỗng = giữ nguyên)
       await encounterService.saveEncounter({
@@ -63,7 +63,7 @@ const executeEmailDirectly = async (taskType, data) => {
       await emailServices.sendSimpleEmailDirect(data);
     } else if (taskType === "sendAttachment") {
       await prepareRemedyDataAndSaveHistory(data);
-      await emailServices.sendAttachmentDirect(data);
+      if (data.sendEmail !== false) await emailServices.sendAttachmentDirect(data);
     } else if (taskType === "sendEmailPaymentSuccess") {
       await emailServices.sendEmailPaymentSuccessDirect(data);
     } else if (taskType === "sendRescheduleEmail") {
@@ -96,7 +96,7 @@ export const initQueue = () => {
           await emailServices.sendSimpleEmailDirect(data);
         } else if (taskType === "sendAttachment") {
           await prepareRemedyDataAndSaveHistory(data);
-          await emailServices.sendAttachmentDirect(data);
+          if (data.sendEmail !== false) await emailServices.sendAttachmentDirect(data);
         } else if (taskType === "sendEmailPaymentSuccess") {
           await emailServices.sendEmailPaymentSuccessDirect(data);
         } else if (taskType === "sendRescheduleEmail") {
@@ -136,7 +136,8 @@ export const initQueue = () => {
 export const addEmailJob = async (taskType, data) => {
   if (emailQueue) {
     try {
-      await emailQueue.add(
+      // Redis tắt thì add() treo vô hạn chứ không báo lỗi, nên phải tự giới hạn thời gian chờ
+      const adding = emailQueue.add(
         taskType,
         { taskType, data },
         {
@@ -147,6 +148,21 @@ export const addEmailJob = async (taskType, data) => {
           },
         }
       );
+      let timer;
+      try {
+        await Promise.race([
+          adding,
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("Redis không phản hồi")), ENQUEUE_TIMEOUT_MS);
+          }),
+        ]);
+      } catch (err) {
+        // Nếu Redis sống lại sau đó thì bỏ job này, tránh gửi trùng email
+        adding.then((job) => job.remove()).catch(() => {});
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
       logger.info(`[Queue] Successfully queued job: ${taskType}`);
       return;
     } catch (err) {

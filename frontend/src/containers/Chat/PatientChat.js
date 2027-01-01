@@ -32,8 +32,7 @@ export default function PatientChat() {
   // Phiếu tóm tắt tiền khám từ trợ lý AI (nút "Gặp bác sĩ")
   const [handoffDraft, setHandoffDraft] = useState(() => {
     const soap = sessionStorage.getItem("lc_handoff_soap") || "";
-    // ô nhập là một dòng nên gộp các dòng lại
-    return soap.replace(/[*#]/g, "").replace(/\s*\n+\s*/g, " · ").slice(0, 900);
+    return soap.replace(/[*#]/g, "").replace(/\s*\n+\s*/g, "\n").trim().slice(0, 900);
   });
   const clearHandoff = useCallback(() => {
     sessionStorage.removeItem("lc_handoff_soap");
@@ -110,8 +109,8 @@ export default function PatientChat() {
         welcomeSub={t.selectPromptPatientSub}
         statContactsLabel={t.statPatientContacts}
         quickReplies={t.patientQuickReplies}
-        initialDraft={handoffDraft}
-        onDraftUsed={clearHandoff}
+        attachment={handoffDraft}
+        onClearAttachment={clearHandoff}
         showOfflineNotice={true}
         isGuest={!isLoggedInPatient}
         onLoginClick={() => setShowLoginModal(true)}

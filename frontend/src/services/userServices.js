@@ -2,6 +2,9 @@ import axios from "../axios";
 const registerUser = (data) => {
   return axios.post("/api/register", data);
 };
+const claimAccount = (data) => {
+  return axios.post("/api/claim-account", data);
+};
 const handleLoginApi = (email, password) => {
   return axios.post("/api/login", { email, password });
 };
@@ -136,6 +139,7 @@ export {
   editUsersServices,
   getAllCodeServices,
   postVerifyBookAppointment,
+  claimAccount,
   createNewSpecialty,
   getAllSpecialty,
   getAllDetailSpecialtyById,
@@ -159,3 +163,11 @@ export {
   getMedicalSummary,
   saveFCMTokenService,
 };
+
+export const getVisitRecord = (visitId, doctorId) => axios.get("/api/visit-record", { params: { visitId, doctorId } });
+
+export const getIcd10Codes = () => axios.get("/api/icd10");
+export const listAdminMedicines = () => axios.get("/api/admin/medicines");
+export const saveAdminMedicine = (id, data) => (id ? axios.put(`/api/admin/medicines/${id}`, data) : axios.post("/api/admin/medicines", data));
+export const listAdminIcd10 = () => axios.get("/api/admin/icd10");
+export const saveAdminIcd10 = (code, data) => (code ? axios.put(`/api/admin/icd10/${code}`, data) : axios.post("/api/admin/icd10", data));

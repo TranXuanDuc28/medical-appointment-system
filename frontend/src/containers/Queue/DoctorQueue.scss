@@ -312,6 +312,8 @@
 
       svg { color: #64748b; flex-shrink: 0; }
 
+      &.symptoms { align-items: flex-start; white-space: pre-line; }
+
       &.emg {
         background: #fee2e2;
         color: #991b1b;

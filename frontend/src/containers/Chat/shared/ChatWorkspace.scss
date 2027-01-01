@@ -1128,7 +1128,7 @@
 
 .cw-composer-form {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 7px;
 }
 
@@ -1157,10 +1157,15 @@
 .cw-input {
   flex: 1;
   min-width: 0;
-  height: 38px;
+  min-height: 38px;
+  max-height: 160px;
+  resize: none;
+  overflow-y: auto;
+  font-family: inherit;
+  line-height: 20px;
   border-radius: 10px;
   border: 1px solid #cbd5e1;
-  padding: 0 12px;
+  padding: 8px 12px;
   font-size: 13.5px;
   color: #0f172a;
   background: #f8fafc;
@@ -1841,3 +1846,44 @@
     transition: none !important;
   }
 }
+
+// Phiếu triệu chứng đính kèm tin nhắn (do trợ lý AI chuyển sang)
+.cw-summary-card {
+  margin-bottom: 8px;
+  padding: 9px 12px;
+  border: 1px solid #bfe3da;
+  border-radius: 10px;
+  background: #f1faf8;
+  font-size: 13px;
+  color: #334155;
+
+  p { margin: 6px 0 0; }
+}
+
+.cw-summary-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #0f766e;
+
+  b { margin-right: auto; }
+}
+
+.cw-summary-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #0f766e;
+  font-size: 12.5px;
+  cursor: pointer;
+
+  &.is-remove { color: #b91c1c; }
+}
+
+.cw-summary-body {
+  max-height: 140px;
+  overflow-y: auto;
+  white-space: pre-line;
+}
+
+.cw-summary-note { color: #64748b; font-size: 12px; }

@@ -25,3 +25,33 @@ test("lượt trả lời câu hỏi thêm: không hỏi lại, ghép với tri�
   assert.equal(d.needsClarification("hơi sưng, đau vừa", history), false);
   assert.equal(d.symptomText("hơi sưng, đau vừa", history), "tôi đau đầu gối. hơi sưng, đau vừa");
 });
+
+test("triệu chứng toàn thân không bị hỏi vị trí / sưng", () => {
+  for (const q of ["tôi mệt", "tôi bị sốt", "I feel dizzy"]) {
+    assert.doesNotMatch(d.clarifyReply("vi", q), /vị trí|sưng/, q);
+  }
+  assert.match(d.clarifyReply("vi", "tôi mệt và đau đầu gối"), /vị trí/);
+});
+
+test("không phân loại được thì không đoán khoa, không báo thiếu bác sĩ", async (t) => {
+  t.mock.method(require("../src/services/ai/triageService"), "triage", async () => ({ available: false }));
+  const copilot = require("../src/services/ai/lifecareCopilotService");
+  const res = await copilot.chat({ message: "tôi đau đầu gối 3 ngày nay" });
+  assert.equal(res.modelUsed, "dialog-no-specialty");
+  assert.doesNotMatch(res.reply, /chưa có bác sĩ|Cơ xương khớp/i);
+});
+
+test("đau tức ngực dữ dội lan ra tay được coi là cấp cứu, kể cả không dấu", () => {
+  const { detectRedFlag } = require("../src/services/ai/lifecareCopilotService");
+  assert.ok(detectRedFlag("tự nhiên đau tức ngực dữ dội lan ra tay trái"));
+  assert.ok(detectRedFlag("tu nhien tuc nguc du doi"));
+  assert.equal(detectRedFlag("dạo này hơi tức ngực khi leo cầu thang"), null);
+});
+
+test("luật chuyên khoa cho các nhóm mô hình không biết", () => {
+  const { ruleSpecialties } = require("../src/services/ai/copilotDialog");
+  assert.deepEqual(ruleSpecialties("con em 5 tuổi bị sốt với ho"), ["Nhi khoa"]);
+  assert.deepEqual(ruleSpecialties("em trễ kinh 2 tuần"), ["Sản Phụ khoa"]);
+  assert.deepEqual(ruleSpecialties("mắt em mờ dần"), ["Mắt & Khúc xạ"]);
+  assert.deepEqual(ruleSpecialties("đau đầu gối"), []);
+});

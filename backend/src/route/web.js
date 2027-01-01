@@ -7,6 +7,7 @@ import patientController from "../controllers/patientController";
 import specialtyController from "../controllers/specialtyController";
 import hospitalController from "../controllers/hospitalController";
 import medicineController from "../controllers/medicineController";
+import catalogController from "../controllers/catalogController";
 import chatController from "../controllers/chatController";
 import packageController from "../controllers/packageController";
 import facilityController from "../controllers/facilityController";
@@ -100,6 +101,7 @@ let initWebRoutes = (app) => {
   router.post("/api/chatbot/analyze-image", aiLimiter, chatbotController.analyzeImage);
   router.post("/api/chatbot/soap-summary", aiLimiter, chatbotController.soapSummary);
   router.post("/api/chatbot/quick-book", bookingLimiter, chatbotController.quickBook);
+  router.get("/api/chatbot/booking-status", chatbotController.bookingStatus);
   router.post("/api/chatbot/feedback", chatbotController.submitFeedback);
   // Thông báo của chính người dùng (nhắc hẹn, sắp đến lượt...)
   router.get("/api/notifications", notificationController.list);
@@ -109,12 +111,19 @@ let initWebRoutes = (app) => {
   // Hàng đợi khám bệnh (quyền kiểm bởi accessControl theo accessRules + kiểm tra chủ vé/bác sĩ trong queueService)
   router.post("/api/queue/check-in", queueController.checkIn);
   router.get("/api/queue/today-bookings", queueController.todayBookings);
+  router.post("/api/queue/bookings/:id/no-show", queueController.bookingNoShow);
   router.get("/api/queue/today-tickets", queueController.todayTickets);
+  router.get("/api/queue/long-waits", queueController.longWaits);
+  router.get("/api/queue/event-log", queueController.eventLog);
   router.post("/api/queue/walk-in", queueController.walkIn);
   router.get("/api/queue/walk-in/suggest", queueController.suggestWalkIn);
   router.get("/api/queue/heatmap", queueController.heatmap);
   router.get("/api/queue/triage", queueController.triageList);
   router.get("/api/queue/patients/search", queueController.searchPatients);
+  router.get("/api/queue/patients/:id/identity", queueController.patientIdentity);
+  router.put("/api/queue/patients/:id/identity", queueController.updatePatientIdentity);
+  router.get("/api/patient/identity", queueController.myIdentity);
+  router.put("/api/patient/identity", queueController.updateMyIdentity);
   router.get("/api/queue/billing/walk-in", queueController.walkInBills);
   router.get("/api/billing/invoices", queueController.invoices);
   router.post("/api/billing/invoices/:id/pay", queueController.payInvoice);
@@ -135,6 +144,9 @@ let initWebRoutes = (app) => {
   router.post("/api/queue/tickets/:id/bill", queueController.billWalkIn);
   router.post("/api/queue/tickets/:id/cancel", queueController.cancel);
   router.get("/api/queue/my-tickets", queueController.myTickets);
+  router.get("/api/queue/checkin-rules", queueController.checkInRules);
+  router.get("/api/queue/checkin-qr", queueController.checkInQr);
+  router.post("/api/queue/site-pass", queueController.sitePass);
   router.get("/api/queue/rooms/:roomId/display", queueController.roomDisplay);
   router.get("/api/queue/tts", queueController.tts);
   router.get("/api/queue/rooms", queueController.listRooms);
@@ -154,6 +166,7 @@ let initWebRoutes = (app) => {
   router.put("/api/rbac/users/:id/active", rbacController.setActive);
   router.get("/api/rbac/audit-logs", rbacController.auditLogs);
   router.post("/api/register", authLimiter, userController.handleRegister);
+  router.post("/api/claim-account", authLimiter, userController.handleClaimAccount);
   router.post("/api/login", authLimiter, userController.handleLogin);
   router.post("/api/login-google", authLimiter, userController.handleLoginGoogle);
   router.post("/api/login-facebook", authLimiter, userController.handleLoginFacebook);
@@ -259,6 +272,7 @@ let initWebRoutes = (app) => {
     "/api/get-list-patient-for-doctor",
     doctorController.getListPatientForDoctor
   );
+  router.get("/api/visit-record", doctorSelf((req) => req.query && req.query.doctorId), doctorController.getVisitRecord);
   router.post(
     "/api/send-remedy",
     doctorSelf((req) => req.body && req.body.doctorId),
@@ -273,6 +287,13 @@ let initWebRoutes = (app) => {
   router.get("/api/check-paid", doctorController.getListGDPR);
   // Medicine routes
   router.get("/api/get-medicines", medicineController.getAllMedicine);
+  router.get("/api/icd10", catalogController.activeCodes);
+  router.get("/api/admin/medicines", catalogController.listMedicines);
+  router.post("/api/admin/medicines", catalogController.createMedicine);
+  router.put("/api/admin/medicines/:id", catalogController.updateMedicine);
+  router.get("/api/admin/icd10", catalogController.listCodes);
+  router.post("/api/admin/icd10", catalogController.createCode);
+  router.put("/api/admin/icd10/:code", catalogController.updateCode);
 
   // PayOS & Casso webhook: cập nhật trạng thái booking khi nhận được giao dịch thanh toán
   router.post("/api/payos/webhook", doctorController.handlePayOSWebhook);
@@ -281,6 +302,8 @@ let initWebRoutes = (app) => {
   router.post("/api/send-payment", doctorController.sendPayment);
   // router.post("/api/save-msg", chatController.saveMsg);
   router.get("/api/chat/contacts", chatController.getContacts);
+  router.get("/api/chat/unread", chatController.getUnread);
+  router.post("/api/chat/read/:peerId", chatController.markRead);
   router.get("/api/get-msg/:receiverId", chatController.getMsg);
   router.post("/api/del-msg/:id", chatController.delMsg);
 

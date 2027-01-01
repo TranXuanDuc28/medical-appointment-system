@@ -157,6 +157,19 @@ const getStats = async ({ from, to } = {}) => {
     `SELECT t.doctor_id AS doctorId, ${cols()} ${base} GROUP BY t.doctor_id ORDER BY done DESC, total DESC LIMIT 50`,
     params()
   );
+  // Người đặt lịch mà không hề đến thì không có lượt khám: đếm thêm từ lịch hẹn để tỷ lệ vắng mặt không bị thấp giả
+  const absent = await query(
+    `SELECT DATE_FORMAT(a.work_date, '%Y-%m-%d') AS date, a.doctor_id AS doctorId, COUNT(*) AS n FROM appointments a
+      WHERE a.status = 'NO_SHOW' AND a.work_date BETWEEN ? AND ? AND NOT EXISTS (SELECT 1 FROM visits v WHERE v.appointment_id = a.id)
+      GROUP BY a.work_date, a.doctor_id`,
+    params()
+  );
+  const addAbsent = (row, list) => ({ ...row, noShow: num(row.noShow) + list.reduce((sum, x) => sum + num(x.n), 0) });
+  for (const x of absent) {
+    if (!byDay.some((r) => r.date === x.date)) byDay.push({ date: x.date });
+    if (!byDoctor.some((r) => Number(r.doctorId) === Number(x.doctorId))) byDoctor.push({ doctorId: x.doctorId });
+  }
+  byDay.sort((a, b) => a.date.localeCompare(b.date));
   const names = byDoctor.length
     ? await query("SELECT id, first_name AS firstName, last_name AS lastName FROM users WHERE id IN (?)", [byDoctor.map((d) => d.doctorId)])
     : [];
@@ -170,9 +183,9 @@ const getStats = async ({ from, to } = {}) => {
   });
   return {
     from: range.from, to: range.to, days: range.days,
-    totals: shape(totals || {}),
-    byDay: byDay.map((r) => ({ date: r.date, ...shape(r) })),
-    byDoctor: byDoctor.map((r) => ({ doctorId: Number(r.doctorId), name: nameOf.get(Number(r.doctorId)) || null, ...shape(r) })),
+    totals: shape(addAbsent(totals || {}, absent)),
+    byDay: byDay.map((r) => ({ date: r.date, ...shape(addAbsent(r, absent.filter((x) => x.date === r.date))) })),
+    byDoctor: byDoctor.map((r) => ({ doctorId: Number(r.doctorId), name: nameOf.get(Number(r.doctorId)) || null, ...shape(addAbsent(r, absent.filter((x) => Number(x.doctorId) === Number(r.doctorId)))) })),
   };
 };
 

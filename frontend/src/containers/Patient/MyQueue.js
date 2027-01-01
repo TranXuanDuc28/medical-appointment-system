@@ -1,3 +1,4 @@
+import { showConfirm } from "../../components/dialog/dialog";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Redirect, Link } from "react-router-dom";
@@ -27,7 +28,9 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { QRCodeSVG } from "qrcode.react";
+import { getSitePass, SITE_PASS_EVENT } from "../../utils/sitePass";
 import moment from "moment";
+import WaitReminder from "./WaitReminder";
 import HomeHeader from "../HomePage/HomeHeader";
 import HomeFooter from "../HomePage/HomeFooter";
 import queueApi from "../../services/queueServices";
@@ -143,6 +146,15 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
           </div>
         )}
 
+        {t.appointmentAt && (
+          <div className="mq-appt">
+            <CalendarCheck size={14} />
+            {isVi ? "Giờ hẹn của bạn:" : "Your appointment:"} <b>{formatHm(t.appointmentAt)}</b>
+          </div>
+        )}
+
+        <WaitReminder ticket={t} isVi={isVi} />
+
         {/* Live ETA 3-Tile Metrics */}
         {t.status === "WAITING" && (
           <>
@@ -170,6 +182,10 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
               </div>
             </div>
             <div className="mq-eta-note">
+              {t.heldForSlot &&
+                (isVi
+                  ? "Bạn đến sớm nên tính theo giờ hẹn; bác sĩ trống có thể gọi sớm hơn. "
+                  : "You are early, so this follows your appointment time; you may be called sooner. ")}
               {isVi ? "Ước lượng:" : "Basis:"}{" "}
               {ETA_BASIS_LABEL[t.etaBasis] || "—"}
               {range
@@ -195,7 +211,7 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
               <span className="qr-kicker">
                 <QrCode size={14} />
                 <span>
-                  {isVi ? "MÃ CHECK-IN FASTTRACK" : "FASTTRACK QR PASS"}
+                  {isVi ? "MÃ CHECK-IN" : "CHECK-IN QR CODE"}
                 </span>
               </span>
               <div className="qr-code-val">
@@ -214,6 +230,7 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
         {/* Waiting Actions */}
         {t.status === "WAITING" && (
           <div className="mq-actions">
+            {t.behindCount > 0 && (
             <button
               type="button"
               className="btn-mq-postpone"
@@ -222,7 +239,7 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
             >
               <Clock size={14} />
               <span>
-                {isVi ? "Dời lượt (nhường 2 người)" : "Postpone (yield 2 spots)"}
+                {isVi ? `Dời lượt (nhường ${Math.min(t.behindCount, 2)} người)` : `Postpone (yield ${Math.min(t.behindCount, 2)})`}
                 {(t.postponedCount || 0) > 0
                   ? isVi
                     ? ` · đã dời ${t.postponedCount}/${MAX_POSTPONE}`
@@ -230,6 +247,7 @@ function TicketCard({ t, onAct, busy, highlight, isVi }) {
                   : ""}
               </span>
             </button>
+            )}
             <button
               type="button"
               className="btn-mq-cancel"
@@ -267,6 +285,30 @@ export default function MyQueue() {
   const [flashId, setFlashId] = useState(null);
   const loadingRef = useRef(false);
 
+  // Mốc check-in sớm / đến trễ (quản trị đổi được trong phần cài đặt)
+  const [rules, setRules] = useState({ earlyMin: 60, graceMin: 15, qrRequired: true });
+  // Đã quét mã QR tại sảnh chưa (vẽ lại khi vừa đổi được giấy thông hành)
+  const [, setPassTick] = useState(0);
+  useEffect(() => {
+    const onPass = () => setPassTick((n) => n + 1);
+    window.addEventListener(SITE_PASS_EVENT, onPass);
+    return () => window.removeEventListener(SITE_PASS_EVENT, onPass);
+  }, []);
+  const needScan = rules.qrRequired && !getSitePass();
+  // lịch chưa xác nhận email thì chưa check-in được, đếm riêng cho khỏi hiểu nhầm
+  const awaitingEmailOnly = bookings.length > 0 && bookings.every((b) => b.statusCode === "HELD");
+  const toCheckIn = awaitingEmailOnly ? bookings.length : bookings.filter((b) => b.statusCode !== "HELD").length;
+  useEffect(() => {
+    if (!loggedIn) return;
+    Promise.resolve(queueApi.checkInRules && queueApi.checkInRules())
+      .then((r) => r && r.ok && r.data && setRules(r.data))
+      .catch(() => {});
+  }, [loggedIn]);
+  const earlyText =
+    rules.earlyMin % 60 === 0 && rules.earlyMin > 0
+      ? `${rules.earlyMin / 60} ${isVi ? "giờ" : "h"}`
+      : `${rules.earlyMin} ${isVi ? "phút" : "min"}`;
+
   const load = useCallback(
     async (isManual = false) => {
       if (!patient || loadingRef.current) return;
@@ -294,7 +336,9 @@ export default function MyQueue() {
         setBookings(
           (ar.data || []).filter(
             (b) =>
-              moment(+b.time).isSame(moment(), "day") &&
+              // chỉ lịch còn hiệu lực: đã huỷ/hết hạn/vắng mặt thì không còn gì để check-in
+            ["HELD", "CONFIRMED"].includes(b.statusCode) &&
+            moment(+b.time).isSame(moment(), "day") &&
               !ticketBookingIds.has(String(b.id))
           )
         );
@@ -346,11 +390,18 @@ export default function MyQueue() {
   const act = async (kind, t) => {
     if (
       kind === "cancel" &&
-      !window.confirm(
-        isVi
+      !(await showConfirm(isVi
           ? `Huỷ vé ${t.displayNo}? Bạn sẽ phải check-in lại nếu vẫn muốn khám.`
-          : `Cancel ticket ${t.displayNo}? You will need to check in again to be seen.`
-      )
+          : `Cancel ticket ${t.displayNo}? You will need to check in again to be seen.`, { danger: true }))
+    ) {
+      return;
+    }
+    const yieldTo = Math.min(t.behindCount || 0, 2);
+    if (
+      kind === "postpone" &&
+      !(await showConfirm(isVi
+          ? `Bạn sẽ nhường ${yieldTo} người phía sau vào khám trước, nên phải chờ lâu hơn. Số ${t.displayNo} giữ nguyên. Mỗi vé chỉ dời được 2 lần. Bạn muốn dời lượt?`
+          : `You will let ${yieldTo} patient(s) behind you go first, so your wait gets longer. Number ${t.displayNo} stays the same. A ticket can be postponed twice. Postpone?`))
     ) {
       return;
     }
@@ -380,7 +431,8 @@ export default function MyQueue() {
   const checkIn = async (b) => {
     if (busy) return;
     setBusy(true);
-    const res = await queueApi.checkIn(b.id);
+    const sitePass = getSitePass();
+    const res = await queueApi.checkIn(sitePass ? { bookingId: b.id, sitePass } : b.id);
     setBusy(false);
     if (res.ok) {
       toast.success(
@@ -441,8 +493,8 @@ export default function MyQueue() {
           <div className="mq-hero-left">
             <span className="mq-script-tagline">
               {isVi
-                ? "Tiếp đón ưu tiên FastTrack"
-                : "FastTrack Priority Check-in"}
+                ? "Tiếp đón ưu tiên"
+                : "Priority Check-in"}
             </span>
             <h1>
               {isVi
@@ -504,8 +556,10 @@ export default function MyQueue() {
               </div>
               <div className="stat-sep" aria-hidden="true" />
               <div className="stat-cell">
-                <strong>{bookings.length}</strong>
-                <span>{isVi ? "Chưa check-in" : "To check-in"}</span>
+                <strong>{toCheckIn}</strong>
+                <span>
+                  {awaitingEmailOnly ? (isVi ? "Chờ xác nhận" : "Unconfirmed") : isVi ? "Chưa check-in" : "To check-in"}
+                </span>
               </div>
               <div className="stat-sep" aria-hidden="true" />
               <div className="stat-cell">
@@ -550,8 +604,8 @@ export default function MyQueue() {
               </h3>
               <p>
                 {isVi
-                  ? "Khi bạn có lịch hẹn khám trong ngày và đã xác nhận qua email, vé điện tử FastTrack và số thứ tự trực tiếp sẽ xuất hiện tại đây."
-                  : "Once you have a confirmed appointment for today, your FastTrack digital pass and live queue tracker will appear here."}
+                  ? "Khi bạn có lịch hẹn khám trong ngày và đã xác nhận qua email, vé điện tử và số thứ tự trực tiếp sẽ xuất hiện tại đây."
+                  : "Once you have a confirmed appointment for today, your digital pass and live queue tracker will appear here."}
               </p>
               <div className="empty-actions">
                 <Link to="/doctors" className="btn-mq-primary">
@@ -596,7 +650,9 @@ export default function MyQueue() {
             <section className="mq-section-block">
               <div className="mq-sec-head">
                 <h2>
-                  {isVi
+                  {awaitingEmailOnly
+                    ? isVi ? "Lịch hẹn hôm nay — Chờ xác nhận" : "Today's Appointments — Awaiting Confirmation"
+                    : isVi
                     ? "Lịch hẹn hôm nay — Chưa check-in"
                     : "Today's Appointments — Pending Check-in"}
                 </h2>
@@ -626,17 +682,27 @@ export default function MyQueue() {
                         <strong>{b.status}</strong>
                       </div>
                       <p className="booking-hint">
-                        {isVi
-                          ? "Tự check-in được từ 1 giờ trước giờ hẹn; hoặc đưa mã QR cho lễ tân."
-                          : "Self check-in opens 1 hour before your slot, or show this QR code at reception."}
+                        {b.statusCode === "HELD"
+                          ? isVi
+                            ? "Lịch đang được giữ chỗ. Vui lòng bấm xác nhận trong email, quá hạn lịch sẽ tự hủy."
+                            : "This slot is only on hold. Confirm it from the email we sent, or it will be cancelled."
+                          : needScan
+                          ? isVi
+                            ? `Check-in từ ${earlyText} trước hẹn: quét mã ở sảnh, hoặc đưa mã này cho lễ tân.`
+                            : `Check in from ${earlyText} before your slot: scan the lobby code, or show this one at reception.`
+                          : isVi
+                          ? `Tự check-in được từ ${earlyText} trước giờ hẹn; hoặc đưa mã QR cho lễ tân.`
+                          : `Self check-in opens ${earlyText} before your slot, or show this QR code at reception.`}
                       </p>
                     </div>
 
+                    {b.statusCode !== "HELD" && (
                     <div className="booking-right-act">
                       <div className="booking-qr-wrap">
                         <QRCodeSVG value={checkInPayload(b.id)} size={82} />
                       </div>
-                      <button
+                      {!needScan && (
+                        <button
                         type="button"
                         className="btn-mq-checkin"
                         disabled={busy}
@@ -649,7 +715,9 @@ export default function MyQueue() {
                             : "I'm Here — Check In"}
                         </span>
                       </button>
+                      )}
                     </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -693,7 +761,7 @@ export default function MyQueue() {
         <aside className="mq-sidebar">
           <div className="mq-side-card is-sage">
             <span className="side-eyebrow">
-              {isVi ? "HƯỚNG DẪN FASTTRACK" : "FASTTRACK GUIDE"}
+              {isVi ? "HƯỚNG DẪN CHECK-IN" : "CHECK-IN GUIDE"}
             </span>
             <h3>
               {isVi
@@ -705,12 +773,12 @@ export default function MyQueue() {
                 <span className="step-num">01</span>
                 <div>
                   <strong>
-                    {isVi ? "Check-in trước 1 giờ" : "Check in up to 1h early"}
+                    {isVi ? `Check-in từ ${earlyText} trước hẹn` : `Check in from ${earlyText} before your slot`}
                   </strong>
                   <span>
                     {isVi
-                      ? "Bấm Check-in trên web hoặc quét mã QR ngay tại sảnh lễ tân."
-                      : "Tap Check-in here or scan your QR code at the reception kiosk."}
+                      ? `Đến bệnh viện, quét mã QR ở sảnh để check-in hoặc đưa mã cho lễ tân. Đến trễ quá ${rules.graceMin} phút, bạn vẫn được khám nhưng xếp theo giờ đến.`
+                      : `At the hospital, scan the lobby QR code to check in or show your code at reception. If you are more than ${rules.graceMin} minutes late, you are still seen but queued by arrival time.`}
                   </span>
                 </div>
               </li>

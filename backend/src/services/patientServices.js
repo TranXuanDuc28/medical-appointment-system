@@ -28,6 +28,7 @@ let postBookAppointmentServices = async (data) => {
       doctorName: data.doctorName,
       language: data.language,
       redirectLink: buildUrlEmail(booking.doctorId, booking.token),
+      holdMinutes: result.holdMinutes,
     });
   } catch (emailError) {
     logger.error("[Booking] Gửi email xác nhận lỗi, nhả slot:", emailError.message);

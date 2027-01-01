@@ -59,6 +59,15 @@ let handleRegister = async (req, res) => {
     users: userData.users ? userData.users : {},
   });
 };
+let handleClaimAccount = async (req, res) => {
+  try {
+    const accountClaimService = require("../services/accountClaimService");
+    return res.status(200).json(await accountClaimService.claim(req.body || {}));
+  } catch (e) {
+    require("../utils/logger").error("[ClaimAccount]", e);
+    return res.status(500).json({ errCode: -1, errMessage: "Không đặt được mật khẩu lúc này!" });
+  }
+};
 let handleLogin = async (req, res) => {
   let email = req.body.email;
   let password = req.body.password;
@@ -249,6 +258,7 @@ let saveFCMToken = async (req, res) => {
 };
 module.exports = {
   handleRegister: handleRegister,
+  handleClaimAccount: handleClaimAccount,
   handleLogin: handleLogin,
   handleLoginGoogle: handleLoginGoogle,
   handleLoginFacebook: handleLoginFacebook,

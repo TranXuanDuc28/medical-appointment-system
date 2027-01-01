@@ -9,6 +9,7 @@ import Lightbox from "react-image-lightbox";
 import "react-image-lightbox/style.css";
 import TableManageUser from "./TableManageUser";
 import { toast } from "react-toastify";
+import { Users } from "lucide-react";
 class UserRedux extends Component {
   constructor(props) {
     super(props);
@@ -304,9 +305,17 @@ class UserRedux extends Component {
     // console.log("roles",roles)
     // console.log(this.state.previewImageUrl)
     return (
-      <div className="container py-4">
-        <div className="title text-center my-4 fw-bold text-primary" style={{ fontSize: "24px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-          <FormattedMessage id="manage-user.title" />
+      <div className="um-page">
+        <div className="um-header">
+          <div className="um-header-icon"><Users size={22} /></div>
+          <div>
+            <h2><FormattedMessage id="manage-user.title" /></h2>
+            <p>
+              {language === LANGUAGE.VI
+                ? "Tạo tài khoản, sửa thông tin và phân vai trò cho nhân viên, bác sĩ, bệnh nhân."
+                : "Create accounts, edit details and assign roles to staff, doctors and patients."}
+            </p>
+          </div>
         </div>
         <div className="col-12">
           {isGenderLoading === true ? (

@@ -134,9 +134,17 @@ class VerifyEmail extends Component {
                 <div className="verify-body">
                   <p className="verify-desc">
                     {isVi
-                      ? "Lịch khám của bạn đã được ghi nhận trên hệ thống Bệnh viện Đa khoa Quốc tế Life Care. Trong ngày khám, bạn có thể tự check-in trước 1 giờ hoặc quét mã QR tại sảnh lễ tân FastTrack."
-                      : "Your appointment is confirmed at Life Care International General Hospital. On your visit day, you can self check-in 1 hour before your slot or scan your FastTrack QR code at reception."}
+                      ? "Lịch khám của bạn đã được ghi nhận trên hệ thống Bệnh viện Đa khoa Quốc tế Life Care. Trong ngày khám, bạn đến bệnh viện và quét mã QR tại sảnh để check-in (từ 1 giờ trước hẹn), hoặc đưa mã lịch hẹn cho lễ tân."
+                      : "Your appointment is confirmed at Life Care International General Hospital. On your visit day, you can self check-in from 1 hour before your slot or scan your QR code at reception."}
                   </p>
+
+                  {!this.props.isLoggedInPatient && (
+                    <p className="verify-desc">
+                      {isVi
+                        ? "Chưa có mật khẩu? Chọn Đăng ký bằng đúng email đã đặt lịch, chúng tôi sẽ gửi link đặt mật khẩu."
+                        : "No password yet? Register with the email you booked with and we will send you a link to set one."}
+                    </p>
+                  )}
 
                   <div className="verify-actions">
                     <button
@@ -215,13 +223,14 @@ class VerifyEmail extends Component {
         </main>
 
         <HomeFooter />
-        <LoginModal
-          isOpen={this.state.showLoginModal}
-          onClose={() =>
-            this.setState({ showLoginModal: false, pendingRoute: null })
-          }
-          onLoginSuccess={this.handleLoginSuccess}
-        />
+        {this.state.showLoginModal && (
+          <LoginModal
+            onClose={() =>
+              this.setState({ showLoginModal: false, pendingRoute: null })
+            }
+            onLoginSuccess={this.handleLoginSuccess}
+          />
+        )}
       </div>
     );
   }

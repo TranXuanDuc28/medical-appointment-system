@@ -9,7 +9,7 @@ import Coordinator from "./Coordinator";
 jest.mock("../../services/queueServices", () => ({
   __esModule: true,
   default: {
-    heatmap: jest.fn(), stats: jest.fn(), roomDisplay: jest.fn(), transfer: jest.fn(),
+    heatmap: jest.fn(), stats: jest.fn(), roomDisplay: jest.fn(), transfer: jest.fn(), longWaits: jest.fn(() => Promise.resolve({ ok: true, data: { thresholdMin: 30, items: [] } })),
     etaAccuracy: jest.fn(), feedbackSummary: jest.fn(),
   },
 }));
@@ -39,7 +39,7 @@ test("mặc định hiện bản đồ nhiệt: mỗi phòng một thẻ, có m�
   expect(queueApi.heatmap).toHaveBeenCalled();
   expect(box.textContent).toContain("Phòng 1");
   expect(box.textContent).toContain("Phòng 2");
-  expect(box.querySelectorAll(".co-tabs button").length).toBe(4);
+  expect(box.querySelectorAll(".co-tabs button").length).toBe(5);
   expect(tabBtn("Bản đồ nhiệt phòng khám").className).toBe("on");
 });
 

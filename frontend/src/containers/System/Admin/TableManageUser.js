@@ -1,3 +1,4 @@
+import { showConfirm } from "../../../components/dialog/dialog";
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import * as action from "../../../store/actions";
@@ -40,7 +41,7 @@ class TableManageUser extends Component {
     }
   }
 
-  handleDeleteUsers = (item) => {
+  handleDeleteUsers = async (item) => {
     let { language } = this.props;
     let name =
       `${item.firstName || ""} ${item.lastName || ""}`.trim() || item.email;
@@ -48,7 +49,7 @@ class TableManageUser extends Component {
       language === LANGUAGE.VI
         ? `Bạn có chắc chắn muốn xóa người dùng "${name}" không?`
         : `Are you sure you want to delete user "${name}"?`;
-    if (window.confirm(confirmMsg)) {
+    if (await showConfirm(confirmMsg, { danger: true })) {
       this.props.deleteUser(item.id);
     }
   };
@@ -234,9 +235,14 @@ class TableManageUser extends Component {
     let displayedUsers = filteredUsers.slice(startIndex, startIndex + pageSize);
 
     return (
-      <div className="table-manage-user-wrapper mt-4">
-        <div className="table-header-toolbar card border-0 shadow-sm mb-3">
-          <div className="card-body p-3">
+      <div className="table-manage-user-wrapper">
+        <div className="um-list-head">
+          <h3>
+            {language === LANGUAGE.VI ? "Danh sách người dùng" : "Users"} <span>({totalUsers})</span>
+          </h3>
+        </div>
+        <div className="table-header-toolbar">
+          <div>
             <div className="row g-2 align-items-center">
               <div className="col-md-5">
                 <div className="input-group input-group-sm">
@@ -341,7 +347,7 @@ class TableManageUser extends Component {
           </div>
         </div>
 
-        <div className="table-responsive card border-0 shadow-sm rounded-3">
+        <div className="table-responsive">
           <table id="tableManageUser" className="table align-middle mb-0">
             <thead>
               <tr>

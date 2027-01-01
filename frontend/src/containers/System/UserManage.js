@@ -1,3 +1,4 @@
+import { showAlert } from "../../components/dialog/dialog";
 import React, { Component } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { connect } from 'react-redux';
@@ -54,7 +55,7 @@ class UserManage extends Component {
             let response = await createNewUsersServices(data);
            
             if(response && response.errCode !==0){
-                alert(response.errMessage)
+                showAlert(response.errMessage)
                
             }else{
                 await this.getAllUsers();
@@ -74,7 +75,7 @@ class UserManage extends Component {
             if(response && response.errCode === 0){
                 await this.getAllUsers();
             }else{
-                alert(response.errMessage)
+                showAlert(response.errMessage)
             }
         } catch (error) {
             console.log(error);
@@ -93,7 +94,7 @@ class UserManage extends Component {
             if(response && response.errCode === 0){
                 await this.getAllUsers();
             }else{
-                alert(response.errMessage)
+                showAlert(response.errMessage)
             }
         } catch (error) {
             console.log(error)

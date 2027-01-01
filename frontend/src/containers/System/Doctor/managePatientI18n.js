@@ -76,6 +76,7 @@ export const MANAGE_PATIENT_COPY = {
     priorityBadge: "Ưu tiên",
     recordedDiagnosis: "Chẩn đoán",
     noAddress: "Chưa cập nhật địa chỉ",
+    symptomsLabel: "Lý do khám",
     noPhone: "Chưa có SĐT",
 
     // Actions
@@ -164,7 +165,9 @@ export const MANAGE_PATIENT_COPY = {
 
     secPrescription: "Danh mục thuốc chỉ định điều trị",
     prescriptionOptionalHint: "Có thể gửi kết luận không kê thuốc nếu bệnh nhân chỉ khám tư vấn",
-    quickDosageLabel: "Gợi ý liều dùng nhanh:",
+    quickDosageFor: (name) => `Gợi ý cho ${name}:`,
+    quickDosagePickRow: "Bấm vào ô liều dùng của thuốc cần điền để xem gợi ý.",
+    quickDosageNone: "Dạng thuốc này không có gợi ý, vui lòng tự ghi liều.",
     quickDosageTitle: "Bấm để áp dụng nhanh liều dùng này",
     medColIndex: "STT",
     medColName: "Tên thuốc & Quy cách",
@@ -175,17 +178,20 @@ export const MANAGE_PATIENT_COPY = {
     medColPrice: "Đơn giá",
     medColTotal: "Thành tiền",
     medColRemove: "Xóa",
-    phDosage: "VD: 1 viên x 2 lần/ngày (sau ăn)",
-    phMedNote: "VD: Sau ăn",
+    phExample: "VD:",
+    phDosageFree: "Ghi liều dùng theo chỉ định",
+    phMedNote: "VD: Ngưng nếu đau dạ dày",
     defaultUnit: "viên",
     unitPrefix: "Đơn vị",
     emptyPrescription: "Chưa kê đơn thuốc. Bạn có thể tìm và chọn thuốc ở ô bên trên hoặc gửi hóa đơn chỉ tính phí khám.",
     feeExam: "Phí khám bệnh chuyên khoa",
     feeMedicine: "Tiền thuốc điều trị theo đơn",
     feeTotal: "TỔNG VIỆN PHÍ (Phí khám + Tiền thuốc)",
-    btnSendRemedy: "Gửi đơn thuốc & Hóa đơn viện phí",
-    btnUpdateRemedy: "Cập nhật đơn & Gửi lại hóa đơn",
-    btnSendingRemedy: "Đang xử lý & gửi đơn...",
+    btnFinishExam: "Hoàn thành khám",
+    lblSendEmail: "Gửi đơn thuốc và hoá đơn qua email",
+    toastSaved: "Đã lưu bệnh án và hoá đơn.",
+    btnUpdateRemedy: "Lưu thay đổi",
+    btnSendingRemedy: "Đang lưu...",
     btnCancel: "Hủy bỏ",
 
     valNameRequired: "Vui lòng nhập họ và tên bệnh nhân!",
@@ -195,7 +201,6 @@ export const MANAGE_PATIENT_COPY = {
     valDosageRequired: (name) =>
       `Thuốc "${name}" chưa có liều dùng/cách dùng. Vui lòng nhập hướng dẫn trước khi gửi!`,
     toastMedExists: (name) => `Thuốc "${name}" đã có trong toa thuốc!`,
-    toastPickMedFirst: "Vui lòng chọn thuốc vào toa trước khi chọn liều dùng gợi ý!",
     toastAppliedDosage: (name) => `Đã áp dụng liều dùng cho thuốc: ${name}`,
 
     // MedicalSummaryModal
@@ -275,6 +280,7 @@ export const MANAGE_PATIENT_COPY = {
     priorityBadge: "Priority",
     recordedDiagnosis: "Diagnosis",
     noAddress: "No address provided",
+    symptomsLabel: "Reason for visit",
     noPhone: "No phone",
 
     // Actions
@@ -363,7 +369,9 @@ export const MANAGE_PATIENT_COPY = {
 
     secPrescription: "Prescribed Medications",
     prescriptionOptionalHint: "You may submit consultation conclusions without medication",
-    quickDosageLabel: "Quick dosage presets:",
+    quickDosageFor: (name) => `Presets for ${name}:`,
+    quickDosagePickRow: "Click the dosage box of a medicine to see presets.",
+    quickDosageNone: "No preset for this form, please type the dosage.",
     quickDosageTitle: "Click to apply this dosage preset",
     medColIndex: "#",
     medColName: "Medicine & Details",
@@ -374,17 +382,20 @@ export const MANAGE_PATIENT_COPY = {
     medColPrice: "Unit Price",
     medColTotal: "Subtotal",
     medColRemove: "Del",
-    phDosage: "e.g., 1 tablet x 2/day (after meal)",
-    phMedNote: "e.g., After meal",
+    phExample: "e.g.,",
+    phDosageFree: "Type the prescribed dosage",
+    phMedNote: "e.g., Stop if stomach pain",
     defaultUnit: "tab",
     unitPrefix: "Unit",
     emptyPrescription: "No medications added yet. Search and select a medicine above, or submit consultation fee only.",
     feeExam: "Specialist Consultation Fee",
     feeMedicine: "Prescribed Medication Subtotal",
     feeTotal: "TOTAL HOSPITAL FEE (Consultation + Medication)",
-    btnSendRemedy: "Submit Prescription & Invoice",
-    btnUpdateRemedy: "Update Prescription & Resend Invoice",
-    btnSendingRemedy: "Processing & sending...",
+    btnFinishExam: "Complete visit",
+    lblSendEmail: "Email the prescription and invoice",
+    toastSaved: "Medical record and invoice saved.",
+    btnUpdateRemedy: "Save changes",
+    btnSendingRemedy: "Saving...",
     btnCancel: "Cancel",
 
     valNameRequired: "Please enter the patient's full name!",
@@ -394,7 +405,6 @@ export const MANAGE_PATIENT_COPY = {
     valDosageRequired: (name) =>
       `Medicine "${name}" is missing dosage instructions. Please fill it in before submitting!`,
     toastMedExists: (name) => `"${name}" is already in the prescription!`,
-    toastPickMedFirst: "Please add at least one medication before selecting a quick dosage!",
     toastAppliedDosage: (name) => `Applied dosage to: ${name}`,
 
     // MedicalSummaryModal

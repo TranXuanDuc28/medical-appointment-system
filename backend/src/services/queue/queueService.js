@@ -21,9 +21,10 @@ const queueAi = require("../ai/queueAi");
 const aiPredictions = require("../ai/aiPredictions");
 const billing = require("../billingService");
 const encounterService = require("../encounterService");
+const { isOverdue } = require("../noShowService");
 const {
   STATUS, EVENT, ACTIVE_STATUSES, CONFIG, QueueError,
-  canTransition, selfCheckInOpensAt, canSelfCheckInNow, computeSortAt, compareTickets, postponeSortAt, formatDisplayNo,
+  canTransition, selfCheckInOpensAt, canSelfCheckInNow, computeSortAt, compareTickets, postponeSortAt, formatDisplayNo, LONG_WAIT_MIN, waitDueAt, overdueMinutes, notBeforeSlot,
 } = require("./queueRules");
 
 const P = { CHECKIN: "queue:checkin", WALKIN: "queue:walkin:create", EMERGENCY: "queue:emergency", ANY_DOCTOR: "doctor-data:manage:any", ROOM: "room:manage", REBALANCE: "queue:rebalance" };
@@ -32,6 +33,7 @@ const P = { CHECKIN: "queue:checkin", WALKIN: "queue:walkin:create", EMERGENCY: 
 const newTransaction = () =>
   db.sequelize.transaction({ isolationLevel: db.Sequelize.Transaction.ISOLATION_LEVELS.READ_COMMITTED });
 
+const { normalizeIdentity, mask, insuranceState, assertCitizenFree } = require("../patientIdentityService");
 const has = (actor, perm) => !!(actor && actor.permissions && actor.permissions.has(perm));
 const forbid = (msg = "Bạn không có quyền thực hiện thao tác này") => new QueueError("FORBIDDEN", msg, 403);
 const notFound = (msg = "Không tìm thấy") => new QueueError("NOT_FOUND", msg, 404);
@@ -89,7 +91,16 @@ const normalizeGender = (g) => {
  * Bệnh nhân vãng lai: dùng lại người đã có nếu trùng (họ tên không phân biệt hoa/thường + số điện thoại);
  * không có SĐT thì không thể xác định trùng nên luôn tạo mới. Có ngày sinh/giới tính mới thì bổ sung vào hồ sơ cũ còn thiếu.
  */
-const findOrCreatePatient = async ({ name, phone, dob, gender }, t) => {
+const findOrCreatePatient = async ({ name, phone, dob, gender, identity = {} }, t) => {
+  const extra = Object.fromEntries(Object.entries(identity).filter(([, v]) => v));
+  // Trùng CCCD là chắc chắn cùng một người
+  if (extra.citizenId) {
+    const same = await db.Patient.findOne({ where: { citizenId: extra.citizenId }, raw: false, transaction: t });
+    if (same) {
+      await same.update(extra, { transaction: t });
+      return same;
+    }
+  }
   const fullName = String(name).trim();
   const phoneNumber = phone ? String(phone).trim() : null;
   const genderCode = normalizeGender(gender);
@@ -102,11 +113,14 @@ const findOrCreatePatient = async ({ name, phone, dob, gender }, t) => {
       const patch = {};
       if (dob && !existing.dateOfBirth) patch.dateOfBirth = dob;
       if (genderCode && !existing.gender) patch.gender = genderCode;
+      // Cùng tên + SĐT nhưng CCCD khác là người khác
+      if (extra.citizenId && existing.citizenId) return db.Patient.create({ fullName, phoneNumber, dateOfBirth: dob || null, gender: genderCode, ...extra }, { transaction: t });
+      Object.assign(patch, extra);
       if (Object.keys(patch).length) await existing.update(patch, { transaction: t });
       return existing;
     }
   }
-  return db.Patient.create({ fullName, phoneNumber, dateOfBirth: dob || null, gender: genderCode }, { transaction: t });
+  return db.Patient.create({ fullName, phoneNumber, dateOfBirth: dob || null, gender: genderCode, ...extra }, { transaction: t });
 };
 
 /** Tìm bệnh nhân đã có theo tên hoặc số điện thoại (lễ tân chọn lại khi bệnh nhân tái khám). Tối đa 10 kết quả. */
@@ -116,8 +130,8 @@ const searchPatients = async ({ q, actor }) => {
   if (term.length < 2) return [];
   const like = `%${term.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
   const rows = await db.Patient.findAll({
-    where: { [Op.or]: [{ fullName: { [Op.like]: like } }, { phoneNumber: { [Op.like]: like } }] },
-    attributes: ["id", "fullName", "dateOfBirth", "phoneNumber", "gender"], order: [["fullName", "ASC"], ["id", "ASC"]], limit: 10, raw: true,
+    where: { [Op.or]: [{ fullName: { [Op.like]: like } }, { phoneNumber: { [Op.like]: like } }, ...(/^\d{12}$/.test(term) ? [{ citizenId: term }] : [])] },
+    attributes: ["id", "fullName", "dateOfBirth", "phoneNumber", "gender", "citizenId", "insuranceNumber", "insuranceExpiry"], order: [["fullName", "ASC"], ["id", "ASC"]], limit: 10, raw: true,
   });
   const ids = rows.map((r) => Number(r.id));
   const visits = ids.length
@@ -129,6 +143,7 @@ const searchPatients = async ({ q, actor }) => {
   const by = new Map(visits.map((v) => [Number(v.patientProfileId), v]));
   return rows.map((r) => ({
     id: Number(r.id), fullName: r.fullName, dateOfBirth: r.dateOfBirth, phoneNumber: r.phoneNumber, gender: r.gender || null,
+    citizenIdMasked: mask(r.citizenId), insuranceState: insuranceState(r),
     visitCount: by.get(Number(r.id)) ? Number(by.get(Number(r.id)).n) : 0, lastVisit: by.get(Number(r.id)) ? by.get(Number(r.id)).last : null,
   }));
 };
@@ -471,7 +486,8 @@ const suggestWalkInDoctors = async ({ specialtyId, priority = "NORMAL", actor })
  *  - Không có doctorId: cần specialtyId -> tự chọn bác sĩ đang trực có thời gian chờ ngắn nhất (cân bằng tải).
  *    Lý do chọn được ghi vào queue_events.payload (assignedBy/considered) để truy vết.
  */
-const createWalkIn = async ({ doctorId, specialtyId, name, phone, dateOfBirth, gender, reason, patientId, priority = "NORMAL", actor }) => {
+const createWalkIn = async ({ doctorId, specialtyId, name, phone, dateOfBirth, gender, reason, patientId, identity = {}, priority = "NORMAL", actor }) => {
+  const papers = normalizeIdentity(identity);
   let balance = null;
   if (!doctorId) {
     if (!has(actor, P.WALKIN)) throw forbid();
@@ -508,7 +524,13 @@ const createWalkIn = async ({ doctorId, specialtyId, name, phone, dateOfBirth, g
     const doctor = await db.DoctorProfile.findOne({ where: { doctorId }, attributes: ["doctorId"], raw: true, transaction: t });
     if (!doctor) throw new QueueError("BAD_REQUEST", "Không tìm thấy bác sĩ", 400);
 
-    if (!person) person = await findOrCreatePatient({ name, phone, dob, gender }, t);
+    if (!person) person = await findOrCreatePatient({ name, phone, dob, gender, identity: papers }, t);
+    else {
+      // Bệnh nhân cũ: chỉ bổ sung giấy tờ mới khai, không xoá cái đang có
+      const patch = Object.fromEntries(Object.entries(papers).filter(([, v]) => v));
+      await assertCitizenFree(patch.citizenId, person.id, t);
+      if (Object.keys(patch).length) await person.update(patch, { transaction: t });
+    }
 
     const noteText = reason ? String(reason).trim().slice(0, 300) : null;
     const triageNote = priority === "EMERGENCY"
@@ -685,23 +707,36 @@ const autoNoShow = async ({ now = new Date(), timeoutMin = CONFIG.AUTO_NOSHOW_MI
 
 /**
  * Chuyển vé sang phòng/bác sĩ khác (điều phối viên, quyền queue:rebalance) khi một phòng quá tải.
- *  - Chỉ vé WAITING của HÔM NAY và chỉ bệnh nhân VÃNG LAI. Vé đã đặt đúng bác sĩ không được tự ý chuyển
- *    (mâu thuẫn "đặt theo bác sĩ mong muốn", xem DanhGia_NangCap_HeThong.md mục 7).
+ *  - Chỉ vé WAITING của HÔM NAY. Vé đã đặt đúng bác sĩ không được tự ý chuyển (mâu thuẫn "đặt theo bác sĩ mong muốn",
+ *    xem DanhGia_NangCap_HeThong.md mục 7); chỉ đổi khi bệnh nhân ĐỒNG Ý (patientConsent) và nhân viên chỉ rõ bác sĩ đã được đồng ý.
+ *    Lịch hẹn gốc giữ nguyên, chỉ vé chuyển sang bác sĩ mới.
+ *  - Lễ tân (không có quyền điều phối) chỉ được đổi theo đồng ý, khi bệnh nhân đã chờ quá LONG_WAIT_MIN phút.
  *  - Đích phải cùng chuyên khoa và đang trực (có phòng). Không nêu toDoctorId: hệ thống chọn bác sĩ chờ ngắn nhất,
  *    và chỉ chuyển nếu thật sự chờ ít hơn phòng hiện tại.
  *  - Bệnh nhân KHÔNG mất lượt: giữ nguyên giờ vào hàng, mức ưu tiên và sortAt; chỉ đổi phòng/bác sĩ và cấp số mới ở phòng đích.
  *  - Bắt buộc nêu lý do; ghi queue_events (TRANSFER) với phòng/số cũ và mới.
  */
-const transferTicket = async ({ ticketId, toDoctorId, reason, actor }) => {
-  if (!has(actor, P.REBALANCE)) throw forbid();
+const transferTicket = async ({ ticketId, toDoctorId, reason, patientConsent, actor }) => {
+  const coordinator = has(actor, P.REBALANCE);
+  if (!coordinator && !has(actor, P.CHECKIN)) throw forbid();
   if (!reason || String(reason).trim().length < 3) throw new QueueError("BAD_REQUEST", "Cần nêu lý do chuyển phòng", 400);
   const cur = await db.Visit.findOne({ where: { id: ticketId }, raw: true });
   if (!cur) throw notFound("Không tìm thấy vé");
-  if (cur.bookingId || cur.source !== "WALK_IN") {
+  const booked = !!cur.bookingId || cur.source !== "WALK_IN";
+  const consented = booked && patientConsent === true;
+  if (!coordinator && !consented) throw forbid();
+  if (booked && !consented) {
     throw new QueueError("NOT_ALLOWED", "Bệnh nhân đã đặt lịch theo bác sĩ không được tự ý chuyển phòng; chỉ chuyển được bệnh nhân vãng lai", 409);
   }
   if (cur.status !== STATUS.WAITING) throw new QueueError("INVALID_TRANSITION", "Chỉ chuyển phòng được khi bệnh nhân đang chờ", 409);
   if (cur.ticketDate !== todayDate()) throw new QueueError("NOT_ALLOWED", "Chỉ chuyển được vé của hôm nay", 409);
+  if (consented && !toDoctorId) throw new QueueError("BAD_REQUEST", "Cần chọn đúng bác sĩ mà bệnh nhân đã đồng ý", 400);
+  if (!coordinator) {
+    const [full] = await loadPlain({ id: ticketId });
+    if (!full.dueAt || overdueMinutes(full.dueAt) < LONG_WAIT_MIN) {
+      throw new QueueError("NOT_ALLOWED", `Lễ tân chỉ đổi bác sĩ khi bệnh nhân đã chờ quá ${LONG_WAIT_MIN} phút`, 409);
+    }
+  }
 
   const profile = await db.DoctorProfile.findOne({ where: { doctorId: cur.doctorId }, attributes: ["specialtyId"], raw: true });
   const candidates = await loadWalkInCandidates({ specialtyId: profile ? profile.specialtyId : undefined, priority: cur.priority });
@@ -721,7 +756,7 @@ const transferTicket = async ({ ticketId, toDoctorId, reason, actor }) => {
     }
   }
 
-  return run(async (t) => {
+  const moved = await run(async (t) => {
     const ticket = await lockTicket(ticketId, t);
     assertTransition(EVENT.TRANSFER, ticket, "Chỉ chuyển phòng được khi bệnh nhân đang chờ");
     const room = await db.Room.findOne({ where: { id: target.room.id }, attributes: ["id", "code"], raw: true, transaction: t });
@@ -730,7 +765,7 @@ const transferTicket = async ({ ticketId, toDoctorId, reason, actor }) => {
     const from = { doctorId: Number(ticket.doctorId), roomId: Number(ticket.roomId), displayNo: ticket.displayNo, shift: ticket.shift, ticketDate: ticket.ticketDate };
     await ticket.update({ roomId: room.id, doctorId: target.doctorId, seq, displayNo: formatDisplayNo(room.code, seq), callCount: 0, calledAt: null }, { transaction: t });
     await logEvent(ticket.id, EVENT.TRANSFER, actor, {
-      reason: String(reason).trim(), assignedBy,
+      reason: String(reason).trim(), assignedBy, ...(consented ? { patientConsent: true } : {}),
       fromDoctorId: from.doctorId, fromRoomId: from.roomId, fromDisplayNo: from.displayNo,
       toDoctorId: Number(target.doctorId), toRoomId: Number(room.id), toDisplayNo: ticket.displayNo,
       fromWaitMin: here ? here.waitMin : null, toWaitMin: target.waitMin,
@@ -741,6 +776,23 @@ const transferTicket = async ({ ticketId, toDoctorId, reason, actor }) => {
       extra: { postCommit: async () => afterCommit({ ...from, id: ticket.id, status: STATUS.WAITING }, EVENT.TRANSFER, { transferredOut: true }) },
     };
   }, { event: EVENT.TRANSFER });
+  if (consented) runInBackground("transfer-notice", () => notifyDoctorChanged(moved));
+  return moved;
+};
+
+/** Báo cho người đặt lịch bác sĩ và số mới (thông báo + email); lỗi gửi không ảnh hưởng việc đã chuyển. */
+const notifyDoctorChanged = async (ticket) => {
+  if (!ticket.patientUserId) return;
+  const where = `bác sĩ ${ticket.doctor.name}, ${ticket.room.name}, số ${ticket.displayNo}`;
+  await require("../notificationService").notify({
+    userId: ticket.patientUserId, type: "QUEUE_TRANSFER", title: "Đã đổi bác sĩ khám",
+    body: `Theo sự đồng ý của bạn, lượt khám đã chuyển sang ${where}.`, payload: { visitId: ticket.id },
+  });
+  const user = await db.User.findOne({ where: { id: ticket.patientUserId }, attributes: ["email"], raw: true });
+  if (!user || !user.email || /(\.local|@example\.com)$/i.test(user.email)) return;
+  await require("../emailServices").sendDoctorChangedEmail({
+    reciverEmail: user.email, patientName: ticket.patientName || "bạn", where, redirectLink: `${process.env.URL_REACT}/ve-kham`,
+  });
 };
 
 /* ------------------------------ ghi: bệnh nhân / lễ tân ------------------------------ */
@@ -814,7 +866,8 @@ const historyAvgMinutes = async (doctorId) => {
   return v && v > 0 ? Math.min(60, Math.max(3, v)) : null;
 };
 
-const publicTicket = (t, eta) => {
+const publicTicket = (t, rawEta) => {
+  const eta = rawEta ? notBeforeSlot(rawEta, t.slotStart) : rawEta;
   const patientName = (t.profile && t.profile.fullName)
     || (t.booking && t.booking.patientData ? `${t.booking.patientData.firstName} ${t.booking.patientData.lastName}`.trim() : null);
   return {
@@ -829,16 +882,25 @@ const publicTicket = (t, eta) => {
     gender: t.profile && t.profile.gender ? t.profile.gender : null,
     note: t.triageNote || null,
     booking: t.booking ? { id: Number(t.booking.id), code: t.booking.code, status: t.booking.status } : null,
-    checkInAt: t.checkInAt, calledAt: t.calledAt, startedAt: t.startedAt, finishedAt: t.finishedAt,
+    checkInAt: t.checkInAt, dueAt: t.dueAt || null, appointmentAt: t.slotStart || null, calledAt: t.calledAt, startedAt: t.startedAt, finishedAt: t.finishedAt,
     callCount: t.callCount, postponedCount: t.postponedCount,
-    ...(eta ? { aheadCount: eta.aheadCount, estimatedWaitMin: eta.waitMinutes, estimatedStartAt: eta.estimatedStartAt, etaBasis: eta.basis,
+    ...(eta ? { behindCount: eta.behindCount, aheadCount: eta.aheadCount, estimatedWaitMin: eta.waitMinutes, estimatedStartAt: eta.estimatedStartAt, etaBasis: eta.basis, heldForSlot: eta.heldForSlot,
       predictedDurationMin: Math.round(eta.durationMin * 10) / 10,
       ...(eta.basis === "ml" ? { predictedDurationRangeMin: [eta.p10, eta.p90], modelVersion: eta.modelVersion } : {}) } : {}),
   };
 };
 
-const loadPlain = (where, extra = {}) =>
-  db.Visit.findAll({ where, include: TICKET_INCLUDE, raw: false, ...extra }).then((rows) => rows.map((r) => r.get({ plain: true })));
+/** Đọc vé kèm liên kết, gắn thêm dueAt = mốc bắt đầu tính thời gian chờ. */
+const loadPlain = async (where, extra = {}) => {
+  const rows = (await db.Visit.findAll({ where, include: TICKET_INCLUDE, raw: false, ...extra })).map((r) => r.get({ plain: true }));
+  for (const t of rows) {
+    const meta = t.booking && t.booking.timeType ? await slotMeta(t.booking.timeType) : null;
+    const slotStart = meta && meta.start ? new Date(`${t.ticketDate}T${meta.start}:00+07:00`) : null;
+    t.dueAt = t.checkInAt ? waitDueAt(t.checkInAt, slotStart) : null;
+    t.slotStart = slotStart;
+  }
+  return rows;
+};
 
 /**
  * ETA cho tất cả vé đang hoạt động của một bác sĩ trong ngày.
@@ -850,7 +912,14 @@ const computeEta = async (doctorId, ticketDate) => {
   });
   const avg = await historyAvgMinutes(doctorId);
   const durations = await queueAi.predictDurations(active, { doctorId, avgMinutes: avg });
-  return estimateForDoctor(active, avg, new Date(), { durations });
+  const etas = await estimateForDoctor(active, avg, new Date(), { durations });
+  // số người đang chờ xếp SAU mình: không có ai thì không có gì để "dời lượt"
+  const waiting = active.filter((t) => t.status === STATUS.WAITING).sort(compareTickets);
+  waiting.forEach((t, i) => {
+    const e = etas.get(Number(t.id));
+    if (e) e.behindCount = waiting.length - i - 1;
+  });
+  return etas;
 };
 
 /**
@@ -892,7 +961,11 @@ const getDoctorBoard = async ({ doctorId, date, actor }) => {
   const ticketDate = date ? msToDate(date) : todayDate();
   const rows = await loadPlain({ doctorId, ticketDate });
   const etas = await etaForDoctor(doctorId, ticketDate);
-  const out = (t) => publicTicket(t, etas.get(Number(t.id)));
+  // Triệu chứng là thông tin y tế: chỉ trả cho chính bác sĩ phụ trách, không đưa vào publicTicket (dùng chung với phân loại, TV...)
+  const bookingIds = String(doctorId) === String(actor.id) ? rows.map((t) => t.bookingId).filter(Boolean) : [];
+  const bookings = bookingIds.length ? await db.Appointment.findAll({ where: { id: bookingIds }, attributes: ["id", "symptoms"], raw: true }) : [];
+  const symptomsOf = new Map(bookings.map((b) => [Number(b.id), b.symptoms]));
+  const out = (t) => ({ ...publicTicket(t, etas.get(Number(t.id))), symptoms: symptomsOf.get(Number(t.bookingId)) || null });
   const waiting = rows.filter((t) => t.status === STATUS.WAITING).sort(compareTickets).map(out);
   const current = rows.filter((t) => [STATUS.CALLED, STATUS.IN_PROGRESS].includes(t.status)).map(out);
   const done = rows.filter((t) => t.status === STATUS.COMPLETED).sort((a, b) => new Date(b.finishedAt) - new Date(a.finishedAt));
@@ -942,7 +1015,7 @@ const getTodayBookings = async ({ q, status, actor }) => {
   const rows = await db.Appointment.findAll({
     where: { workDate: today, status: { [Op.in]: statusFilter } },
     include: [
-      { model: db.Patient, as: "patient", attributes: ["id", "fullName", "phoneNumber", "dateOfBirth", "gender"], required: false },
+      { model: db.Patient, as: "patient", attributes: ["id", "fullName", "phoneNumber", "dateOfBirth", "gender", "insuranceNumber", "insuranceExpiry"], required: false },
       { model: db.User, as: "patientData", attributes: ["id", "firstName", "lastName", "phoneNumber"], required: false },
       { model: db.User, as: "doctorData", attributes: ["id", "firstName", "lastName"], required: false },
       { model: db.AllCode, as: "timeTypeDataPatient", attributes: ["valueVi", "valueEn"], required: false },
@@ -961,8 +1034,9 @@ const getTodayBookings = async ({ q, status, actor }) => {
           raw: false,
         }).then((v) => v.map((r) => r.get({ plain: true })))
       : [],
-    db.TimeSlot.findAll({ attributes: ["code", "startTime"], raw: true }),
+    db.TimeSlot.findAll({ attributes: ["code", "startTime", "endTime"], raw: true }),
   ]);
+  const endByCode = new Map(slots.map((s) => [s.code, s.endTime]));
 
   const visitByBooking = new Map(visits.map((v) => [Number(v.bookingId), v]));
   const startByCode = new Map(slots.map((s) => [s.code, String(s.startTime || "99:99").slice(0, 5)]));
@@ -987,8 +1061,11 @@ const getTodayBookings = async ({ q, status, actor }) => {
         patientName,
         phoneNumber,
         dateOfBirth: (b.patient && b.patient.dateOfBirth) || null,
+        patientId: b.patient ? Number(b.patient.id) : null,
+        insuranceState: insuranceState(b.patient),
         doctorName,
         symptoms: b.symptoms || null,
+        overdue: b.status === "CONFIRMED" && !v && isOverdue(b.workDate, endByCode.get(b.timeType)),
         ticket: v ? {
           id: Number(v.id),
           displayNo: v.displayNo,
@@ -1127,7 +1204,29 @@ const assignRoom = async ({ doctorId, date, roomId }, actor) => {
   return { updatedSlots: updated };
 };
 
+/** Vé HÔM NAY còn chờ quá LONG_WAIT_MIN phút: cảnh báo cho lễ tân/điều phối, người chờ lâu nhất đứng đầu. */
+const getLongWaits = async ({ actor, now = new Date() }) => {
+  if (!has(actor, P.CHECKIN) && !has(actor, P.REBALANCE)) throw forbid();
+  const rows = await loadPlain({ ticketDate: todayDate(), status: STATUS.WAITING });
+  const profiles = rows.length
+    ? await db.DoctorProfile.findAll({ where: { doctorId: rows.map((t) => t.doctorId) }, attributes: ["doctorId", "specialtyId"], raw: true })
+    : [];
+  const specialtyOf = new Map(profiles.map((p) => [Number(p.doctorId), Number(p.specialtyId)]));
+  const items = rows
+    .filter((t) => t.dueAt && overdueMinutes(t.dueAt, now) >= LONG_WAIT_MIN)
+    .sort((a, b) => a.dueAt - b.dueAt)
+    .map((t) => ({
+      ...publicTicket(t),
+      waitedMin: overdueMinutes(t.dueAt, now),
+      // vé đã đặt lịch chỉ đổi bác sĩ khi bệnh nhân đồng ý (xem transferTicket)
+      booked: !!t.bookingId || t.source !== "WALK_IN",
+      specialtyId: specialtyOf.get(Number(t.doctorId)) || null,
+    }));
+  return { thresholdMin: LONG_WAIT_MIN, items };
+};
+
 module.exports = {
+  getLongWaits,
   checkIn, getTodayBookings, getTodayTickets, createWalkIn, searchPatients, suggestWalkInDoctors, callTicket, callNext, startTicket, finishTicket, markNoShow, autoNoShow, transferTicket, postpone, emergency, cancel,
   getTicket, getDoctorBoard, getTriageList, getMyTickets, getRoomDisplay, getRoomSnapshot, getActiveTicketsForPush,
   listRooms, createRoom, updateRoom, assignRoom,

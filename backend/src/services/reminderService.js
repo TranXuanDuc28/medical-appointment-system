@@ -19,7 +19,9 @@ const HOUR = 60 * MIN;
  */
 const REMINDERS = [
   { kind: "24h", fromMs: 22 * HOUR, toMs: 24 * HOUR, label: "ngày mai" },
-  { kind: "2h", fromMs: 30 * MIN, toMs: 2 * HOUR, label: "trong khoảng 2 giờ nữa" },
+  { kind: "2h", fromMs: HOUR, toMs: 2 * HOUR, label: "trong khoảng 2 giờ nữa" },
+  // Lúc bệnh nhân đã check-in được: nhắc kèm email vì thông báo đẩy chỉ tới khi trình duyệt cho phép
+  { kind: "checkin", fromMs: 5 * MIN, toMs: HOUR, label: "trong vòng 1 giờ nữa, đã có thể check-in", email: true },
 ];
 
 /** Ngưỡng "còn N người phía trước" (giảm dần). Mặc định cảnh báo ở 3 người và 1 người. */
@@ -38,6 +40,22 @@ const reminderFor = (msUntil) => REMINDERS.filter((r) => msUntil > r.fromMs && m
 const reachedThreshold = (aheadCount, thresholds) => {
   const hit = thresholds.filter((t) => aheadCount <= t);
   return hit.length ? Math.min(...hit) : null;
+};
+
+/** Email nhắc check-in; lỗi gửi thư không làm hỏng lượt quét. Bỏ qua địa chỉ thử (.local, example.com). */
+const emailCheckInReminder = async (booking, when, doctorName) => {
+  try {
+    const user = await db.User.findOne({ where: { id: booking.bookedByUserId }, attributes: ["email", "firstName", "lastName"], raw: true });
+    if (!user || !user.email || /(\.local|@example\.com)$/i.test(user.email)) return;
+    await require("./emailServices").sendCheckInReminderEmail({
+      reciverEmail: user.email,
+      patientName: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+      when, doctorName, code: booking.code,
+      redirectLink: `${process.env.URL_REACT}/ve-kham`,
+    });
+  } catch (e) {
+    logger.error(`[Reminder] gửi email nhắc booking ${booking.id} lỗi:`, e.message);
+  }
 };
 
 const fmtVN = (d) =>
@@ -109,6 +127,7 @@ const scanDueReminders = async (now = new Date()) => {
         });
         if (res.sent) sent++;
         else duplicates++;
+        if (res.sent && r.email) await emailCheckInReminder(b, fmtVN(slotAt), dn);
       } catch (e) {
         logger.error(`[Reminder] gửi nhắc booking ${b.id} lỗi:`, e.message);
       }

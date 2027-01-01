@@ -1,27 +1,35 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { Button } from "react-bootstrap";
 import { RotateCcw, Save, SlidersHorizontal } from "lucide-react";
 import axios from "../../../axios";
 import "./SettingsManage.scss";
+import { tr } from "../../../utils/tr";
+import { SETTING_EN, UNIT_EN } from "./settingsEnglish";
 
 /** Gọi API cấu hình và chuẩn hoá kết quả (backend trả HTTP 4xx kèm errMessage nên axios reject). */
 const call = async (request) => {
   try {
     const res = await request();
     if (res && res.errCode === 0) return { ok: true, data: res.data };
-    return { ok: false, message: (res && res.errMessage) || "Có lỗi xảy ra" };
+    return { ok: false, message: (res && res.errMessage) || tr("Có lỗi xảy ra", "Something went wrong") };
   } catch (e) {
     const body = e && e.response && e.response.data;
     return {
       ok: false,
-      message: (body && body.errMessage) || "Không kết nối được máy chủ",
+      message: (body && body.errMessage) || tr("Không kết nối được máy chủ", "Cannot reach the server"),
     };
   }
 };
 
+const labelOf = (s) => tr(s.label, (SETTING_EN[s.key] || [s.label])[0]);
+const helpOf = (s) => tr(s.help, (SETTING_EN[s.key] || [s.label, s.help])[1]);
+const unitOf = (s) => tr(s.unit, UNIT_EN[s.unit] || s.unit);
+
 /** Cấu hình vận hành hàng đợi: /system/settings (cần quyền settings:manage). */
 export default function SettingsManage() {
+  useSelector((state) => state.app.language); // vẽ lại khi đổi VI/EN
   const [items, setItems] = useState(null);
   const [draft, setDraft] = useState({});
   const [error, setError] = useState("");
@@ -54,11 +62,11 @@ export default function SettingsManage() {
     for (const s of changed) {
       const n = Number(draft[s.key]);
       if (draft[s.key].trim() === "" || !Number.isInteger(n)) {
-        toast.warn(`${s.label}: phải là số nguyên`);
+        toast.warn(tr(`${labelOf(s)}: phải là số nguyên`, `${labelOf(s)}: must be a whole number`));
         return;
       }
       if (n < s.min || n > s.max) {
-        toast.warn(`${s.label}: phải từ ${s.min} đến ${s.max} ${s.unit}`);
+        toast.warn(tr(`${labelOf(s)}: phải từ ${s.min} đến ${s.max} ${unitOf(s)}`, `${labelOf(s)}: must be between ${s.min} and ${s.max} ${unitOf(s)}`));
         return;
       }
       changes[s.key] = n;
@@ -70,7 +78,7 @@ export default function SettingsManage() {
       toast.error(r.message);
       return;
     }
-    toast.success("Đã lưu cấu hình, có hiệu lực ngay");
+    toast.success(tr("Đã lưu cấu hình, có hiệu lực ngay", "Settings saved and applied immediately"));
     load();
   };
 
@@ -85,7 +93,7 @@ export default function SettingsManage() {
       toast.error(r.message);
       return;
     }
-    toast.success(`Đã đưa "${s.label}" về mặc định`);
+    toast.success(tr(`Đã đưa "${labelOf(s)}" về mặc định`, `"${labelOf(s)}" restored to default`));
     load();
   };
 
@@ -102,10 +110,9 @@ export default function SettingsManage() {
             <SlidersHorizontal size={22} />
           </div>
           <div>
-            <h2>Cấu hình vận hành hàng đợi</h2>
+            <h2>{tr("Cấu hình vận hành hàng đợi", "Queue operation settings")}</h2>
             <p className="st-note">
-              Thay đổi có hiệu lực ngay cho các ca mới và được ghi vào nhật ký
-              thao tác. Giá trị lệch mặc định được đánh dấu nổi bật.
+              {tr("Thay đổi có hiệu lực ngay cho các ca mới và được ghi vào nhật ký thao tác. Giá trị lệch mặc định được đánh dấu nổi bật.", "Changes apply immediately to new visits and are recorded in the activity log. Values that differ from the default are highlighted.")}
             </p>
           </div>
         </div>
@@ -113,8 +120,8 @@ export default function SettingsManage() {
         <div className="st-header-actions">
           <span className={`st-status-pill ${changed.length ? "is-dirty" : ""}`}>
             {changed.length
-              ? `${changed.length} thay đổi chưa lưu`
-              : "Đã đồng bộ"}
+              ? tr(`${changed.length} thay đổi chưa lưu`, `${changed.length} unsaved change(s)`)
+              : tr("Đã đồng bộ", "Up to date")}
           </span>
           <Button
             variant="outline-secondary"
@@ -122,7 +129,7 @@ export default function SettingsManage() {
             onClick={resetDraft}
           >
             <RotateCcw size={14} />
-            <span>Hoàn tác nhập</span>
+            <span>{tr("Hoàn tác nhập", "Discard edits")}</span>
           </Button>
           <Button
             variant="primary"
@@ -131,7 +138,7 @@ export default function SettingsManage() {
           >
             <Save size={14} />
             <span>
-              Lưu thay đổi{changed.length ? ` (${changed.length})` : ""}
+              {tr("Lưu thay đổi", "Save changes")}{changed.length ? ` (${changed.length})` : ""}
             </span>
           </Button>
         </div>
@@ -143,7 +150,7 @@ export default function SettingsManage() {
         </div>
       )}
 
-      {!items && !error && <div className="st-loading">Đang tải cấu hình…</div>}
+      {!items && !error && <div className="st-loading">{tr("Đang tải cấu hình…", "Loading settings…")}</div>}
 
       {items && (
         <div className="st-grid">
@@ -159,19 +166,19 @@ export default function SettingsManage() {
               >
                 <div className="st-item-main">
                   <div className="st-item-title-row">
-                    <b>{s.label}</b>
+                    <b>{labelOf(s)}</b>
                     {s.overridden && (
-                      <span className="st-over-badge">Đã tùy chỉnh</span>
+                      <span className="st-over-badge">{tr("Đã tùy chỉnh", "Customised")}</span>
                     )}
                   </div>
-                  <div className="st-help">{s.help}</div>
+                  <div className="st-help">{helpOf(s)}</div>
                   <div className="st-meta-row">
                     <span>
-                      Khoảng cho phép: <strong>{s.min} – {s.max}</strong>
+                      {tr("Khoảng cho phép:", "Allowed range:")}{" "}<strong>{s.min} – {s.max}</strong>
                     </span>
                     <span className="dot">•</span>
                     <span>
-                      Mặc định: <strong>{s.default} {s.unit}</strong>
+                      {tr("Mặc định:", "Default:")}{" "}<strong>{s.default} {unitOf(s)}</strong>
                     </span>
                   </div>
                 </div>
@@ -181,7 +188,7 @@ export default function SettingsManage() {
                     <input
                       className="form-control"
                       inputMode="numeric"
-                      aria-label={s.label}
+                      aria-label={labelOf(s)}
                       value={draft[s.key] ?? ""}
                       onChange={(e) =>
                         setDraft((d) => ({
@@ -190,7 +197,7 @@ export default function SettingsManage() {
                         }))
                       }
                     />
-                    <span className="st-unit">{s.unit}</span>
+                    <span className="st-unit">{unitOf(s)}</span>
                   </div>
                   {s.overridden && (
                     <Button
@@ -199,7 +206,7 @@ export default function SettingsManage() {
                       disabled={busy}
                       onClick={() => resetOne(s)}
                     >
-                      Về mặc định
+                      {tr("Về mặc định", "Restore default")}
                     </Button>
                   )}
                 </div>

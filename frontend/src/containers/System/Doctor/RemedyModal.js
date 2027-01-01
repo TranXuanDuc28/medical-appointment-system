@@ -27,13 +27,16 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { getAllMedicines } from "../../../services/userServices";
+import { getAllMedicines, getIcd10Codes } from "../../../services/userServices";
 import {
   computeExactAge,
   getManagePatientCopy,
   toDateInputValue,
 } from "./managePatientI18n";
+import { dosagePresets, dosageTarget } from "./dosagePresets";
 import "./RemedyModal.scss";
+import DraftNotice from "../../../components/draft/DraftNotice";
+import { FormDraft, pickFields } from "../../../utils/formDraft";
 
 const removeVietnameseTones = (str) => {
   if (!str) return "";
@@ -46,205 +49,18 @@ const removeVietnameseTones = (str) => {
     .trim();
 };
 
-const ICD10_CATEGORIES = [
-  {
-    label: "Bệnh thường gặp & Triệu chứng chung",
-    options: [
-      { value: "J06.9", label: "J06.9 - Nhiễm trùng đường hô hấp trên cấp tính" },
-      { value: "R50.9", label: "R50.9 - Sốt không rõ nguyên nhân" },
-      { value: "R05", label: "R05 - Ho kéo dài" },
-      { value: "R51", label: "R51 - Đau đầu cơ năng" },
-      { value: "K08.8", label: "K08.8 - Đau răng (Toothache)" },
-      { value: "R53", label: "R53 - Suy nhược cơ thể, mệt mỏi mạn" },
-      { value: "R11", label: "R11 - Buồn nôn và nôn" },
-      { value: "R10.4", label: "R10.4 - Đau bụng không xác định" },
-      { value: "R42", label: "R42 - Chóng mặt, choáng váng" },
-      { value: "A09", label: "A09 - Viêm dạ dày ruột / Tiêu chảy cấp" },
-      { value: "K29.7", label: "K29.7 - Viêm dạ dày mạn tính" },
-    ],
-  },
-  {
-    label: "Hô hấp & Tai Mũi Họng",
-    options: [
-      { value: "J00", label: "J00 - Viêm mũi họng cấp tính (Cảm cúm thường)" },
-      { value: "J01.9", label: "J01.9 - Viêm xoang cấp tính" },
-      { value: "J02.9", label: "J02.9 - Viêm họng cấp tính" },
-      { value: "J03.9", label: "J03.9 - Viêm amidan cấp tính" },
-      { value: "J04.0", label: "J04.0 - Viêm thanh quản cấp tính" },
-      { value: "J20.9", label: "J20.9 - Viêm phế quản cấp tính" },
-      { value: "J40", label: "J40 - Viêm phế quản không đặc hiệu" },
-      { value: "J44.9", label: "J44.9 - Bệnh phổi tắc nghẽn mạn tính (COPD)" },
-      { value: "J45.9", label: "J45.9 - Hen phế quản (Suyễn)" },
-      { value: "J18.9", label: "J18.9 - Viêm phổi không xác định" },
-      { value: "J30.4", label: "J30.4 - Viêm mũi dị ứng thời tiết" },
-      { value: "H66.9", label: "H66.9 - Viêm tai giữa cấp/mạn" },
-      { value: "H60.9", label: "H60.9 - Viêm tai ngoài" },
-    ],
-  },
-  {
-    label: "Tiêu hóa & Gan Mật",
-    options: [
-      { value: "K21.9", label: "K21.9 - Trào ngược dạ dày thực quản (GERD)" },
-      { value: "K25.9", label: "K25.9 - Loét dạ dày" },
-      { value: "K26.9", label: "K26.9 - Loét tá tràng" },
-      { value: "K29.0", label: "K29.0 - Viêm dạ dày xuất huyết cấp" },
-      { value: "K58.9", label: "K58.9 - Hội chứng ruột kích thích (IBS)" },
-      { value: "K30", label: "K30 - Chứng khó tiêu chức năng" },
-      { value: "K59.0", label: "K59.0 - Táo bón mạn tính" },
-      { value: "K76.0", label: "K76.0 - Gan nhiễm mỡ không do rượu" },
-      { value: "B18.2", label: "B18.2 - Viêm gan virus B / C mạn tính" },
-      { value: "K80.2", label: "K80.2 - Sỏi túi mật không kèm viêm" },
-      { value: "K64.9", label: "K64.9 - Trĩ nội / trĩ ngoại" },
-    ],
-  },
-  {
-    label: "Tim mạch & Tuần hoàn",
-    options: [
-      { value: "I10", label: "I10 - Tăng huyết áp nguyên phát" },
-      { value: "I15.9", label: "I15.9 - Tăng huyết áp thứ phát" },
-      { value: "I20.9", label: "I20.9 - Cơn đau thắt ngực (Thiếu máu cơ tim)" },
-      { value: "I25.9", label: "I25.9 - Bệnh tim thiếu máu cục bộ mạn tính" },
-      { value: "I50.9", label: "I50.9 - Suy tim, không xác định" },
-      { value: "I49.9", label: "I49.9 - Rối loạn nhịp tim" },
-      { value: "I48", label: "I48 - Rung nhĩ và cuồng nhĩ" },
-      { value: "I83.9", label: "I83.9 - Suy giãn tĩnh mạch chi dưới" },
-      { value: "I67.8", label: "I67.8 - Thiểu năng tuần hoàn não / Rối loạn tiền đình" },
-    ],
-  },
-  {
-    label: "Cơ xương khớp & Cột sống",
-    options: [
-      { value: "M54.5", label: "M54.5 - Đau thắt lưng cấp/mạn (Đau lưng cơ năng)" },
-      { value: "M51.2", label: "M51.2 - Thoát vị đĩa đệm cột sống thắt lưng" },
-      { value: "M50.9", label: "M50.9 - Thoái hóa / Thoát vị đĩa đệm cột sống cổ" },
-      { value: "M47.9", label: "M47.9 - Thoái hóa cột sống" },
-      { value: "M17.9", label: "M17.9 - Thoái hóa khớp gối" },
-      { value: "M19.9", label: "M19.9 - Thoái hóa khớp khác" },
-      { value: "M79.1", label: "M79.1 - Đau cơ, hội chứng đau mỏi vai gáy" },
-      { value: "M10.9", label: "M10.9 - Bệnh Gout (Gút) cấp/mạn" },
-      { value: "M06.9", label: "M06.9 - Viêm khớp dạng thấp" },
-      { value: "M81.9", label: "M81.9 - Loãng xương không kèm gãy xương" },
-    ],
-  },
-  {
-    label: "Thần kinh & Tâm thần",
-    options: [
-      { value: "G43.9", label: "G43.9 - Đau đầu Migraine (Đau nửa đầu)" },
-      { value: "G44.2", label: "G44.2 - Đau đầu do căng thẳng" },
-      { value: "G45.9", label: "G45.9 - Cơn thiếu máu não thoáng qua (TIA)" },
-      { value: "G51.0", label: "G51.0 - Liệt dây thần kinh số VII ngoại biên" },
-      { value: "G47.0", label: "G47.0 - Rối loạn giấc ngủ, mất ngủ mạn tính" },
-      { value: "F41.9", label: "F41.9 - Rối loạn lo âu lan tỏa" },
-      { value: "F32.9", label: "F32.9 - Giai đoạn trầm cảm nhẹ/vừa" },
-    ],
-  },
-  {
-    label: "Nội tiết & Chuyển hóa",
-    options: [
-      { value: "E11.9", label: "E11.9 - Đái tháo đường type 2 (Tiểu đường không biến chứng)" },
-      { value: "E10.9", label: "E10.9 - Đái tháo đường type 1" },
-      { value: "E78.5", label: "E78.5 - Rối loạn lipid máu (Mỡ máu cao / Tăng cholesterol)" },
-      { value: "E04.9", label: "E04.9 - Bướu giáp nhân lành tính" },
-      { value: "E05.9", label: "E05.9 - Cường giáp (Basedow)" },
-      { value: "E03.9", label: "E03.9 - Suy giáp" },
-      { value: "E79.0", label: "E79.0 - Tăng acid uric máu không triệu chứng" },
-      { value: "E66.9", label: "E66.9 - Thừa cân, béo phì" },
-    ],
-  },
-  {
-    label: "Thận & Tiết niệu",
-    options: [
-      { value: "N39.0", label: "N39.0 - Nhiễm trùng đường tiết niệu (UTI)" },
-      { value: "N30.9", label: "N30.9 - Viêm bàng quang cấp" },
-      { value: "N20.0", label: "N20.0 - Sỏi thận" },
-      { value: "N20.1", label: "N20.1 - Sỏi niệu quản" },
-      { value: "N40", label: "N40 - Phì đại lành tính tuyến tiền liệt (BPH)" },
-      { value: "N18.9", label: "N18.9 - Bệnh thận mạn tính" },
-    ],
-  },
-  {
-    label: "Da liễu & Dị ứng",
-    options: [
-      { value: "L20.9", label: "L20.9 - Viêm da cơ địa (Eczema)" },
-      { value: "L50.9", label: "L50.9 - Mề đay dị ứng cấp/mạn" },
-      { value: "L30.9", label: "L30.9 - Viêm da tiếp xúc dị ứng" },
-      { value: "B35.9", label: "B35.9 - Nấm da, hắc lào" },
-      { value: "B36.0", label: "B36.0 - Lang ben" },
-      { value: "L70.0", label: "L70.0 - Mụn trứng cá thông thường" },
-      { value: "B02.9", label: "B02.9 - Bệnh Zona thần kinh (Herpes zoster)" },
-      { value: "L40.9", label: "L40.9 - Bệnh vẩy nến" },
-    ],
-  },
-  {
-    label: "Mắt / Nhãn khoa",
-    options: [
-      { value: "H10.9", label: "H10.9 - Viêm kết mạc cấp (Đau mắt đỏ)" },
-      { value: "H00.0", label: "H00.0 - Chắp, lẹo mắt" },
-      { value: "H52.1", label: "H52.1 - Tật cận thị" },
-      { value: "H52.2", label: "H52.2 - Tật loạn thị" },
-      { value: "H04.1", label: "H04.1 - Hội chứng khô mắt / Mỏi mắt điều tiết" },
-    ],
-  },
-  {
-    label: "Bệnh Truyền nhiễm",
-    options: [
-      { value: "A90", label: "A90 - Sốt xuất huyết Dengue" },
-      { value: "B01.9", label: "B01.9 - Bệnh thủy đậu không biến chứng" },
-      { value: "B08.4", label: "B08.4 - Bệnh tay chân miệng" },
-      { value: "A16.9", label: "A16.9 - Bệnh lao phổi" },
-      { value: "B82.9", label: "B82.9 - Nhiễm ký sinh trùng đường ruột" },
-    ],
-  },
-  {
-    label: "Sản - Phụ khoa",
-    options: [
-      { value: "N76.0", label: "N76.0 - Viêm âm đạo cấp tính" },
-      { value: "N72", label: "N72 - Viêm cổ tử cung" },
-      { value: "N94.6", label: "N94.6 - Đau bụng kinh (Thống kinh)" },
-      { value: "N91.2", label: "N91.2 - Rối loạn kinh nguyệt" },
-      { value: "Z32.1", label: "Z32.1 - Mang thai, xác định" },
-    ],
-  },
-  {
-    label: "Răng - Hàm - Mặt & Nha khoa",
-    options: [
-      { value: "K08.8", label: "K08.8 - Đau răng, đau hàm cấp/mạn" },
-      { value: "K02.9", label: "K02.9 - Sâu răng không xác định" },
-      { value: "K04.0", label: "K04.0 - Viêm tủy răng cấp/mạn" },
-      { value: "K04.7", label: "K04.7 - Áp xe quanh chóp răng" },
-      { value: "K05.0", label: "K05.0 - Viêm lợi (viêm nướu) cấp tính" },
-      { value: "K05.3", label: "K05.3 - Viêm nha chu mạn tính" },
-      { value: "K01.1", label: "K01.1 - Răng khôn mọc lệch / Răng mọc ngầm" },
-      { value: "K05.2", label: "K05.2 - Lợi trùm răng khôn (Viêm quanh thân răng)" },
-      { value: "K12.0", label: "K12.0 - Viêm loét miệng tái phát (Nhiệt miệng)" },
-      { value: "K03.0", label: "K03.0 - Mòn răng cơ học / Mòn cổ chân răng" },
-      { value: "K07.6", label: "K07.6 - Rối loạn khớp thái dương hàm (TMJ)" },
-    ],
-  },
-  {
-    label: "Nhi khoa",
-    options: [
-      { value: "R56.0", label: "R56.0 - Co giật do sốt cao ở trẻ em" },
-      { value: "E44.0", label: "E44.0 - Suy dinh dưỡng protein - năng lượng" },
-      { value: "E55.0", label: "E55.0 - Còi xương do thiếu Vitamin D" },
-      { value: "B08.4", label: "B08.4 - Bệnh tay chân miệng ở trẻ em" },
-      { value: "L74.3", label: "L74.3 - Rôm sảy, hăm tã ở trẻ" },
-      { value: "A08.0", label: "A08.0 - Tiêu chảy cấp do Rotavirus" },
-      { value: "J21.9", label: "J21.9 - Viêm tiểu phế quản cấp ở trẻ nhỏ" },
-    ],
-  },
-];
+/** Danh mục ICD-10 từ máy chủ, gom theo nhóm cho ô chọn chẩn đoán. */
+const groupCodes = (rows) => {
+  const groups = new Map();
+  rows.forEach((c) => {
+    if (!groups.has(c.groupName)) groups.set(c.groupName, []);
+    groups.get(c.groupName).push({ value: c.code, label: `${c.code} - ${c.name}` });
+  });
+  return [...groups].map(([label, options]) => ({ label, options }));
+};
 
-const QUICK_DOSAGE_OPTIONS = [
-  "1 viên x 2 lần/ngày (sáng, tối sau ăn)",
-  "1 viên x 3 lần/ngày (sau ăn)",
-  "2 viên x 2 lần/ngày (sau ăn)",
-  "1 viên khi đau hoặc sốt ≥ 38.5°C (cách 4-6h)",
-  "Uống trước ăn 30 phút",
-  "1 gói x 2 lần/ngày (pha nước ấm)",
-];
 
-const DiagnosisSelect = ({ value, onChange, t }) => {
+const DiagnosisSelect = ({ value, onChange, options, t }) => {
   const customStyles = {
     control: (provided, state) => ({
       ...provided,
@@ -291,7 +107,7 @@ const DiagnosisSelect = ({ value, onChange, t }) => {
     <CreatableSelect
       value={value}
       onChange={onChange}
-      options={ICD10_CATEGORIES}
+      options={options}
       isClearable
       isSearchable
       styles={customStyles}
@@ -317,6 +133,7 @@ const PatientInfoSection = ({
   onChangeEmail,
   showExtra,
   onToggleExtra,
+  emailRequired,
   t,
 }) => (
   <div className="rm-card">
@@ -364,6 +181,8 @@ const PatientInfoSection = ({
           className="form-control"
           value={patientInfo.age}
           onChange={(e) => onChange("age", e.target.value)}
+          // Đã có ngày sinh thì tuổi do hệ thống tính, không gõ đè để tránh lệch trên đơn thuốc
+          readOnly={Boolean(patientInfo.birthDate)}
           min="0"
           max="130"
           placeholder={t.phAge}
@@ -395,14 +214,14 @@ const PatientInfoSection = ({
 
     <div className="row g-2">
       <div className="col-md-4">
-        <label className="form-label">{t.lblEmail} *</label>
+        <label className="form-label">{t.lblEmail}{emailRequired ? " *" : ""}</label>
         <input
           type="email"
           className="form-control"
           value={patientInfo.email}
           onChange={onChangeEmail}
           placeholder={t.phEmail}
-          required
+          required={emailRequired}
         />
       </div>
       <div className="col-md-5">
@@ -475,7 +294,7 @@ const PatientInfoSection = ({
   </div>
 );
 
-const ExaminationSection = ({ examInfo, onChange, allergyWarning, t }) => (
+const ExaminationSection = ({ examInfo, onChange, allergyWarning, codes, t }) => (
   <div className="rm-card">
     <div className="rm-card-head">
       <div className="rm-card-title">
@@ -516,6 +335,7 @@ const ExaminationSection = ({ examInfo, onChange, allergyWarning, t }) => (
           <span>{t.lblDiagnosis} *</span>
         </label>
         <DiagnosisSelect
+          options={codes}
           value={
             examInfo.diagnosis
               ? { value: examInfo.diagnosis, label: examInfo.diagnosis }
@@ -585,6 +405,8 @@ const PrescriptionTable = ({
   onQuantityBlur,
   onRemoveMedicine,
   onQuickDosageApply,
+  activeIndex,
+  onSelectRow,
   examinationPrice = 300000,
   medicinePrice = 0,
   totalPrice = 300000,
@@ -601,25 +423,31 @@ const PrescriptionTable = ({
       <small className="text-muted">{t.prescriptionOptionalHint}</small>
     </div>
 
-    {prescription && prescription.length > 0 && (
-      <div className="rm-dosage-chips mb-3">
-        <span className="rm-dosage-lbl">
-          <Zap size={13} />
-          <span>{t.quickDosageLabel}</span>
-        </span>
-        {QUICK_DOSAGE_OPTIONS.map((item, idx) => (
-          <button
-            type="button"
-            key={idx}
-            className="rm-dosage-chip"
-            onClick={() => onQuickDosageApply(item)}
-            title={t.quickDosageTitle}
-          >
-            + {item}
-          </button>
-        ))}
-      </div>
-    )}
+    {prescription && prescription.length > 0 && (() => {
+      const target = dosageTarget(prescription, activeIndex);
+      const med = prescription[target];
+      const presets = dosagePresets(med);
+      return (
+        <div className="rm-dosage-chips mb-3">
+          <span className="rm-dosage-lbl">
+            <Zap size={13} />
+            <span>{med ? t.quickDosageFor(med.name) : t.quickDosagePickRow}</span>
+          </span>
+          {presets.map((item) => (
+            <button
+              type="button"
+              key={item}
+              className="rm-dosage-chip"
+              onClick={() => onQuickDosageApply(item)}
+              title={t.quickDosageTitle}
+            >
+              + {item}
+            </button>
+          ))}
+          {med && !presets.length && <small className="text-muted">{t.quickDosageNone}</small>}
+        </div>
+      );
+    })()}
 
     <div className="table-responsive">
       <table className="table table-bordered table-hover align-middle mb-0 rm-med-table">
@@ -629,8 +457,8 @@ const PrescriptionTable = ({
             <th style={{ minWidth: "210px" }}>{t.medColName}</th>
             <th style={{ width: "76px", textAlign: "center" }}>{t.medColUnit}</th>
             <th style={{ width: "86px", textAlign: "center" }}>{t.medColQty}</th>
-            <th style={{ minWidth: "200px" }}>{t.medColDosage}</th>
-            <th style={{ width: "130px" }}>{t.medColNote}</th>
+            <th style={{ minWidth: "330px" }}>{t.medColDosage}</th>
+            <th style={{ width: "230px" }}>{t.medColNote}</th>
             <th style={{ width: "105px", textAlign: "right" }}>{t.medColPrice}</th>
             <th style={{ width: "115px", textAlign: "right" }}>{t.medColTotal}</th>
             <th style={{ width: "52px", textAlign: "center" }}>{t.medColRemove}</th>
@@ -669,10 +497,14 @@ const PrescriptionTable = ({
                     type="text"
                     className="form-control form-control-sm"
                     value={med.dosage}
+                    onFocus={() => onSelectRow(idx)}
                     onChange={(e) =>
                       onPrescriptionChange(idx, "dosage", e.target.value)
                     }
-                    placeholder={t.phDosage}
+                    placeholder={
+                      dosagePresets(med)[0] ? `${t.phExample} ${dosagePresets(med)[0]}` : t.phDosageFree
+                    }
+                    spellCheck={false}
                   />
                 </td>
                 <td>
@@ -684,6 +516,7 @@ const PrescriptionTable = ({
                       onPrescriptionChange(idx, "note", e.target.value)
                     }
                     placeholder={t.phMedNote}
+                    spellCheck={false}
                   />
                 </td>
                 <td className="text-end">
@@ -746,9 +579,12 @@ const PrescriptionTable = ({
   </div>
 );
 
+const DRAFT_FIELDS = ["patientInfo", "examInfo", "prescription", "sendEmail"];
+
 class RemedyModal extends Component {
   constructor(props) {
     super(props);
+    this.draft = new FormDraft("exam");
     this.state = {
       patientInfo: {
         fullName: "",
@@ -765,30 +601,44 @@ class RemedyModal extends Component {
         note: "",
       },
       examInfo: {
-        clinicalExam: "Tim đều, phổi trong, bụng mềm, không sốt",
-        detailExam: "Khám chuyên khoa bình thường",
+        clinicalExam: "",
+        detailExam: "",
         diagnosis: "",
-        advice: "Nghỉ ngơi, uống nhiều nước, tái khám khi có dấu hiệu bất thường",
-        allergy: "Không",
-        conclusion: "Điều trị ngoại trú theo đơn thuốc",
+        advice: "",
+        allergy: "",
+        conclusion: "",
       },
       medicines: [],
+      codes: [],
       selectedMedicine: null,
       prescription: [],
+      activeMedIndex: null, // dòng thuốc đang chọn, nơi nhận gợi ý liều
       examinationPrice: 300000,
       medicinePrice: 0,
       totalPrice: 300000,
       isLoading: false,
       showExtraInfo: false,
+      sendEmail: false,
     };
   }
 
   async componentDidMount() {
     this.initModalData();
+    getIcd10Codes()
+      .then((res) => { if (res && res.errCode === 0) this.setState({ codes: groupCodes(res.data) }); })
+      .catch(() => {}); // không tải được thì vẫn gõ chẩn đoán tay được
     await this.loadAllMedicines();
   }
 
+  openDraft = () => {
+    const restored = this.draft.start(this.props.dataModal.visit?.id, pickFields(this.state, DRAFT_FIELDS));
+    this.setState({ ...(restored ? restored.data : {}), draftAt: restored ? restored.at : null }, this.calculateTotalPrice);
+  };
+
+  discardDraft = () => this.setState({ ...this.draft.discard(), draftAt: null }, this.calculateTotalPrice);
+
   componentDidUpdate(prevProps) {
+    this.draft.keep(pickFields(this.state, DRAFT_FIELDS));
     if (
       prevProps.dataModal !== this.props.dataModal ||
       (!prevProps.isOpenModal && this.props.isOpenModal)
@@ -800,6 +650,7 @@ class RemedyModal extends Component {
   initModalData = () => {
     const { dataModal } = this.props;
     if (!dataModal || _.isEmpty(dataModal)) return;
+    this.draft.stop();
 
     const patientName =
       dataModal.patientName ||
@@ -876,24 +727,23 @@ class RemedyModal extends Component {
         occupation: "",
         note: dataModal.patientProfile?.insuranceNumber || "",
       },
+      // Không điền sẵn kết quả khám: chỉ hiện lại những gì đã được ghi cho lượt khám này
       examInfo: {
-        clinicalExam:
-          enc?.clinicalExam || "Tim đều, phổi trong, bụng mềm, không sốt",
-        detailExam: enc?.detailExam || "Khám chuyên khoa bình thường",
+        clinicalExam: enc?.clinicalExam || "",
+        detailExam: enc?.detailExam || "",
         diagnosis: enc?.diagnosis || "",
-        advice:
-          enc?.advice ||
-          "Nghỉ ngơi, uống nhiều nước, tái khám khi có dấu hiệu bất thường",
-        allergy: enc?.allergy || dataModal.patientProfile?.allergies || "Không",
-        conclusion: enc?.conclusion || "Điều trị ngoại trú theo đơn thuốc",
+        advice: enc?.advice || "",
+        allergy: enc?.allergy || dataModal.patientProfile?.allergies || "",
+        conclusion: enc?.conclusion || "",
       },
+      sendEmail: Boolean(patientEmail),
       prescription: prefilledPrescription,
       selectedMedicine: null,
       examinationPrice: examPrice,
       medicinePrice: medPrice,
       totalPrice: examPrice + medPrice,
       showExtraInfo: false,
-    });
+    }, this.openDraft);
   };
 
   loadAllMedicines = async () => {
@@ -1043,28 +893,21 @@ class RemedyModal extends Component {
     updatedPrescription.splice(index, 1);
 
     this.setState(
-      { prescription: updatedPrescription },
+      { prescription: updatedPrescription, activeMedIndex: null },
       this.calculateTotalPrice
     );
   };
 
   handleQuickDosageApply = (dosageText) => {
     const t = getManagePatientCopy(this.props.language);
-    const { prescription } = this.state;
-    if (!prescription || prescription.length === 0) {
-      toast.info(t.toastPickMedFirst);
+    const { prescription, activeMedIndex } = this.state;
+    const targetIndex = dosageTarget(prescription, activeMedIndex);
+    if (targetIndex === -1) {
+      toast.info(t.quickDosagePickRow);
       return;
     }
-
-    let targetIndex = prescription.findIndex(
-      (m) => !m.dosage || m.dosage.trim() === ""
-    );
-    if (targetIndex === -1) {
-      targetIndex = prescription.length - 1;
-    }
-
     const updated = [...prescription];
-    updated[targetIndex].dosage = dosageText;
+    updated[targetIndex] = { ...updated[targetIndex], dosage: dosageText };
     this.setState({ prescription: updated });
     toast.success(t.toastAppliedDosage(updated[targetIndex].name));
   };
@@ -1110,7 +953,7 @@ class RemedyModal extends Component {
     return null;
   };
 
-  handleSendRemedy = () => {
+  handleSendRemedy = async () => {
     const t = getManagePatientCopy(this.props.language);
     const {
       patientInfo,
@@ -1126,12 +969,13 @@ class RemedyModal extends Component {
       return;
     }
 
-    if (!patientInfo.email || patientInfo.email.trim() === "") {
+    const { sendEmail } = this.state;
+    if (sendEmail && (!patientInfo.email || patientInfo.email.trim() === "")) {
       toast.error(t.valEmailRequired);
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(patientInfo.email.trim())) {
+    if (sendEmail && !emailRegex.test(patientInfo.email.trim())) {
       toast.error(t.valEmailInvalid);
       return;
     }
@@ -1151,11 +995,12 @@ class RemedyModal extends Component {
       }
     }
 
-    this.props.sendRemedy({
+    const saved = await this.props.sendRemedy({
+      sendEmail,
       patientInfo: {
         ...patientInfo,
         fullName: patientInfo.fullName.trim(),
-        email: patientInfo.email.trim(),
+        email: (patientInfo.email || "").trim(),
       },
       examInfo: {
         ...examInfo,
@@ -1171,6 +1016,7 @@ class RemedyModal extends Component {
       totalPrice:
         Number(totalPrice) || Number(examinationPrice) + Number(medicinePrice),
     });
+    if (saved) this.draft.clear();
   };
 
   render() {
@@ -1206,6 +1052,7 @@ class RemedyModal extends Component {
       <Modal
         show={isOpenModal}
         onHide={closeRemedyModal}
+        backdrop="static"
         dialogClassName="rm-modal-dialog"
         className="rm-modal"
         size="xl"
@@ -1249,6 +1096,7 @@ class RemedyModal extends Component {
 
           {/* Body */}
           <div className="rm-body">
+            <DraftNotice at={this.state.draftAt} onDiscard={this.discardDraft} en={language === "en"} />
             {isNotReady && (
               <div className="rm-banner is-warn">
                 <AlertTriangle size={18} />
@@ -1286,6 +1134,7 @@ class RemedyModal extends Component {
                   onChange={this.handlePatientInfoChange}
                   onChangeEmail={this.handleEmailChange}
                   showExtra={showExtraInfo}
+                  emailRequired={this.state.sendEmail}
                   onToggleExtra={() =>
                     this.setState((prev) => ({ showExtraInfo: !prev.showExtraInfo }))
                   }
@@ -1296,6 +1145,7 @@ class RemedyModal extends Component {
                   examInfo={examInfo}
                   onChange={this.handleExamInfoChange}
                   allergyWarning={allergyWarning}
+                  codes={this.state.codes}
                   t={t}
                 />
 
@@ -1333,6 +1183,8 @@ class RemedyModal extends Component {
                   onQuantityBlur={this.handleQuantityBlur}
                   onRemoveMedicine={this.handleRemoveMedicine}
                   onQuickDosageApply={this.handleQuickDosageApply}
+                  activeIndex={this.state.activeMedIndex}
+                  onSelectRow={(index) => this.setState({ activeMedIndex: index })}
                   examinationPrice={examinationPrice}
                   medicinePrice={medicinePrice}
                   totalPrice={totalPrice}
@@ -1344,6 +1196,10 @@ class RemedyModal extends Component {
 
           {/* Footer */}
           <div className="rm-footer">
+            <label className="rm-send-email">
+              <input type="checkbox" checked={this.state.sendEmail} onChange={(e) => this.setState({ sendEmail: e.target.checked })} />
+              <span>{t.lblSendEmail}</span>
+            </label>
             <button
               type="button"
               className="rm-btn-cancel"
@@ -1366,8 +1222,8 @@ class RemedyModal extends Component {
                 </>
               ) : (
                 <>
-                  <Send size={15} />
-                  <span>{isEditing ? t.btnUpdateRemedy : t.btnSendRemedy}</span>
+                  {this.state.sendEmail ? <Send size={15} /> : <FileText size={15} />}
+                  <span>{isEditing ? t.btnUpdateRemedy : t.btnFinishExam}</span>
                 </>
               )}
             </button>

@@ -1,3 +1,4 @@
+import { showConfirm } from "../../../components/dialog/dialog";
 import React, { useEffect, useRef } from "react";
 import dayjs from "dayjs";
 import {
@@ -44,9 +45,9 @@ export default function ChatMessageList({
     }
   }, [messages, shouldScrollBottomRef]);
 
-  const handleDeleteClick = (msgId) => {
+  const handleDeleteClick = async (msgId) => {
     if (!onDeleteMessage) return;
-    if (!window.confirm(t.deleteMsgConfirm)) return;
+    if (!(await showConfirm(t.deleteMsgConfirm, { danger: true }))) return;
     onDeleteMessage(msgId);
   };
 

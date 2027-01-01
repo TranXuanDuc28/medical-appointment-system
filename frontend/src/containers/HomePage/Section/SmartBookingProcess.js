@@ -39,8 +39,8 @@ class SmartBookingProcess extends Component {
             ? "Vui lòng đăng nhập để xem vé khám và theo dõi hàng đợi trực tiếp."
             : "Please sign in to view your queue ticket and live queue status."
           : isVi
-          ? "Vui lòng đăng nhập để xem lịch hẹn và mã Check-in FastTrack của bạn."
-          : "Please sign in to view your appointments and FastTrack check-in code."
+          ? "Vui lòng đăng nhập để xem lịch hẹn và mã check-in của bạn."
+          : "Please sign in to view your appointments and check-in code."
       );
       this.setState({ showLoginModal: true, pendingRoute: route });
       return;
@@ -83,10 +83,10 @@ class SmartBookingProcess extends Component {
       {
         num: "02",
         image: step2QrPassImg,
-        title: isVi ? "Nhận mã ưu tiên FastTrack" : "Instant FastTrack Pass",
+        title: isVi ? "Nhận mã check-in" : "Instant Check-in Code",
         desc: isVi
           ? "Hệ thống tự động gửi phiếu hẹn kèm mã Check-in ưu tiên qua Email & mục Lịch hẹn, đồng thời nhắc giờ khám tự động."
-          : "Receive an instant confirmation and FastTrack QR pass via Email and App with automatic visit reminders.",
+          : "Receive an instant confirmation and QR pass via Email and App with automatic visit reminders.",
         ctaLabel: isVi ? "Xác nhận tức thì" : "View my bookings",
         route: "/lich-hen",
         requiresAuth: true,

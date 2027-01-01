@@ -55,7 +55,20 @@ let getContacts = async (req, res) => {
   }
 };
 
+const reply = (fn, label) => async (req, res) => {
+  try {
+    return res.status(200).json(await fn(req));
+  } catch (e) {
+    logger.error(`${label} error:`, e.message);
+    return res.status(200).json({ errCode: -1, errMessage: "Error from the server" });
+  }
+};
+const markRead = reply((req) => chatServices.markRead(req.user.id, req.params.peerId), "markRead");
+const getUnread = reply((req) => chatServices.getUnreadCount(req.user.id), "getUnread");
+
 module.exports = {
+  markRead,
+  getUnread,
   // saveMsg: saveMsg,
   getMsg: getMsg,
   getContacts: getContacts,

@@ -34,6 +34,10 @@ export const adminMenu = [
         link: "/system/manage-specialty",
       },
       {
+        name: "menu.admin.manage-catalog",
+        link: "/system/manage-catalog",
+      },
+      {
         name: "menu.doctor.manage-schedule",
         link: "/doctor/manage-schedule",
       },

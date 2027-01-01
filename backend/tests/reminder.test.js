@@ -27,7 +27,9 @@ test("reminderFor: chọn đúng cửa sổ 24h và 2h", () => {
   assert.deepEqual(kinds(25 * HOUR), []); // chưa tới
   assert.deepEqual(kinds(5 * HOUR), []); // đặt sát giờ: không bị nhắc "24h", chưa tới 2h
   assert.deepEqual(kinds(90 * MIN), ["2h"]);
-  assert.deepEqual(kinds(10 * MIN), []); // quá sát giờ
+  assert.deepEqual(kinds(45 * MIN), ["checkin"]);
+  assert.deepEqual(kinds(HOUR), ["checkin"]);
+  assert.deepEqual(kinds(3 * MIN), []); // quá sát giờ
   assert.deepEqual(kinds(-HOUR), []); // đã qua
 });
 
@@ -109,8 +111,8 @@ test("scanDueReminders: gửi nhắc 24h đúng 1 lần, 2h riêng, không gửi
     assert.equal(r.sent, 0);
     assert.equal(await count("APPT_REMIND_24H"), 1);
 
-    // Còn 1h: nhắc 2h
-    r = await reminders.scanDueReminders(new Date(s.slotAt.getTime() - 1 * HOUR));
+    // Còn 90 phút: nhắc 2h
+    r = await reminders.scanDueReminders(new Date(s.slotAt.getTime() - 90 * MIN));
     assert.equal(r.sent, 1);
     assert.equal(await count("APPT_REMIND_2H"), 1);
     const row = await s.db.Notification.findOne({ where: { userId: s.patientId, type: "APPT_REMIND_2H" }, raw: true });

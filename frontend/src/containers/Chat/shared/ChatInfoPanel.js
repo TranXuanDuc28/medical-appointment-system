@@ -25,6 +25,7 @@ export default function ChatInfoPanel({
   currentUser,
   selectedPeer,
   isPeerOnline,
+  offlineText,
   isConnected,
   messages,
   onPreviewImage,
@@ -92,7 +93,7 @@ export default function ChatInfoPanel({
                 {specialtyName || peerRoleLabel}
               </span>
               <span className={`cw-live-pill ${isPeerOnline ? "is-on" : "is-off"}`}>
-                {isPeerOnline ? t.onlineNow : t.offline}
+                {isPeerOnline ? t.onlineNow : offlineText || t.offline}
               </span>
             </div>
           </div>

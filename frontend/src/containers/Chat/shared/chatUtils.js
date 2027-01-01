@@ -51,3 +51,21 @@ export const getSafeImageSrc = (img) => {
   if (!trimmed || trimmed === "null" || trimmed === "undefined") return null;
   return trimmed;
 };
+
+/** "Hoạt động 5 phút trước" kiểu Messenger. Trả null nếu chưa biết hoặc đã quá 7 ngày. */
+export const formatLastSeen = (lastSeenAt, language, now = Date.now()) => {
+  const at = new Date(lastSeenAt || "").getTime();
+  if (!at) return null;
+  const min = Math.floor(Math.max(0, now - at) / 60000);
+  const hours = Math.floor(min / 60);
+  const days = Math.floor(hours / 24);
+  if (days > 7) return null;
+  if (language === "en") {
+    if (min < 1) return "Active just now";
+    if (min < 60) return `Active ${min}m ago`;
+    return hours < 24 ? `Active ${hours}h ago` : `Active ${days}d ago`;
+  }
+  if (min < 1) return "Vừa mới hoạt động";
+  if (min < 60) return `Hoạt động ${min} phút trước`;
+  return hours < 24 ? `Hoạt động ${hours} giờ trước` : `Hoạt động ${days} ngày trước`;
+};

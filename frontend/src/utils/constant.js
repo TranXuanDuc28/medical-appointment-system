@@ -8,6 +8,7 @@ export const path = {
   DETAIL_SPECIALTY: "/detail-specialty/:id",
   HOSPITAL: "/hospital",
   VERIFY_EMAIL_BOOKING: "/verify-booking",
+  SET_PASSWORD: "/set-password",
   CHAT_PATIENT: "/chat-patient",
   SPECIALTY_PAGE: "/specialty",
   GENERAL_EXAM_PAGE: "/general-exam",

@@ -7,6 +7,7 @@ module.exports = (sequelize, DataTypes) => {
       visitId: { type: DataTypes.BIGINT.UNSIGNED, field: "visit_id" },
       doctorId: { type: DataTypes.BIGINT.UNSIGNED, field: "doctor_id" },
       diagnosis: DataTypes.TEXT,
+      diagnosisCode: { type: DataTypes.STRING(8), field: "diagnosis_code" },
       clinicalExam: { type: DataTypes.TEXT, field: "clinical_exam" },
       detailExam: { type: DataTypes.TEXT, field: "detail_exam" },
       conclusion: DataTypes.TEXT,

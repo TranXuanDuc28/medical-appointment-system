@@ -6,6 +6,12 @@ import { getDisplayName } from "../containers/Chat/shared/chatUtils";
 
 const PAGE_SIZE = 25;
 
+/** Đánh dấu đã đọc trên server rồi báo cho huy hiệu trên thanh menu cập nhật. */
+const markRead = (peerId) =>
+  Promise.resolve(axios.post(`/api/chat/read/${peerId}`))
+    .then(() => window.dispatchEvent(new Event("chat:read")))
+    .catch(() => {});
+
 /**
  * Hook chat thời gian thực dùng chung cho cả Bác sĩ/Nhân viên (/doctor/chat),
  * Bệnh nhân (/chat-patient) và widget nổi (PatientChatBox).
@@ -26,6 +32,7 @@ export default function useRealtimeChat({
 
   const [selectedPeer, setSelectedPeer] = useState(null);
   const [unreadMap, setUnreadMap] = useState({});
+  const [lastSeenMap, setLastSeenMap] = useState({});
 
   const [messages, setMessages] = useState([]);
   const [isLoadingMsgs, setIsLoadingMsgs] = useState(false);
@@ -56,6 +63,16 @@ export default function useRealtimeChat({
           Array.isArray(res.data.conversations) ? res.data.conversations : []
         );
         setContacts(Array.isArray(res.data.contacts) ? res.data.contacts : []);
+        // Số chưa đọc và giờ hoạt động cuối từ server (kể cả tin đến lúc mình offline)
+        const unread = {};
+        const seen = {};
+        [...(res.data.contacts || []), ...(res.data.conversations || [])].forEach((c) => {
+          const id = Number(c.id);
+          if (c.lastSeenAt) seen[id] = c.lastSeenAt;
+          if (c.unreadCount && Number(selectedPeerRef.current?.id) !== id) unread[id] = c.unreadCount;
+        });
+        setUnreadMap(unread);
+        setLastSeenMap((prev) => ({ ...seen, ...prev }));
       }
     } catch (err) {
       console.error("Failed to fetch chat contacts:", err);
@@ -136,6 +153,7 @@ export default function useRealtimeChat({
 
       const currentPeer = selectedPeerRef.current;
       if (currentPeer && Number(currentPeer.id) === peerId) {
+        if (!isMine) markRead(peerId);
         shouldScrollBottomRef.current = true;
         setMessages((prev) => {
           if (msg.id && prev.some((m) => String(m.id) === String(msg.id))) {
@@ -149,6 +167,10 @@ export default function useRealtimeChat({
           [peerId]: (prev[peerId] || 0) + 1,
         }));
       }
+    };
+
+    const onUserOffline = (data) => {
+      if (data?.id) setLastSeenMap((prev) => ({ ...prev, [Number(data.id)]: data.lastSeenAt }));
     };
 
     const onDeletedMsg = (data) => {
@@ -182,6 +204,7 @@ export default function useRealtimeChat({
     socket.on("disconnect", onDisconnect);
     socket.on("USER_ADDED", onUserAdded);
     socket.on("RECEIVED_MSG", onReceivedMsg);
+    socket.on("USER_OFFLINE", onUserOffline);
     socket.on("DELETED_MSG", onDeletedMsg);
     socket.on("ERROR", onSocketError);
 
@@ -196,6 +219,7 @@ export default function useRealtimeChat({
       socket.off("disconnect", onDisconnect);
       socket.off("USER_ADDED", onUserAdded);
       socket.off("RECEIVED_MSG", onReceivedMsg);
+      socket.off("USER_OFFLINE", onUserOffline);
       socket.off("DELETED_MSG", onDeletedMsg);
       socket.off("ERROR", onSocketError);
     };
@@ -268,6 +292,7 @@ export default function useRealtimeChat({
 
       if (!user?.id) return;
 
+      markRead(peerId);
       setIsLoadingMsgs(true);
       shouldScrollBottomRef.current = true;
       try {
@@ -451,6 +476,7 @@ export default function useRealtimeChat({
   return {
     isConnected,
     onlineIdSet,
+    lastSeenMap,
     onlinePeerCount,
     conversations,
     contacts: mergedContacts,

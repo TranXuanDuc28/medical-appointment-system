@@ -1,3 +1,4 @@
+import { showConfirm } from "../../components/dialog/dialog";
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter, Redirect, Link } from "react-router-dom";
@@ -67,11 +68,9 @@ class AppointmentHistory extends Component {
     if (this.state.busyId) return;
     const isVi = this.props.language !== LANGUAGE.EN;
     if (
-      !window.confirm(
-        isVi
+      !(await showConfirm(isVi
           ? `Huỷ lịch hẹn ${item.code || item.id} với BS ${item.doctorName}? Khung giờ sẽ được nhả cho người khác.`
-          : `Cancel appointment ${item.code || item.id} with Dr. ${item.doctorName}? The time slot will be released.`
-      )
+          : `Cancel appointment ${item.code || item.id} with Dr. ${item.doctorName}? The time slot will be released.`, { danger: true }))
     ) {
       return;
     }
@@ -193,8 +192,8 @@ class AppointmentHistory extends Component {
               </h1>
               <p>
                 {isVi
-                  ? "Theo dõi trạng thái xác nhận, chủ động dời lịch cùng bác sĩ hoặc chuyển sang vé khám điện tử FastTrack trong ngày."
-                  : "Track confirmation status, reschedule with your doctor, or open today's FastTrack digital queue pass."}
+                  ? "Theo dõi trạng thái xác nhận, chủ động dời lịch cùng bác sĩ hoặc chuyển sang vé khám điện tử trong ngày."
+                  : "Track confirmation status, reschedule with your doctor, or open today's digital queue pass."}
               </p>
               <div className="ah-hero-actions">
                 <Link to="/ve-kham" className="btn-ah-primary">
@@ -263,8 +262,8 @@ class AppointmentHistory extends Component {
               </h3>
               <p>
                 {isVi
-                  ? "Đặt lịch khám trực tuyến chỉ trong 30 giây để chọn khung giờ phù hợp và nhận mã check-in ưu tiên FastTrack."
-                  : "Book online in 30 seconds to reserve your preferred time slot and receive an instant FastTrack check-in code."}
+                  ? "Đặt lịch khám trực tuyến chỉ trong 30 giây để chọn khung giờ phù hợp và nhận mã check-in ưu tiên."
+                  : "Book online in 30 seconds to reserve your preferred time slot and receive an instant check-in code."}
               </p>
               <Link to="/doctors" className="btn-ah-primary">
                 <Stethoscope size={16} />

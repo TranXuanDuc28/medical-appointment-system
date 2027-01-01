@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { createPayOSPaymentLink } from "../../../services/userServices";
 import { getSocket } from "../../../socket";
 import "./PaymentModal.scss";
+import { tr } from "../../../utils/tr";
 
 const socket = getSocket();
 
@@ -42,7 +43,7 @@ class PaymentModal extends Component {
         ) {
           this.setState({ isQRPaid: true });
           toast.success(
-            `Xác nhận thanh toán QR thành công cho mã BOOKING${data.bookingId}!`
+            tr(`Xác nhận thanh toán QR thành công cho mã BOOKING${data.bookingId}!`, `QR payment confirmed for BOOKING${data.bookingId}!`)
           );
         }
       });
@@ -67,7 +68,7 @@ class PaymentModal extends Component {
       `${dataModal.patientData?.firstName || ""} ${
         dataModal.patientData?.lastName || ""
       }`.trim() ||
-      "Bệnh nhân";
+      tr("Bệnh nhân", "Patient");
 
     const examinationPrice = Number(dataModal.examinationPrice) || 0;
     const medicinePrice = Number(dataModal.medicinePrice) || 0;
@@ -80,7 +81,7 @@ class PaymentModal extends Component {
 
     const cashierName = user
       ? `${user.firstName || ""} ${user.lastName || ""}`.trim()
-      : "Thu ngân ca trực";
+      : tr("Thu ngân ca trực", "Cashier on duty");
 
     this.setState({
       activeTab: "CASH",
@@ -117,15 +118,15 @@ class PaymentModal extends Component {
           qrData: res.data,
           isGeneratingQR: false,
         });
-        toast.info("Đã tạo mã QR PayOS! Vui lòng hướng dẫn bệnh nhân quét mã.");
+        toast.info(tr("Đã tạo mã QR PayOS! Vui lòng hướng dẫn bệnh nhân quét mã.", "PayOS QR code created. Ask the patient to scan it."));
       } else {
         this.setState({ isGeneratingQR: false });
-        toast.error(res?.errMessage || "Không thể tạo mã QR PayOS lúc này!");
+        toast.error(res?.errMessage || tr("Không thể tạo mã QR PayOS lúc này!", "Cannot create the PayOS QR code right now!"));
       }
     } catch (e) {
       console.error("PayOS QR generation error:", e);
       this.setState({ isGeneratingQR: false });
-      toast.error("Có lỗi xảy ra khi tạo mã QR PayOS!");
+      toast.error(tr("Có lỗi xảy ra khi tạo mã QR PayOS!", "Error while creating the PayOS QR code!"));
     }
   };
 
@@ -139,7 +140,7 @@ class PaymentModal extends Component {
 
     if (Number(cashGiven) < Number(totalPrice)) {
       toast.warn(
-        "Số tiền khách đưa chưa đủ để thanh toán viện phí! Vui lòng kiểm tra lại."
+        tr("Số tiền khách đưa chưa đủ để thanh toán viện phí! Vui lòng kiểm tra lại.", "The cash received is not enough to pay the fee. Please check again.")
       );
       return;
     }
@@ -166,7 +167,7 @@ class PaymentModal extends Component {
       medicinePrice: Number(medicinePrice || 0),
       totalPrice: Number(totalPrice),
       paymentMethod: "TRANSFER_QR",
-      description: description || "Thanh toán quét mã QR PayOS",
+      description: description || tr("Thanh toán quét mã QR PayOS", "PayOS QR payment"),
     });
   };
 
@@ -192,23 +193,23 @@ class PaymentModal extends Component {
       `${dataModal.patientData?.firstName || ""} ${
         dataModal.patientData?.lastName || ""
       }`.trim() ||
-      "Bệnh nhân";
+      tr("Bệnh nhân", "Patient");
 
     const patientPhone =
       dataModal.patientPhone ||
       dataModal.patientData?.phoneNumber ||
-      "Chưa cập nhật";
+      tr("Chưa cập nhật", "Not updated");
     const doctorName =
       dataModal.doctorName ||
       `${dataModal.doctorInforData?.doctorData?.firstName || ""} ${
         dataModal.doctorInforData?.doctorData?.lastName || ""
       }`.trim() ||
-      "Bác sĩ chuyên khoa";
+      tr("Bác sĩ chuyên khoa", "Specialist doctor");
 
     const specialtyName =
       dataModal.specialtyName ||
       dataModal.doctorInforData?.specialty?.name ||
-      "Khám chuyên khoa";
+      tr("Khám chuyên khoa", "Specialist examination");
 
     const bookingId = dataModal.id || dataModal.bookingId || "BK-0000";
     const changeDue = Math.max(0, Number(cashGiven) - Number(totalPrice));
@@ -225,7 +226,7 @@ class PaymentModal extends Component {
         <div className="payment-modal-header">
           <div className="title">
             <i className="fa fa-credit-card me-2"></i>
-            <span>Thu viện phí & Xác nhận thanh toán</span>
+            <span>{tr("Thu viện phí & Xác nhận thanh toán", "Collect fee & confirm payment")}</span>
           </div>
           <button className="close-btn" onClick={closePaymentModal}>
             <i className="fa fa-times"></i>
@@ -255,23 +256,23 @@ class PaymentModal extends Component {
             <div className="summary-right">
               <div className="fee-breakdown-box">
                 <div className="fee-breakdown-row">
-                  <span className="fee-lbl">Phí khám:</span>
+                  <span className="fee-lbl">{tr("Phí khám:", "Exam fee:")}</span>
                   <span className="fee-val">
-                    {Number(examinationPrice || 0).toLocaleString("vi-VN")} đ
+                    {Number(examinationPrice || 0).toLocaleString("vi-VN")}{" "}{tr("đ", "VND")}
                   </span>
                 </div>
                 {medicinePrice > 0 && (
                   <div className="fee-breakdown-row">
-                    <span className="fee-lbl">Tiền thuốc:</span>
+                    <span className="fee-lbl">{tr("Tiền thuốc:", "Medicine:")}</span>
                     <span className="fee-val">
-                      {Number(medicinePrice).toLocaleString("vi-VN")} đ
+                      {Number(medicinePrice).toLocaleString("vi-VN")}{" "}{tr("đ", "VND")}
                     </span>
                   </div>
                 )}
                 <div className="fee-breakdown-row total-row">
-                  <span className="fee-lbl">Tổng viện phí:</span>
+                  <span className="fee-lbl">{tr("Tổng viện phí:", "Total fee:")}</span>
                   <span className="fee-val total-amount">
-                    {Number(totalPrice).toLocaleString("vi-VN")} đ
+                    {Number(totalPrice).toLocaleString("vi-VN")}{" "}{tr("đ", "VND")}
                   </span>
                 </div>
               </div>
@@ -285,7 +286,7 @@ class PaymentModal extends Component {
               onClick={() => this.setState({ activeTab: "CASH" })}
             >
               <i className="fas fa-money-bill-wave me-2"></i>
-              <span>1. Tiền mặt tại quầy</span>
+              <span>{tr("1. Tiền mặt tại quầy", "1. Cash at the counter")}</span>
             </button>
             <button
               className={`method-tab-btn ${activeTab === "QR" ? "active" : ""}`}
@@ -297,7 +298,7 @@ class PaymentModal extends Component {
               }}
             >
               <i className="fa fa-qrcode me-2"></i>
-              <span>2. Quét mã QR (PayOS / VietQR)</span>
+              <span>{tr("2. Quét mã QR (PayOS / VietQR)", "2. Scan QR (PayOS / VietQR)")}</span>
             </button>
           </div>
 
@@ -307,7 +308,7 @@ class PaymentModal extends Component {
               <div className="row g-3">
                 <div className="col-md-6">
                   <label className="form-label fw-bold small text-muted">
-                    Số tiền viện phí cần thu (VNĐ)
+                    {tr("Số tiền viện phí cần thu (VNĐ)", "Amount to collect (VND)")}
                   </label>
                   <div className="input-group">
                     <input
@@ -320,13 +321,13 @@ class PaymentModal extends Component {
                         })
                       }
                     />
-                    <span className="input-group-text">đ</span>
+                    <span className="input-group-text">{tr("đ", "VND")}</span>
                   </div>
                 </div>
 
                 <div className="col-md-6">
                   <label className="form-label fw-bold small text-muted">
-                    Số tiền khách đưa (VNĐ)
+                    {tr("Số tiền khách đưa (VNĐ)", "Cash received (VND)")}
                   </label>
                   <div className="input-group">
                     <input
@@ -339,41 +340,41 @@ class PaymentModal extends Component {
                         })
                       }
                     />
-                    <span className="input-group-text">đ</span>
+                    <span className="input-group-text">{tr("đ", "VND")}</span>
                   </div>
                 </div>
               </div>
 
               {/* Quick Cash Chips */}
               <div className="quick-cash-row">
-                <span className="quick-cash-label">Gợi ý nhanh:</span>
+                <span className="quick-cash-label">{tr("Gợi ý nhanh:", "Quick amounts:")}</span>
                 <button
                   type="button"
                   className="chip-btn"
                   onClick={() => this.handleSetCashGiven(totalPrice)}
                 >
-                  Đúng {totalPrice.toLocaleString("vi-VN")} đ
+                  {tr("Đúng", "Exact")}{" "}{totalPrice.toLocaleString("vi-VN")}{" "}{tr("đ", "VND")}
                 </button>
                 <button
                   type="button"
                   className="chip-btn"
                   onClick={() => this.handleSetCashGiven(500000)}
                 >
-                  500.000 đ
+                  {tr("500.000 đ", "500,000 VND")}
                 </button>
                 <button
                   type="button"
                   className="chip-btn"
                   onClick={() => this.handleSetCashGiven(1000000)}
                 >
-                  1.000.000 đ
+                  {tr("1.000.000 đ", "1,000,000 VND")}
                 </button>
                 <button
                   type="button"
                   className="chip-btn"
                   onClick={() => this.handleSetCashGiven(2000000)}
                 >
-                  2.000.000 đ
+                  {tr("2.000.000 đ", "2,000,000 VND")}
                 </button>
               </div>
 
@@ -386,17 +387,17 @@ class PaymentModal extends Component {
                 {isUnderpaid ? (
                   <div className="calc-alert text-danger">
                     <i className="fa fa-exclamation-triangle me-2"></i>
-                    Khách còn thiếu:{" "}
+                    {tr("Khách còn thiếu:", "Still short:")}{" "}
                     <strong>
-                      {(totalPrice - cashGiven).toLocaleString("vi-VN")} đ
+                      {(totalPrice - cashGiven).toLocaleString("vi-VN")}{" "}{tr("đ", "VND")}
                     </strong>
                   </div>
                 ) : (
                   <div className="calc-alert text-success">
                     <i className="fa fa-check-circle me-2"></i>
-                    Tiền thừa thối lại cho bệnh nhân:{" "}
+                    {tr("Tiền thừa thối lại cho bệnh nhân:", "Change to give the patient:")}{" "}
                     <strong className="change-highlight">
-                      {changeDue.toLocaleString("vi-VN")} đ
+                      {changeDue.toLocaleString("vi-VN")}{" "}{tr("đ", "VND")}
                     </strong>
                   </div>
                 )}
@@ -405,7 +406,7 @@ class PaymentModal extends Component {
               <div className="row g-3 mt-2">
                 <div className="col-md-6">
                   <label className="form-label small fw-bold text-muted">
-                    Người thu tiền (Thu ngân)
+                    {tr("Người thu tiền (Thu ngân)", "Collected by (Cashier)")}
                   </label>
                   <input
                     type="text"
@@ -416,7 +417,7 @@ class PaymentModal extends Component {
                 </div>
                 <div className="col-md-6">
                   <label className="form-label small fw-bold text-muted">
-                    Nội dung thu
+                    {tr("Nội dung thu", "Payment note")}
                   </label>
                   <input
                     type="text"
@@ -439,22 +440,22 @@ class PaymentModal extends Component {
                   <div className="success-icon">
                     <i className="fa fa-check-circle"></i>
                   </div>
-                  <h4 className="success-title">Thanh toán thành công!</h4>
+                  <h4 className="success-title">{tr("Thanh toán thành công!", "Payment successful!")}</h4>
                   <p className="success-sub">
-                    Hệ thống đã nhận được giao dịch chuyển khoản cho hồ sơ khám{" "}
+                    {tr("Hệ thống đã nhận được giao dịch chuyển khoản cho hồ sơ khám", "The system has received the bank transfer for record")}{" "}
                     <strong>#BK{bookingId}</strong>.
                   </p>
                   <button
                     className="btn btn-success mt-2"
                     onClick={closePaymentModal}
                   >
-                    Hoàn tất & Đóng
+                    {tr("Hoàn tất & Đóng", "Done & close")}
                   </button>
                 </div>
               ) : isGeneratingQR ? (
                 <div className="qr-loading-box">
                   <i className="fa fa-spinner fa-spin fa-2x text-primary mb-3"></i>
-                  <div>Đang khởi tạo mã QR PayOS theo thời gian thực...</div>
+                  <div>{tr("Đang khởi tạo mã QR PayOS theo thời gian thực...", "Creating the PayOS QR code in real time...")}</div>
                 </div>
               ) : qrData ? (
                 <div className="qr-display-grid">
@@ -471,33 +472,32 @@ class PaymentModal extends Component {
                       className="vietqr-img"
                     />
                     <div className="qr-scan-badge">
-                      <i className="fa fa-camera me-1"></i> Quét bằng mọi App
-                      Ngân hàng
+                      <i className="fa fa-camera me-1"></i>{" "}{tr("Quét bằng mọi App Ngân hàng", "Scan with any banking app")}
                     </div>
                   </div>
 
                   <div className="qr-details">
                     <h5 className="qr-detail-title">
-                      Thông tin chuyển khoản PayOS
+                      {tr("Thông tin chuyển khoản PayOS", "PayOS transfer details")}
                     </h5>
                     <div className="qr-detail-row">
-                      <span className="lbl">Số tài khoản:</span>
+                      <span className="lbl">{tr("Số tài khoản:", "Account number:")}</span>
                       <span className="val fw-bold text-primary">
                         {qrData.accountNumber}
                       </span>
                     </div>
                     <div className="qr-detail-row">
-                      <span className="lbl">Chủ tài khoản:</span>
+                      <span className="lbl">{tr("Chủ tài khoản:", "Account holder:")}</span>
                       <span className="val fw-bold">{qrData.accountName}</span>
                     </div>
                     <div className="qr-detail-row">
-                      <span className="lbl">Số tiền:</span>
+                      <span className="lbl">{tr("Số tiền:", "Amount:")}</span>
                       <span className="val fw-bold text-danger fs-6">
-                        {Number(totalPrice).toLocaleString("vi-VN")} đ
+                        {Number(totalPrice).toLocaleString("vi-VN")}{" "}{tr("đ", "VND")}
                       </span>
                     </div>
                     <div className="qr-detail-row">
-                      <span className="lbl">Nội dung CK:</span>
+                      <span className="lbl">{tr("Nội dung CK:", "Transfer note:")}</span>
                       <span className="val badge bg-light text-dark border">
                         {qrData.description}
                       </span>
@@ -506,21 +506,20 @@ class PaymentModal extends Component {
                     <div className="waiting-pulse">
                       <div className="pulse-dot"></div>
                       <span>
-                        Hệ thống đang tự động lắng nghe giao dịch chuyển khoản...
+                        {tr("Hệ thống đang tự động lắng nghe giao dịch chuyển khoản...", "Listening for the transfer automatically...")}
                       </span>
                     </div>
 
                     <div className="manual-confirm-box mt-3">
                       <div className="small text-muted mb-2">
-                        Nếu bệnh nhân đã chuyển khoản thành công nhưng mạng chậm:
+                        {tr("Nếu bệnh nhân đã chuyển khoản thành công nhưng mạng chậm:", "If the patient has transferred but the network is slow:")}
                       </div>
                       <button
                         type="button"
                         className="btn btn-outline-primary btn-sm"
                         onClick={this.handleConfirmQRPaymentManual}
                       >
-                        <i className="fa fa-check me-1"></i> Xác nhận thủ công đã
-                        nhận tiền QR
+                        <i className="fa fa-check me-1"></i>{" "}{tr("Xác nhận thủ công đã nhận tiền QR", "Confirm QR money received manually")}
                       </button>
                     </div>
                   </div>
@@ -528,14 +527,13 @@ class PaymentModal extends Component {
               ) : (
                 <div className="text-center p-4">
                   <p className="text-muted mb-3">
-                    Bấm nút bên dưới để tạo mã QR thanh toán PayOS cho ca khám
-                    này:
+                    {tr("Bấm nút bên dưới để tạo mã QR thanh toán PayOS cho ca khám này:", "Press the button below to create a PayOS payment QR for this visit:")}
                   </p>
                   <button
                     className="btn btn-primary"
                     onClick={this.handleGeneratePayOSQR}
                   >
-                    <i className="fa fa-qrcode me-2"></i> Tạo mã QR PayOS
+                    <i className="fa fa-qrcode me-2"></i>{" "}{tr("Tạo mã QR PayOS", "Create PayOS QR")}
                   </button>
                 </div>
               )}
@@ -552,7 +550,7 @@ class PaymentModal extends Component {
               onClick={this.handleConfirmCashPayment}
             >
               <i className="fa fa-check-circle me-2"></i>
-              Xác nhận đã thu tiền mặt
+              {tr("Xác nhận đã thu tiền mặt", "Confirm cash collected")}
             </button>
           ) : (
             <button
@@ -561,11 +559,11 @@ class PaymentModal extends Component {
               onClick={this.handleConfirmQRPaymentManual}
             >
               <i className="fa fa-qrcode me-2"></i>
-              Xác nhận đã nhận chuyển khoản QR
+              {tr("Xác nhận đã nhận chuyển khoản QR", "Confirm QR transfer received")}
             </button>
           )}
           <button className="btn-cancel-modal" onClick={closePaymentModal}>
-            Đóng
+            {tr("Đóng", "Close")}
           </button>
         </div>
       </Modal>

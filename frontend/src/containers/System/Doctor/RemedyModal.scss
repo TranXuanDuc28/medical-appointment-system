@@ -1,6 +1,6 @@
 .rm-modal {
   .rm-modal-dialog {
-    max-width: 1060px;
+    max-width: min(1320px, 96vw);
     margin: 1.25rem auto;
   }
 
@@ -464,4 +464,14 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+.rm-footer .rm-send-email {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 0 0;
+  font-size: 13.5px;
+  color: #334155;
+  cursor: pointer;
 }

@@ -150,7 +150,7 @@ test("transferTicket: chỉ định bác sĩ đích; từ chối đúng các tr�
 
 test("transferTicket: vé đã đặt lịch theo bác sĩ KHÔNG được chuyển", opt, async () => {
   const ctx = await setup();
-  const { queue, doctors, db } = ctx;
+  const { queue, doctors, receptionist, db } = ctx;
   const [d1, d2] = doctors;
   let apId = null;
   try {
@@ -167,7 +167,13 @@ test("transferTicket: vé đã đặt lịch theo bác sĩ KHÔNG được chuy�
       source: "APPOINTMENT", priority: "NORMAL", status: "WAITING", checkInAt: new Date(), callCount: 0, postponedCount: 0, sortAt: new Date(),
     });
     await expectErr(queue.transferTicket({ ticketId: t.id, toDoctorId: d2.id, reason: "thử chuyển", actor: coord }), "NOT_ALLOWED");
-    assert.equal((await db.Visit.findOne({ where: { id: t.id }, raw: true })).doctorId, d1.id);
+    // có đồng ý của bệnh nhân: phải chỉ rõ bác sĩ; lễ tân còn phải đợi đủ thời gian chờ
+    await expectErr(queue.transferTicket({ ticketId: t.id, reason: "đã đồng ý", patientConsent: true, actor: coord }), "BAD_REQUEST");
+    await expectErr(queue.transferTicket({ ticketId: t.id, toDoctorId: d2.id, reason: "đã đồng ý", patientConsent: true, actor: receptionist }), "NOT_ALLOWED");
+    const moved = await queue.transferTicket({ ticketId: t.id, toDoctorId: d2.id, reason: "đã đồng ý", patientConsent: true, actor: coord });
+    assert.strictEqual(moved.doctor.id, Number(d2.id));
+    assert.equal(Number((await db.Visit.findOne({ where: { id: t.id }, raw: true })).doctorId), Number(d2.id));
+    assert.equal(Number((await db.Appointment.findOne({ where: { id: apId }, raw: true })).doctorId), Number(d1.id)); // lịch hẹn gốc giữ nguyên
   } finally {
     await require("../src/utils/devPurge").dropInvoicesOfVisits(db, { roomId: ctx.undo.rooms });
     await db.Visit.destroy({ where: { roomId: ctx.undo.rooms } });

@@ -1,4 +1,6 @@
+import { showAlert, showConfirm } from "../../components/dialog/dialog";
 import React, { useState, useEffect, useRef } from "react";
+import { bookingText, cardTitle, isPending } from "./bookingMessage";
 import { useSelector } from "react-redux";
 import { useHistory } from "react-router-dom";
 import {
@@ -9,6 +11,7 @@ import {
   CheckCircle2,
   Clock,
   ImagePlus,
+  Info,
   Loader2,
   Mic,
   MicOff,
@@ -144,6 +147,8 @@ const AIAssistant = () => {
   const [isListening, setIsListening] = useState(false);
   const [speakingId, setSpeakingId] = useState(null);
   const [feedbackMap, setFeedbackMap] = useState({});
+  // Ghi chú quyền riêng tư: hiện khi rê chuột / focus, hoặc bấm (màn cảm ứng không có hover)
+  const [showNotice, setShowNotice] = useState(false);
 
   // Conversational Quick-Booking draft inside chat
   const [bookingDraft, setBookingDraft] = useState(null);
@@ -156,6 +161,41 @@ const AIAssistant = () => {
       setFeedbackMap({});
     }
   }, [patientId]);
+
+  // Xác nhận diễn ra ở email/tab khác nên khung chat phải tự hỏi lại trạng thái lịch đang chờ
+  const pendingIds = messages.filter(isPending).map((m) => m.cards.bookedTicket.bookingId).join(",");
+  useEffect(() => {
+    if (!showChat || !pendingIds) return undefined;
+    let stopped = false;
+    const sync = async () => {
+      for (const msg of messages.filter(isPending)) {
+        const { bookingId, statusKey } = msg.cards.bookedTicket;
+        try {
+          const res = await axios.get("/api/chatbot/booking-status", { params: { bookingId, key: statusKey } });
+          if (stopped || !res || res.errCode !== 0 || res.state === "pending") continue;
+          setMessages((prev) =>
+            prev.map((m) => {
+              if (m.id !== msg.id) return m;
+              const ticket = { ...m.cards.bookedTicket, state: res.state };
+              return { ...m, text: bookingText(ticket, lang), cards: { ...m.cards, bookedTicket: ticket } };
+            })
+          );
+        } catch (_) {
+          // mất mạng thì lần sau hỏi lại
+        }
+      }
+    };
+    sync();
+    const timer = setInterval(sync, 5000);
+    window.addEventListener("focus", sync);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      window.removeEventListener("focus", sync);
+    };
+    // messages được đọc theo pendingIds: chỉ chạy lại khi danh sách lịch chờ thay đổi
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showChat, pendingIds, lang]);
 
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -194,8 +234,8 @@ const AIAssistant = () => {
     localStorage.setItem("ai_chat_open", next ? "true" : "false");
   };
 
-  const handleReset = () => {
-    if (!window.confirm(ui.resetConfirm)) return;
+  const handleReset = async () => {
+    if (!(await showConfirm(ui.resetConfirm))) return;
     const newSid = `lc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     localStorage.setItem("lc_ai_session_id", newSid);
     setMessages([DEFAULT_MESSAGE]);
@@ -278,11 +318,11 @@ const AIAssistant = () => {
     e.target.value = "";
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      alert("Vui lòng chọn tệp hình ảnh (JPG, PNG, WEBP).");
+      showAlert("Vui lòng chọn tệp hình ảnh (JPG, PNG, WEBP).");
       return;
     }
     if (file.size > 6 * 1024 * 1024) {
-      alert("Ảnh vượt quá 6MB, vui lòng chọn ảnh nhẹ hơn.");
+      showAlert("Ảnh vượt quá 6MB, vui lòng chọn ảnh nhẹ hơn.");
       return;
     }
     const reader = new FileReader();
@@ -339,7 +379,7 @@ const AIAssistant = () => {
   const toggleMic = () => {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      alert("Trình duyệt của bạn chưa hỗ trợ nhập giọng nói (hãy dùng Chrome hoặc Edge).");
+      showAlert("Trình duyệt của bạn chưa hỗ trợ nhập giọng nói (hãy dùng Chrome hoặc Edge).");
       return;
     }
     if (isListening && recognitionRef.current) {
@@ -418,7 +458,7 @@ const AIAssistant = () => {
     if (!bookingDraft || bookingBusy) return;
     const { doctor, slot, fullName, phoneNumber, email, reason } = bookingDraft;
     if (!fullName.trim() || !email.trim() || !phoneNumber.trim()) {
-      alert("Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Email để nhận phiếu khám.");
+      showAlert("Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Email để nhận phiếu khám.");
       return;
     }
     setBookingBusy(true);
@@ -427,45 +467,50 @@ const AIAssistant = () => {
         doctorId: doctor.id,
         date: slot.dateMs,
         timeType: slot.timeType,
-        timeString: `${slot.timeLabel} - ${slot.dateLabel}`,
+        timeString: `${slot.timeLabel} (${new Date(Number(slot.dateMs)).toLocaleDateString("vi-VN")})`,
         doctorName: `${doctor.position} ${doctor.name}`,
         fullName: fullName.trim(),
         phoneNumber: phoneNumber.trim(),
         email: email.trim(),
         symptoms: reason.trim().slice(0, 2000) || null,
         address: "Đà Nẵng",
-        selectedGender: (patientInfo && patientInfo.gender) || "M",
+        selectedGender: (patientInfo && patientInfo.gender) || "O",
         language: lang,
       });
       if (res && res.errCode === 0) {
         setBookingDraft(null);
+        const ticket = {
+          bookingId: res.bookingId,
+          statusKey: res.statusKey,
+          state: "pending",
+          holdMinutes: res.holdMinutes || 15,
+          doctorName: `${doctor.position} ${doctor.name}`,
+          specialty: doctor.specialty,
+          timeLabel: `${slot.timeLabel} · ${slot.dateLabel}`,
+          email: email.trim(),
+        };
         setMessages((prev) => [
           ...prev,
           {
             id: Date.now() + 2,
             isBot: true,
-            text:
-              `✅ **Đặt lịch thành công ngay trong khung chat!**\n\n` +
-              `- **Bác sĩ:** ${doctor.position} ${doctor.name} (${doctor.specialty})\n` +
-              `- **Thời gian:** ${slot.timeLabel} · ${slot.dateLabel}\n` +
-              `- **Phiếu tóm tắt tiền khám (SOAP)** đã được đính kèm gửi tới bác sĩ.\n` +
-              `- Vui lòng kiểm tra email **${email.trim()}** để xác nhận và nhận mã QR Check-in FastTrack.`,
-            cards: {
-              bookedTicket: {
-                doctorName: `${doctor.position} ${doctor.name}`,
-                specialty: doctor.specialty,
-                timeLabel: `${slot.timeLabel} · ${slot.dateLabel}`,
-                email: email.trim(),
-              },
-            },
+            text: bookingText(ticket, lang),
+            cards: { bookedTicket: ticket },
             modelUsed: "booking-confirmed",
           },
         ]);
       } else {
-        alert((res && res.errMessage) || "Không thể đặt khung giờ này. Vui lòng thử khung giờ khác.");
+        const message = (res && res.errMessage) || "Không thể đặt khung giờ này. Vui lòng thử khung giờ khác.";
+        if (res && res.errCode === 5) {
+          // Trùng lịch: đưa luôn đường tới lịch đang có
+          showConfirm(message, { title: "Bạn đã đặt giờ này rồi", confirmText: "Xem lịch của tôi", cancelText: "Chọn giờ khác" })
+            .then((go) => go && history.push("/ve-kham"));
+        } else {
+          showAlert(message, { title: "Chưa đặt được lịch" });
+        }
       }
     } catch (_) {
-      alert("Lỗi kết nối khi đặt lịch. Vui lòng thử lại.");
+      showAlert("Lỗi kết nối khi đặt lịch. Vui lòng thử lại.");
     } finally {
       setBookingBusy(false);
     }
@@ -535,6 +580,19 @@ const AIAssistant = () => {
             </div>
 
             <div className="ai-head-actions">
+              <div className={`ai-notice ${showNotice ? "is-open" : ""}`}>
+                <button
+                  type="button"
+                  className="ai-head-btn"
+                  aria-label={ui.notice}
+                  aria-expanded={showNotice}
+                  onClick={() => setShowNotice((v) => !v)}
+                  onBlur={() => setShowNotice(false)}
+                >
+                  <Info size={15} />
+                </button>
+                <span className="ai-notice-tip" role="tooltip">{ui.notice}</span>
+              </div>
               <button
                 type="button"
                 className="ai-head-btn"
@@ -597,7 +655,7 @@ const AIAssistant = () => {
                     <div className="ai-booked-card">
                       <div className="ai-booked-head">
                         <CheckCircle2 size={16} />
-                        <span>Phiếu hẹn đã được tạo</span>
+                        <span>{cardTitle(msg.cards.bookedTicket, lang)}</span>
                       </div>
                       <div className="ai-booked-meta">
                         <b>{msg.cards.bookedTicket.doctorName}</b> ·{" "}
@@ -608,7 +666,7 @@ const AIAssistant = () => {
                         className="ai-booked-link"
                         onClick={() => history.push("/ve-kham")}
                       >
-                        <CalendarCheck size={14} /> Mở Vé khám & QR của tôi
+                        <CalendarCheck size={14} /> {lang === "en" ? "View my booking" : "Xem lịch của tôi"}
                       </button>
                     </div>
                   )}
@@ -825,7 +883,7 @@ const AIAssistant = () => {
                   rows={2}
                   placeholder={
                     bookingDraft.loadingSoap
-                      ? "AI đang tạo tóm tắt tiền khám (SOAP) gửi bác sĩ..."
+                      ? "AI đang tạo phiếu triệu chứng gửi bác sĩ..."
                       : "Triệu chứng / Tóm tắt tiền khám gửi bác sĩ"
                   }
                   value={bookingDraft.reason}
@@ -849,8 +907,6 @@ const AIAssistant = () => {
             )}
             <div ref={messagesEndRef} />
           </div>
-
-          <div className="ai-privacy-note">{ui.notice}</div>
 
           {/* Input Bar */}
           <form

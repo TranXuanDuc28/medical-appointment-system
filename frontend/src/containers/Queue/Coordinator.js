@@ -3,6 +3,8 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { Activity, RefreshCw } from "lucide-react";
 import moment from "moment";
+import LongWaitAlert from "./LongWaitAlert";
+import QueueLog from "./QueueLog";
 import queueApi from "../../services/queueServices";
 import { errorText, minutesText } from "./queueUtils";
 import EtaAccuracy from "./EtaAccuracy";
@@ -24,6 +26,7 @@ const CO_TEXT = {
     tabStats: "Thống kê",
     tabEta: "Độ chính xác ETA",
     tabFeedback: "Đánh giá",
+    tabLog: "Nhật ký hàng đợi",
     date: "Ngày",
     refresh: "Làm mới",
     liveEvery15: "Trực tiếp (15 giây/lần)",
@@ -99,6 +102,7 @@ const CO_TEXT = {
     tabStats: "Statistics",
     tabEta: "ETA Accuracy",
     tabFeedback: "Feedback",
+    tabLog: "Queue log",
     date: "Date",
     refresh: "Refresh",
     liveEvery15: "Live (every 15s)",
@@ -429,10 +433,12 @@ export default function Coordinator() {
           <button className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>{txt.tabStats}</button>
           <button className={tab === "eta" ? "on" : ""} onClick={() => setTab("eta")}>{txt.tabEta}</button>
           <button className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>{txt.tabFeedback}</button>
+          <button className={tab === "log" ? "on" : ""} onClick={() => setTab("log")}>{txt.tabLog}</button>
         </div>
       </div>
+      <LongWaitAlert canTransfer={canTransfer} />
       <div className="co-panel">
-        {tab === "heatmap" ? <HeatmapTab canTransfer={canTransfer} lang={lang} txt={txt} /> : tab === "stats" ? <StatsTab txt={txt} /> : tab === "eta" ? <EtaAccuracy /> : <FeedbackSummary />}
+        {tab === "heatmap" ? <HeatmapTab canTransfer={canTransfer} lang={lang} txt={txt} /> : tab === "stats" ? <StatsTab txt={txt} /> : tab === "eta" ? <EtaAccuracy /> : tab === "log" ? <QueueLog lang={lang} /> : <FeedbackSummary />}
       </div>
     </div>
   );

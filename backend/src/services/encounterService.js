@@ -36,6 +36,14 @@ const knownMedicines = async (lines, t) => {
   return lines.map((l) => ({ ...l, medicineId: l.medicineId && found.has(l.medicineId) ? l.medicineId : null }));
 };
 
+/** Mã ICD-10 đứng đầu chẩn đoán ("M17.9 - Thoái hóa khớp gối"); chỉ nhận mã có trong danh mục, chẩn đoán gõ tự do thì null. */
+const diagnosisCodeOf = async (diagnosis, t) => {
+  const m = /^\s*([A-Z]\d{2}(?:\.\d{1,2})?)\s*-/.exec(String(diagnosis || ""));
+  if (!m) return null;
+  const hit = await db.Icd10Code.findOne({ where: { code: m[1] }, attributes: ["code"], raw: true, transaction: t });
+  return hit ? hit.code : null;
+};
+
 /**
  * Lưu (tạo hoặc cập nhật) bệnh án của lượt khám, thay toàn bộ dòng thuốc. Idempotent: gọi lại cùng dữ liệu không tạo trùng.
  * @param {{ visitId:number, doctorId:number, exam?:{diagnosis?,clinicalExam?,detailExam?,conclusion?,advice?,allergy?}, prescription?:Array, document?:string|Buffer }} p
@@ -47,6 +55,7 @@ const saveEncounter = async ({ visitId, doctorId, exam = {}, prescription, docum
     conclusion: clip(exam.conclusion !== undefined ? exam.conclusion : exam.treatment, TEXT_MAX), advice: clip(exam.advice, TEXT_MAX), allergy: clip(exam.allergy, TEXT_MAX),
   };
   if (document) values.document = document;
+  values.diagnosisCode = await diagnosisCodeOf(exam.diagnosis, t);
   let enc = await db.Encounter.findOne({ where: { visitId }, raw: false, transaction: t, lock: t ? t.LOCK.UPDATE : undefined });
   if (enc) await enc.update({ ...values, doctorId }, { transaction: t });
   else enc = await db.Encounter.create({ visitId, doctorId, ...values }, { transaction: t });

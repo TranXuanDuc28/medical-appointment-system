@@ -715,3 +715,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+// Triệu chứng bệnh nhân khai khi đặt lịch: dòng tóm tắt, bấm để xem đủ phiếu
+.mp-symptoms {
+  margin-top: 6px;
+  max-width: 420px;
+  font-size: 13px;
+  color: #334155;
+
+  summary { cursor: pointer; color: #0f766e; }
+
+  p {
+    margin: 6px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    white-space: pre-line;
+  }
+}

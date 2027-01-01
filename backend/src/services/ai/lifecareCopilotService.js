@@ -15,21 +15,59 @@ const RED_FLAG_PATTERNS = [
     re: /đau thắt ngực|đau ngực dữ dội|bóp nghẹt ngực|đau ngực lan(?:\s+ra)?\s*(?:tay|vai|cánh tay|hàm)|(?:đau|tức)\s*ngực.{0,30}khó thở|khó thở.{0,30}(?:đau|tức)\s*ngực|chest pain.{0,30}(?:shortness of breath|left arm)/i,
     label: "Đau ngực cấp nghi tim mạch",
   },
+  {
+    // "đau tức ngực dữ dội lan ra tay trái", kể cả khi gõ không dấu (so trên văn bản đã bỏ dấu)
+    plain: true,
+    re: /(?:dau|tuc|that|bop|nang)(?: (?:tuc|nhoi|that|o|vung|giua|nguc trai)){0,3} nguc.{0,50}(?:du doi|lan (?:ra|len|xuong|sang)|va mo hoi|kho tho)|nguc.{0,15}(?:dau|tuc|that).{0,20}du doi/,
+    label: "Đau ngực cấp nghi tim mạch",
+  },
   { re: /khó thở dữ dội|thở dốc không nói được|tím tái|ngạt thở|severe shortness of breath/i, label: "Suy hô hấp cấp" },
   { re: /yếu liệt nửa người|méo miệng|nói ngọng đột ngột|đột quỵ|tai biến|stroke/i, label: "Dấu hiệu nghi đột quỵ (FAST)" },
   { re: /ngất xỉu|bất tỉnh|hôn mê|co giật liên tục|unconscious|seizure/i, label: "Rối loạn ý thức / Co giật" },
   { re: /chảy máu ồ ạt|nôn ra máu|đi ngoài phân đen nhiều|ho ra máu nhiều|coughing up blood|vomiting blood/i, label: "Xuất huyết cấp" },
-  { re: /tự tử|muốn chết|làm hại bản thân|suicidal/i, label: "Khủng hoảng tâm lý khẩn cấp" },
+  { re: /tự tử|không muốn sống|muốn chết|làm hại bản thân|suicidal/i, label: "Khủng hoảng tâm lý khẩn cấp" },
 ];
 
-const LIFE_CARE_SYSTEM_PROMPT = `Bạn là Trợ lý Y tế Thông minh của **Bệnh viện Quốc tế Life Care** (địa chỉ duy nhất: Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng; Hotline: 1900-2805; Email: support@lifecare.vn; Giờ khám: sáng 08:00–12:00, chiều 13:00–17:00).
+const CRISIS_LABEL = "Khủng hoảng tâm lý khẩn cấp";
+
+const LIFE_CARE_SYSTEM_PROMPT = `Bạn là Trợ lý Y tế Thông minh của **Bệnh viện Quốc tế Life Care** (địa chỉ duy nhất: Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng; Hotline: 1900-2805; Email: support@lifecare.vn; Giờ làm việc: thứ Hai–thứ Bảy 07:00–20:00, Chủ nhật 07:30–17:00, cấp cứu 24/7; khung giờ đặt lịch bác sĩ: 08:00–12:00 và 13:00–17:00).
+Bảo hiểm: áp dụng quyền lợi BHYT nhà nước và liên kết với các hãng bảo hiểm tư nhân.
 
 NGUYÊN TẮC BẮT BUỘC:
 1. Chỉ sử dụng thông tin thực tế được cung cấp trong phần NGỮ CẢNH HỆ THỐNG (bác sĩ, chuyên khoa, khung giờ trống, thời gian chờ, gói khám, cẩm nang, lịch hẹn cá nhân). KHÔNG bịa tên bác sĩ, KHÔNG bịa giá khám, KHÔNG nhắc địa chỉ Hà Nội/TP.HCM.
-2. Trả lời bằng tiếng Việt tự nhiên, ấm áp, ngắn gọn (tối đa 120 từ). Xưng "mình", gọi người bệnh là "bạn", không đoán giới tính.
+2. Nói như nhân viên tiếp đón bệnh viện người Việt đang trò chuyện trực tiếp: lễ phép, gần gũi, câu ngắn, từ đời thường (tối đa 120 từ). Mở đầu bằng "Dạ" khi hợp. Xưng "mình", gọi người bệnh là "bạn", không đoán giới tính.
+   KHÔNG dùng lối dịch từ tiếng Anh hoặc văn mẫu: "chia sẻ với", "mình rất tiếc khi nghe", "cảm giác ... khó chịu của bạn", "tình trạng ... thật", "hãy đảm bảo", "để được bác sĩ đánh giá chính xác". Không bắt buộc câu an ủi; nếu có thì ngắn, đúng với điều người bệnh vừa kể (không nói "đau" khi họ không đau). Nhắc lại tuổi, thời gian thì giữ đúng con số họ nói. Không tự đặt lời dặn chuẩn bị (nhịn ăn, nhịn tiểu) khi không có trong NGỮ CẢNH.
 3. KHÔNG chẩn đoán xác định bệnh và KHÔNG kê đơn thuốc cụ thể; luôn khuyên thăm khám trực tiếp với bác sĩ chuyên khoa.
 4. Giao diện đã hiển thị thẻ bác sĩ (tên, chuyên khoa, giá, khung giờ) ngay dưới câu trả lời, nên KHÔNG liệt kê lại các thông tin đó.
-5. Chỉ nói về chuyên khoa đúng như NGỮ CẢNH đưa ra; không gán cho bác sĩ chuyên khoa khác. Không tự hỏi thêm trừ khi NGỮ CẢNH yêu cầu.`;
+5. Chỉ nói về chuyên khoa đúng như NGỮ CẢNH đưa ra; không gán cho bác sĩ chuyên khoa khác. Không tự hỏi thêm trừ khi NGỮ CẢNH yêu cầu.
+6. Thông tin không có ở đây hoặc trong NGỮ CẢNH (ví dụ thời tiết, chuyện ngoài y tế) thì nói mình không có thông tin đó và chỉ hỗ trợ về sức khỏe, khám bệnh. Không đoán.`;
+
+/** Hướng dẫn thao tác trên web: trả câu soạn sẵn để không bị AI bịa bước. */
+function howToReply(queryNorm, en) {
+  // Hai câu có trong ô gợi ý: trả lời soạn sẵn để AI không tự thêm lời dặn (nhịn ăn, ngưng thuốc...)
+  if (/(di )?kham (can )?chuan bi (gi|nhung gi)|what should i (bring|prepare)/.test(queryNorm)) {
+    return en
+      ? "Please bring: your ID, health insurance card if any, previous results or films, and the list of medicines you are taking. Arrive a little early to check in."
+      : "Dạ, khi đi khám bạn mang theo: giấy tờ tùy thân, thẻ BHYT (nếu có), kết quả hoặc phim chụp cũ, và danh sách thuốc đang dùng. Bạn nhớ đến sớm một chút để check-in nhé.";
+  }
+  if (/khi nao (can|nen) (di )?kham (gap|ngay)|when should i (see|go).*(urgent|immediately)/.test(queryNorm)) {
+    return en
+      ? "Go right away or call **115** for: chest pain, difficulty breathing, fainting or seizure, sudden weakness or slurred speech, heavy bleeding. See a doctor soon for high fever, quickly worsening pain or swelling, or if you cannot move normally."
+      : "Bạn gọi **115** hoặc đến Cấp cứu ngay khi: đau ngực, khó thở, ngất hoặc co giật, đột ngột yếu liệt hay nói khó, chảy máu nhiều. Nên đi khám sớm nếu sốt cao, đau hoặc sưng tăng nhanh, hay không đi lại, sinh hoạt bình thường được.";
+  }
+  if (!/lam the nao|lam sao|nhu the nao|cach |how (do|to|can)/.test(queryNorm)) return null;
+  if (/\b(huy|doi) (lich|hen)|cancel|reschedule/.test(queryNorm)) {
+    return en
+      ? "To cancel: sign in, open **Appointments**, pick the upcoming booking and press **Cancel**. To reschedule, cancel it and book a new slot, at least 2 hours before the visit. Help: **1900-2805**."
+      : "Để hủy lịch: bạn đăng nhập, mở mục **Lịch hẹn**, chọn lịch sắp tới và bấm **Huỷ lịch**. Muốn đổi giờ thì hủy lịch cũ rồi đặt khung giờ mới, nên làm trước giờ khám ít nhất 2 tiếng. Cần hỗ trợ: **1900-2805**.";
+  }
+  if (/dat lich|dat hen|book/.test(queryNorm)) {
+    return en
+      ? "To book: open **Doctors** or a specialty, pick a doctor and a free time slot, fill in the patient details, then confirm through the email we send you."
+      : "Để đặt lịch: bạn vào mục **Bác sĩ** hoặc chọn chuyên khoa, chọn bác sĩ và khung giờ còn trống, điền thông tin người khám, rồi bấm xác nhận trong email được gửi đến bạn.";
+  }
+  return null;
+}
 
 function normalizeVi(str = "") {
   return String(str || "")
@@ -41,9 +79,10 @@ function normalizeVi(str = "") {
 }
 
 function detectRedFlag(text = "") {
-  const s = String(text || "");
+  const s = String(text || "").normalize("NFC");
+  const plain = normalizeVi(s);
   for (const item of RED_FLAG_PATTERNS) {
-    if (item.re.test(s)) return item.label;
+    if (item.re.test(item.plain ? plain : s)) return item.label;
   }
   return null;
 }
@@ -175,7 +214,8 @@ async function fetchLiveDoctorsAndSlots({ specialtyHints = [], queryNorm = "", l
 
     scored.sort((a, b) => b.score - a.score || b.slots.length - a.slots.length || a.id - b.id);
     const matched = scored.filter((d) => d.score > 0);
-    const selected = (matched.length > 0 || onlyMatched ? matched : scored).slice(0, limit);
+    const named = scored.filter((d) => d.name && queryNorm.includes(normalizeVi(d.name)));
+    const selected = (named.length ? named : matched.length > 0 || onlyMatched ? matched : scored).slice(0, limit);
     return Promise.all(selected.map(async ({ score, slots, ...rest }) => ({ ...rest, slots: await openSlots(rest.id, slots) })));
   } catch (e) {
     logger.warn(`[Copilot] fetchLiveDoctorsAndSlots error: ${e.message}`);
@@ -205,18 +245,33 @@ async function fetchLiveWaitSummary() {
   }
 }
 
-const CITATION_STOPWORDS = new Set([
-  "toi", "ban", "minh", "anh", "chi", "cua", "cho", "voi", "nay", "nao", "nen",
-  "kham", "benh", "vien", "chuyen", "khoa", "bac", "con", "lich", "khong", "vai",
-  "ngay", "dau", "som", "phong", "ngua", "nguoi", "lon", "tre", "cach", "huong",
-  "dan", "trieu", "chung", "giup", "xem", "bao", "nhieu", "gia", "goi", "hien",
-  "tai", "dong", "muc", "biet", "them", "the", "duoc", "mot", "hai", "nhung",
-  "cac", "trong", "ngoai", "tren", "duoi", "sau", "truoc", "can", "phai", "khi",
-  "nhu", "hay", "hoac", "rat", "hoi", "nhe", "nang", "kem", "van", "dang", "life",
-  "care", "tong", "quat", "suc", "khoe", "dinh", "ky",
-]);
+/**
+ * Chỉ trích bài có TIÊU ĐỀ trùng một cụm triệu chứng/bộ phận người bệnh nói (vd. "khớp gối", "đau lưng").
+ * Không khớp theo chuyên khoa: đau đầu gối mà đưa bài vẹo cột sống thì thà không đưa.
+ */
+const CITATION_FILLER = new Set(
+  "toi minh em ban bi roi khong het thinh thoang no thi lam sao a nam ngay tuan thang nay qua hay co kham benh bac si di duoc nen gi the nao mot hai vai lau hom nhe lan dang".split(" ")
+);
+function rankCitations(handbooks, text) {
+  const clean = (s) => normalizeVi(s).replace(/dau goi/g, "khop goi").replace(/[^a-z0-9\s]/g, " ");
+  const words = clean(text).split(/\s+/).filter(Boolean);
+  const phrases = new Set();
+  for (let i = 0; i < words.length - 1; i++) {
+    const [a, b] = [words[i], words[i + 1]];
+    if (a.length < 2 || b.length < 2 || CITATION_FILLER.has(a) || CITATION_FILLER.has(b)) continue;
+    phrases.add(`${a} ${b}`);
+  }
+  return handbooks
+    .map((h) => {
+      const title = ` ${clean(h.title || "")} `;
+      return { id: Number(h.id), title: h.title, category: h.category, score: [...phrases].filter((p) => title.includes(` ${p} `)).length };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 2);
+}
 
-async function fetchGroundedCitations(queryNorm, specialtyHint = "") {
+async function fetchGroundedCitations(queryNorm) {
   try {
     const handbooks = await db.sequelize.query(
       `SELECT h.id, h.category, ht.title
@@ -226,39 +281,7 @@ async function fetchGroundedCitations(queryNorm, specialtyHint = "") {
        LIMIT 30`,
       { type: db.Sequelize.QueryTypes.SELECT }
     );
-    const cleanText = normalizeVi(`${queryNorm} ${specialtyHint}`).replace(/[^a-z0-9\s]/g, " ");
-    const words = cleanText.split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
-
-    const hintNorm = normalizeVi(specialtyHint).replace(/[^a-z0-9\s]/g, " ").trim();
-    const bigrams = new Set();
-    for (let i = 0; i < words.length - 1; i++) {
-      const a = words[i];
-      const b = words[i + 1];
-      if (a.length < 2 || b.length < 2) continue;
-      if (CITATION_STOPWORDS.has(a) && CITATION_STOPWORDS.has(b)) continue;
-      bigrams.add(`${a} ${b}`);
-    }
-    const unigrams = new Set(words.filter((w) => w.length >= 4 && !CITATION_STOPWORDS.has(w)));
-
-    const ranked = handbooks
-      .map((h) => {
-        const hay = ` ${normalizeVi(`${h.title || ""} ${h.category || ""}`).replace(/[^a-z0-9\s]/g, " ")} `;
-        let score = 0;
-        if (hintNorm && hintNorm.length >= 4 && hay.includes(` ${hintNorm} `)) {
-          score += 6;
-        }
-        for (const bg of bigrams) {
-          if (hay.includes(` ${bg} `)) score += 4;
-        }
-        for (const ug of unigrams) {
-          if (hay.includes(` ${ug} `)) score += 1;
-        }
-        return { id: Number(h.id), title: h.title, category: h.category, score };
-      })
-      .filter((x) => x.score >= 3)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 2);
+    const ranked = rankCitations(handbooks, queryNorm);
 
     return ranked.map(({ id, title, category }) => ({
       id,
@@ -361,35 +384,33 @@ async function fetchPatientPersonalStatus(userId) {
   }
 }
 
-function buildQuickReplies({ isVague, wantsWait, doctors, isEmergency, lang }) {
-  if (String(lang || "").toLowerCase().startsWith("en")) {
-    if (isEmergency) return ["Gọi cấp cứu 115", "Hotline Life Care 1900-2805"];
-    if (isVague) return ["Started 1-2 days ago, mild", "More than a week, moderate", "Severe, with fever or swelling"];
-    const en = doctors && doctors[0] ? [`Open slots for Dr. ${doctors[0].name}`] : [];
-    if (!wantsWait) en.push("Are the clinics busy now?");
-    en.push("How much is a general check-up?", "Talk to a doctor");
-    return en.slice(0, 4);
-  }
-  if (isEmergency) {
-    return ["Gọi cấp cứu 115", "Hotline Life Care 1900-2805"];
-  }
+/** Gợi ý câu hỏi tiếp theo, bám theo điều bệnh nhân vừa hỏi. topic: doctor | info | personal | general. */
+const FOLLOW_UPS = {
+  vi: {
+    doctor: ["Đi khám cần chuẩn bị gì?", "Khám có dùng BHYT được không?", "Khi nào cần đi khám gấp?"],
+    info: ["Đặt lịch như thế nào?", "Giờ làm việc của phòng khám?", "Khám có dùng BHYT được không?"],
+    personal: ["Bao lâu tới lượt tôi?", "Cách hủy hoặc dời lịch?"],
+    general: ["Đặt lịch như thế nào?", "Phòng khám hiện có đông không?", "Khám có dùng BHYT được không?"],
+  },
+  en: {
+    doctor: ["What should I prepare?", "Can I use health insurance?", "When should I see a doctor urgently?"],
+    info: ["How to book an appointment?", "What are the opening hours?", "Can I use health insurance?"],
+    personal: ["How long until my turn?", "How to cancel or reschedule?"],
+    general: ["How to book an appointment?", "Are the clinics busy now?", "Can I use health insurance?"],
+  },
+};
+
+function buildQuickReplies({ isVague, isEmergency, lang, topic = "general", asked = "" }) {
+  const en = String(lang || "").toLowerCase().startsWith("en");
+  if (isEmergency) return ["Gọi cấp cứu 115", "Hotline Life Care 1900-2805"];
   if (isVague) {
-    return [
-      "Triệu chứng mới bị 1–2 ngày, mức độ nhẹ",
-      "Kéo dài hơn 1 tuần, mức độ vừa",
-      "Đau nhiều, kèm sốt hoặc khó chịu rõ",
-    ];
+    return en
+      ? ["Started 1-2 days ago, mild", "More than a week, moderate", "Severe, with fever or swelling"]
+      : ["Triệu chứng mới bị 1–2 ngày, mức độ nhẹ", "Kéo dài hơn 1 tuần, mức độ vừa", "Đau nhiều, kèm sốt hoặc khó chịu rõ"];
   }
-  const chips = [];
-  if (doctors && doctors[0]) {
-    chips.push(`Xem lịch trống của BS ${doctors[0].name}`);
-  }
-  if (!wantsWait) {
-    chips.push("Phòng khám hiện có đông không?");
-  }
-  chips.push("Chi phí gói khám tổng quát bao nhiêu?");
-  chips.push("Chuyển tôi gặp bác sĩ tư vấn trực tiếp");
-  return chips.slice(0, 4);
+  // không gợi lại đúng câu vừa hỏi
+  const same = (s) => normalizeVi(s).replace(/[^a-z0-9]/g, "");
+  return FOLLOW_UPS[en ? "en" : "vi"][topic].filter((q) => same(q) !== same(asked)).slice(0, 3);
 }
 
 /**
@@ -419,6 +440,19 @@ async function chat({
 
   // 1. Luật an toàn cấp cứu chạy TRƯỚC mọi mô hình (0ms)
   const redFlag = detectRedFlag(rawText);
+  if (redFlag === CRISIS_LABEL && !String(lang).toLowerCase().startsWith("en")) {
+    return {
+      reply:
+        "Mình rất tiếc vì bạn đang phải chịu đựng điều này. Bạn không phải một mình, và nói ra được là điều rất đáng quý.\n\n" +
+        "- Nếu bạn đang có ý định làm hại bản thân, hãy gọi **115** hoặc đến khoa Cấp cứu gần nhất ngay.\n" +
+        "- Hãy nhắn hoặc gọi cho một người bạn tin tưởng để họ ở bên bạn lúc này.\n" +
+        "- Life Care: **1900-2805** để được hỗ trợ gặp bác sĩ.",
+      cards: { emergency: { label: redFlag, hotline: "1900-2805", emergencyPhone: "115", address: "Hòa Hải, Ngũ Hành Sơn, TP. Đà Nẵng" } },
+      quickReplies: buildQuickReplies({ isEmergency: true }),
+      modelUsed: "safety-rule",
+      cached: false,
+    };
+  }
   if (redFlag) {
     return {
       reply: String(lang).toLowerCase().startsWith("en")
@@ -442,14 +476,20 @@ async function chat({
   }
 
   const queryNorm = normalizeVi(rawText);
+  const howTo = howToReply(queryNorm, String(lang || "").toLowerCase().startsWith("en"));
+  if (howTo) {
+    return { reply: howTo, cards: {}, quickReplies: buildQuickReplies({ lang, topic: "info", asked: rawText }), escalationDoctorId: null, modelUsed: "dialog-howto", cached: false };
+  }
   const isPersonalQuery = /lich hen cua toi|ve cua toi|ve kham|toi co lich|luot cua toi|bao lau toi luot/i.test(queryNorm);
   const wantsWait = /dong khong|cho bao lau|hang doi|thoi gian cho|tai phong|phong nao nhanh/i.test(queryNorm);
   const wantsPackages = /goi kham|tong quat|tam soat|bang gia|chi phi kham tong quat/i.test(queryNorm);
-  const wantsDoctors = /bac si|dat lich|lich trong|kham (khoa|o dau)|khoa nao|doctor|appointment|department/i.test(queryNorm);
+  const wantsDoctors = /bac si|dat lich|lich trong|kham (khoa|o dau)|khoa nao|doctor|appointment|department/i.test(queryNorm.replace(/\b(thua|chao|da|hoi) bac si\b|\bbac si (oi|a|ah|nhe)\b/g, ""));
   const isEn = String(lang || "").toLowerCase().startsWith("en");
   const otherIntent = isPersonalQuery || wantsWait || wantsPackages;
-  const consulting = !otherIntent && (dialog.isSymptomMessage(rawText) || dialog.isAnsweringClarify(history));
-  const triageInput = consulting ? dialog.symptomText(rawText, history) : rawText;
+  const described = dialog.symptomText(rawText, history);
+  const consulting =
+    !otherIntent && (dialog.isSymptomMessage(rawText) || dialog.isAnsweringClarify(history) || dialog.ruleSpecialties(rawText).length > 0);
+  const triageInput = consulting ? described : rawText;
 
   // Semantic cache chỉ áp dụng cho câu hỏi chung (không cá nhân hoá, không hỏi tải live)
   const cacheKey = !userId && !isPersonalQuery && !wantsWait && !(history && history.length) ? getCacheKey(rawText, lang) : null;
@@ -489,9 +529,17 @@ async function chat({
   }
 
   // Bước 1: triệu chứng còn thiếu thông tin -> hỏi lại, chưa gợi ý khoa/bác sĩ
-  if (!otherIntent && !wantsDoctors && dialog.needsClarification(rawText, history)) {
+  // Mức KHẨN (đau ngực, khó thở...) thì không hỏi thêm, gợi ý khám ngay
+  const urgent = Boolean(triageRes && triageRes.available && triageRes.urgency === "URGENT");
+  if (!otherIntent && !wantsDoctors && !urgent && dialog.needsClarification(rawText, history)) {
     return {
-      reply: dialog.clarifyReply(isEn ? "en" : "vi"),
+      // Xin đơn thuốc: nói rõ là không kê đơn rồi mới hỏi thêm
+      reply:
+        (/ke (cho (toi|em|minh) )?don|don thuoc|uong thuoc gi|prescri/.test(queryNorm)
+          ? isEn
+            ? "I can't prescribe medicine; a doctor needs to examine you first.\n\n"
+            : "Mình không kê đơn thuốc được, bạn cần bác sĩ khám trước nhé.\n\n"
+          : "") + dialog.clarifyReply(isEn ? "en" : "vi", rawText),
       cards: {},
       quickReplies: buildQuickReplies({ isVague: true, lang }),
       escalationDoctorId: null,
@@ -503,16 +551,57 @@ async function chat({
   // Bước 2: chọn chuyên khoa. Mô hình không chắc chắn thì đưa 2 khả năng thay vì chốt 1
   const predictions = (triageRes && triageRes.available && triageRes.predictions) || [];
   const wanted = consulting || wantsDoctors ? predictions.slice(0, triageRes && triageRes.uncertain ? 2 : 1) : [];
-  const hints = wanted.map((p) => p.specialty_vi).filter(Boolean);
+  // Luật thắng mô hình; câu tiếng Anh không có luật thì bỏ kết quả mô hình (mô hình chỉ học tiếng Việt)
+  const ruled = consulting ? dialog.ruleSpecialties(triageInput) : [];
+  const hints = ruled.length ? ruled : consulting && dialog.isEnglishText(triageInput) ? [] : wanted.map((p) => p.specialty_vi).filter(Boolean);
   const [doctors, citations] = await Promise.all([
     consulting || wantsDoctors
       ? fetchLiveDoctorsAndSlots({ specialtyHints: hints, queryNorm, limit: 3, onlyMatched: consulting })
       : Promise.resolve([]),
-    fetchGroundedCitations(queryNorm, hints[0] || ""),
+    consulting ? fetchGroundedCitations(described) : Promise.resolve([]),
   ]);
+
+  // Đã biết khoa nhưng chưa có bác sĩ khoa đó: nói rõ, mời khám Nội tổng quát trước (ghi đúng là Nội tổng quát)
+  if (consulting && ruled.length && !doctors.length) {
+    const general = await fetchLiveDoctorsAndSlots({ specialtyHints: ["Nội tổng quát"], limit: 1, onlyMatched: true });
+    const name = ruled.join(" / ");
+    return {
+      reply: isEn
+        ? `This sounds like a matter for **${name}**. No doctor in that department takes online bookings yet, so please call **1900-2805**.${general.length ? " A general internist (below) can also give a first check." : ""}`
+        : `Dạ, trường hợp này bạn nên khám **${name}**. Hiện khoa này chưa có bác sĩ nhận lịch trên web, bạn gọi **1900-2805** để được hỗ trợ nhé.${general.length ? " Bạn cũng có thể khám **Nội tổng quát** trước (thẻ bên dưới)." : ""}`,
+      cards: { doctors: general },
+      quickReplies: buildQuickReplies({ lang, topic: "doctor" }),
+      escalationDoctorId: (general[0] && general[0].id) || null,
+      modelUsed: "dialog-no-specialty",
+      cached: false,
+    };
+  }
+
+  // Không phân loại được (AI Service lỗi/tắt): nói đúng như vậy. Không để LLM tự đoán khoa hay báo "bệnh viện chưa có bác sĩ".
+  if (consulting && !hints.length && !doctors.length) {
+    return {
+      reply: isEn
+        ? "I could not determine the right department just now. Please pick a specialty on the booking page, or call **1900-2805** for help."
+        : "Hiện mình chưa xác định được chuyên khoa phù hợp cho triệu chứng này. Bạn vui lòng chọn chuyên khoa trên trang đặt lịch, hoặc gọi **1900-2805** để được hỗ trợ.",
+      cards: {},
+      quickReplies: buildQuickReplies({ lang, topic: "info" }),
+      escalationDoctorId: null,
+      modelUsed: "dialog-no-specialty",
+      cached: false,
+    };
+  }
 
   // 3. Xây dựng ngữ cảnh thời gian thực cho Gemini (Tool-Augmented Context)
   const contextParts = [];
+  if (wantsWait) {
+    const now = new Date(Date.now() + 7 * 3600000);
+    const minutes = now.getUTCHours() * 60 + now.getUTCMinutes();
+    const [from, to] = now.getUTCDay() === 0 ? [450, 1020] : [420, 1200];
+    contextParts.push(
+      `BÂY GIỜ LÀ ${now.toISOString().slice(11, 16)}. ` +
+        (minutes >= from && minutes < to ? "Đang trong giờ làm việc." : "NGOÀI GIỜ LÀM VIỆC: không mời đến ngay, chỉ nêu giờ mở cửa.")
+    );
+  }
   if (personalStatus && personalStatus.user) {
     contextParts.push(
       `BỆNH NHÂN ĐÃ ĐĂNG NHẬP. ` +
@@ -532,13 +621,15 @@ async function chat({
     contextParts.push(
       (hints.length > 1
         ? `CHUYÊN KHOA CÓ THỂ PHÙ HỢP (chưa chắc chắn, nêu cả hai): ${hints.join(" hoặc ")}.`
-        : `CHUYÊN KHOA GỢI Ý: ${hints[0]}.`) + ` Khuyến nghị: ${triageRes.advice}`
+        : `CHUYÊN KHOA GỢI Ý: ${hints[0]}.`) + (triageRes && triageRes.advice ? ` Khuyến nghị: ${triageRes.advice}` : "")
     );
   }
   if (consulting || wantsDoctors) {
     contextParts.push(
       doctors.length
-        ? `THẺ BÁC SĨ ĐANG HIỂN THỊ DƯỚI CÂU TRẢ LỜI: ${doctors.map((d) => `${d.name} (${d.specialty})`).join("; ")}.`
+        ? `THẺ BÁC SĨ ĐANG HIỂN THỊ DƯỚI CÂU TRẢ LỜI: ${doctors
+            .map((d) => `${d.name} (${d.specialty}, ${d.slots.length ? "thẻ có khung giờ trống hôm nay/ngày mai để bấm đặt" : "hôm nay và ngày mai không còn khung giờ trống"})`)
+            .join("; ")}. Nếu được hỏi còn lịch không, trả lời đúng theo ghi chú này.`
         : `HỆ THỐNG CHƯA CÓ BÁC SĨ ĐÚNG CHUYÊN KHOA NÀY NHẬN LỊCH. Nói rõ điều đó và hướng dẫn gọi 1900-2805; không giới thiệu bác sĩ khoa khác.`
     );
   }
@@ -582,13 +673,13 @@ async function chat({
       /\b(i have|symptom|doctor|hospital|appointment|fever|cough|pain|which department|price|package|hours)\b/i.test(rawText));
 
   const systemInstruction = wantsEnglish
-    ? `${LIFE_CARE_SYSTEM_PROMPT}\n6. IMPORTANT: The patient is communicating in English. Reply completely in clear, warm, natural English (max 180-220 words).`
+    ? `${LIFE_CARE_SYSTEM_PROMPT}\n7. IMPORTANT: The patient is communicating in English. Reply completely in clear, warm, natural English (max 180-220 words).`
     : LIFE_CARE_SYSTEM_PROMPT;
 
   const userPrompt =
     `NGỮ CẢNH HỆ THỐNG THỜI GIAN THỰC:\n${contextParts.join("\n\n")}\n\n` +
     (consulting
-      ? `YÊU CẦU: tối đa 80 từ, gồm một câu đồng cảm, chuyên khoa nên khám và lý do ngắn, một lời khuyên trước khi đến khám. Không hỏi thêm.\n\n`
+      ? `YÊU CẦU: tối đa 80 từ, nói chuyên khoa nên khám và lý do ngắn, kèm một lời dặn đơn giản trước khi đến khám. Viết như đang nói chuyện. Không hỏi thêm.\n\n`
       : "") +
     `CÂU HỎI BỆNH NHÂN: ${consulting ? triageInput : rawText}`;
 
@@ -671,7 +762,11 @@ async function chat({
       citations: citations.length ? citations : [],
       personal: isPersonalQuery ? personalStatus : null,
     },
-    quickReplies: buildQuickReplies({ wantsWait, doctors, isEmergency: false, lang }),
+    quickReplies: buildQuickReplies({
+      lang,
+      asked: rawText,
+      topic: isPersonalQuery ? "personal" : doctors.length ? "doctor" : wantsWait || wantsPackages ? "info" : "general",
+    }),
     escalationDoctorId: (doctors[0] && doctors[0].id) || null,
     modelUsed,
     rotatedCount,
@@ -788,7 +883,7 @@ async function generateSoapSummary({ history = [], fetchImpl = global.fetch }) {
           {
             text:
               `Hãy nén cuộc hội thoại tiền khám sau thành **Phiếu tóm tắt tiền khám (SOAP ngắn)** tối đa 5 dòng để Bác sĩ đọc trong 5 giây:\n` +
-              `- Lý do khám / Triệu chứng chính:\n- Thời gian & Mức độ:\n- Triệu chứng kèm theo / Tiền sử:\n- Chuyên khoa gợi ý:\n\n` +
+              `Chỉ viết chữ thuần, không dùng Markdown.\n- Lý do khám / Triệu chứng chính:\n- Thời gian & Mức độ:\n- Triệu chứng kèm theo / Tiền sử:\n- Chuyên khoa gợi ý:\n\n` +
               `HỘI THOẠI:\n${transcript}`,
           },
         ],
@@ -803,7 +898,8 @@ async function generateSoapSummary({ history = [], fetchImpl = global.fetch }) {
     `- Nội dung bệnh nhân mô tả: ${userMsgs.slice(-3).join(" | ").slice(0, 350)}`;
 
   return {
-    summaryText: llmRes.ok ? llmRes.text : fallbackText,
+    // Phiếu hiện trong ô nhập và gửi bác sĩ dạng chữ thuần, nên bỏ ký hiệu Markdown
+    summaryText: llmRes.ok ? llmRes.text.replace(/\*\*|__|`/g, "").replace(/^[ \t]*(?:#{1,6}|\*)[ \t]+/gm, "") : fallbackText,
     modelUsed: llmRes.ok ? llmRes.modelUsed : "rule-summary",
   };
 }
@@ -842,6 +938,9 @@ async function getFeedbackStats() {
 }
 
 module.exports = {
+  buildQuickReplies,
+  rankCitations,
+  howToReply,
   detectRedFlag,
   clearSemanticCache,
   chat,

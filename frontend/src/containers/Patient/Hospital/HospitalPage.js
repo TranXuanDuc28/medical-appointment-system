@@ -200,8 +200,8 @@ class HospitalPage extends Component {
       {
         src: receptionLobbyImg,
         label: isVi
-          ? "Sảnh tiếp đón & Check-in FastTrack"
-          : "Reception Lobby & FastTrack Check-in",
+          ? "Sảnh tiếp đón & Check-in"
+          : "Reception Lobby & Check-in",
         sub: isVi ? "Không gian đón tiếp thoáng sáng" : "Bright, welcoming lobby",
       },
       {

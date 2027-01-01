@@ -1,7 +1,7 @@
 const logger = require("../utils/logger");
 const socket = require("socket.io");
 const { addUser, removeUser, getOnlineUsers } = require("./onlineUsers");
-const { saveMsg, delMsg } = require("../services/chatServices");
+const { saveMsg, delMsg, touchLastSeen } = require("../services/chatServices");
 const { resolveToken } = require("../middleware/accessControl");
 const { isOriginAllowed } = require("../config/cors");
 require("dotenv").config();
@@ -11,6 +11,8 @@ const {
 } = require("../services/doctorServices");
 const { postBookAppointmentServices } = require("../services/patientServices");
 const { registerQueueBroadcast, bindQueueEvents } = require("./queueSocket");
+const { registerStaffSync, joinStaffRoom } = require("./staffSync");
+const db = require("../models");
 const { bus, NOTIFIED } = require("../utils/queueBus");
 
 const AUTHED_ROOM = "authed";
@@ -54,6 +56,7 @@ let socketInit = (app, server) => {
   // Make io accessible in controllers
   app.set("socketio", io);
   registerQueueBroadcast(io); // đẩy sự kiện hàng đợi (TV, bác sĩ, bệnh nhân) sau mỗi lần commit
+  registerStaffSync(io, db.sequelize); // báo màn nhân viên tự tải lại
   // Thông báo mới -> NOTIFICATION_NEW tới mọi tab/thiết bị đang mở của người nhận (cập nhật chuông, không cần tải lại)
   bus.on(NOTIFIED, ({ userId, notification }) => io.to(`user:${userId}`).emit("NOTIFICATION_NEW", { notification }));
 
@@ -94,6 +97,9 @@ let socketInit = (app, server) => {
     if (socket.user) {
       socket.join(`user:${socket.user.id}`);
       socket.join(AUTHED_ROOM);
+      joinStaffRoom(socket);
+      // Trực tuyến ngay khi đang mở web (không đợi vào trang chat)
+      io.to(AUTHED_ROOM).emit("USER_ADDED", addUser({ id: socket.user.id, email: socket.user.email, roleId: socket.user.roleId }, socket.id));
     }
 
     // Handle user connection – id/roleId luôn lấy từ token, không tin dữ liệu client gửi lên
@@ -149,13 +155,8 @@ let socketInit = (app, server) => {
     });
 
     socket.on("START_CHAT", () => {
-      // Bệnh nhân bắt đầu chat: cập nhật socketId của chính mình rồi báo danh sách online
       if (!requireAuth()) return;
-      const me = getOnlineUsers().find((u) => String(u.id) === String(socket.user.id));
-      if (me) {
-        me.socketId = socket.id;
-        io.to(AUTHED_ROOM).emit("USER_ADDED", getOnlineUsers());
-      }
+      socket.emit("USER_ADDED", getOnlineUsers());
     });
 
     // Appointment: Join schedule room for doctor and date (khách cũng được xem slot)
@@ -241,8 +242,12 @@ let socketInit = (app, server) => {
     });
 
     socket.on("disconnect", () => {
-      removeUser(socket.id);
+      const offlineId = removeUser(socket.id);
       io.to(AUTHED_ROOM).emit("USER_ADDED", getOnlineUsers());
+      if (!offlineId) return;
+      const lastSeenAt = new Date();
+      io.to(AUTHED_ROOM).emit("USER_OFFLINE", { id: offlineId, lastSeenAt });
+      touchLastSeen(offlineId, lastSeenAt).catch((e) => logger.error("touchLastSeen:", e.message));
     });
   });
 };

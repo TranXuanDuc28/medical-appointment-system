@@ -20,6 +20,9 @@ import {
 import { toast } from "react-toastify";
 import Lightbox from "react-image-lightbox";
 import Select from "react-select";
+import DraftNotice from "../../../components/draft/DraftNotice";
+import { FormDraft, pickFields } from "../../../utils/formDraft";
+import { tr } from "../../../utils/tr";
 
 const mdParser = new MarkdownIt();
 
@@ -35,9 +38,12 @@ const LIFECARE_SELECT_THEME = (theme) => ({
   },
 });
 
+const DRAFT_FIELDS = ["name", "description", "contentHTML", "contentMarkdown"];
+
 class ManageSpecialty extends Component {
   constructor(props) {
     super(props);
+    this.draft = new FormDraft("specialty");
     this.state = {
       name: "",
       description: "",
@@ -53,11 +59,21 @@ class ManageSpecialty extends Component {
     };
   }
   async componentDidMount() {
+    this.openDraft("new");
     await this.getAllSpecialty();
   }
 
+  openDraft = (id) => {
+    const restored = this.draft.start(id, pickFields(this.state, DRAFT_FIELDS));
+    this.setState({ ...(restored ? restored.data : {}), draftAt: restored ? restored.at : null });
+  };
+
+  discardDraft = () => this.setState({ ...this.draft.discard(), draftAt: null });
+
   async componentDidUpdate(prevProps, prevState, snapshot) {
+    this.draft.keep(pickFields(this.state, DRAFT_FIELDS));
     if (this.props.language !== prevProps.language) {
+      this.draft.stop(); // đổi ngôn ngữ không được coi là bỏ nháp
       this.resetForm();
       await this.getAllSpecialty();
     }
@@ -129,7 +145,7 @@ class ManageSpecialty extends Component {
     //   return false;
     // }
     if (!contentMarkdown) {
-      toast.error("Vui lòng nhập mô tả chuyên khoa");
+      toast.error(tr("Vui lòng nhập mô tả chuyên khoa", "Please enter the specialty description"));
       return false;
     }
     return true;
@@ -155,18 +171,19 @@ class ManageSpecialty extends Component {
       let res = await createNewSpecialty(specialtyData);
       console.log("check res specialty", res);
       if (res && res.errCode === 0) {
-        toast.success("Thêm chuyên khoa mới thành công!");
+        toast.success(tr("Thêm chuyên khoa mới thành công!", "New specialty added!"));
         this.resetForm();
       } else {
-        toast.error(res?.errMessage || "Có lỗi xảy ra khi thêm chuyên khoa");
+        toast.error(res?.errMessage || tr("Có lỗi xảy ra khi thêm chuyên khoa", "Could not add the specialty"));
       }
     } catch (error) {
-      toast.error("Có lỗi xảy ra khi thêm phòng khám");
+      toast.error(tr("Có lỗi xảy ra khi thêm phòng khám", "Could not add the clinic"));
     } finally {
       this.setState({ isSubmitting: false });
     }
   };
   resetForm = () => {
+    this.draft.clear();
     this.setState({
       name: "",
       description: "",
@@ -176,7 +193,7 @@ class ManageSpecialty extends Component {
       selectedOption: null, // reset option
       previewImageUrl: "", // reset ảnh
       hasOldData: false, // reset về trạng thái thêm mới
-    });
+    }, () => this.openDraft("new"));
 
     // Nếu muốn xoá cả file input (tên file ảnh hiển thị), bạn cần clear thủ công:
     if (this.fileInputRef) {
@@ -184,6 +201,7 @@ class ManageSpecialty extends Component {
     }
   };
   handleChangeSelect = async (selectedOption) => {
+    this.draft.stop();
     this.setState({ selectedOption });
     if (selectedOption) {
       console.log("selectedOption", selectedOption);
@@ -202,7 +220,7 @@ class ManageSpecialty extends Component {
           contentMarkdown: res.data.specialtyMarkdown[0].contentMarkdown,
           previewImageUrl: res.data.image,
           hasOldData: true,
-        });
+        }, () => this.openDraft(id));
         console.log("check data", res.data.specialtyMarkdown);
       } else {
         // Nếu không có dữ liệu, reset form về trạng thái tạo mới
@@ -213,7 +231,7 @@ class ManageSpecialty extends Component {
           contentMarkdown: "",
           hasOldData: false,
           previewImageUrl: "",
-        });
+        }, () => this.openDraft(id));
       }
     }
   };
@@ -284,6 +302,7 @@ class ManageSpecialty extends Component {
 
           <div className="card shadow-sm ms-form-card">
             <div className="card-body">
+              <DraftNotice at={this.state.draftAt} onDiscard={this.discardDraft} en={!isVi} />
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
