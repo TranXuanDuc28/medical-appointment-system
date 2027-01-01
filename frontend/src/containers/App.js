@@ -9,8 +9,6 @@ import { ConnectedRouter as Router } from "connected-react-router";
 import { history } from "../redux";
 import { ToastContainer, toast } from "react-toastify";
 import DialogHost from "../components/dialog/DialogHost";
-import { requestForToken, onMessageListener } from "../firebase";
-import { saveFCMTokenService } from "../services/userServices";
 import axios from "../axios";
 
 import {
@@ -111,49 +109,6 @@ function useGlobalChatSocket() {
   const patient = useSelector((state) => state.patient.patientInfo);
   const selectedDoctor = useSelector((state) => state.chat.selectedDoctor);
   useChatMessages({ user: patient, receiver: selectedDoctor });
-}
-
-// Hook tích hợp thông báo đẩy Firebase Cloud Messaging
-function useFirebasePushNotifications() {
-  const patient = useSelector((state) => state.patient.patientInfo);
-
-  // Đăng ký FCM token khi người dùng đăng nhập
-  React.useEffect(() => {
-    if (patient && patient.id) {
-      const initFCM = async () => {
-        const token = await requestForToken();
-        if (token) {
-          try {
-            await saveFCMTokenService({
-              userId: patient.id,
-              fcmToken: token,
-            });
-            console.log("FCM Token saved successfully for user:", patient.id);
-          } catch (e) {
-            console.error("Failed to save FCM Token to server:", e);
-          }
-        }
-      };
-      initFCM();
-    }
-  }, [patient]);
-
-  // Lắng nghe sự kiện đẩy ở chế độ nổi (Foreground)
-  React.useEffect(() => {
-    const unsubscribe = onMessageListener((payload) => {
-      if (payload && payload.notification) {
-        toast.info(
-          <div>
-            <strong>{payload.notification.title}</strong>
-            <div>{payload.notification.body}</div>
-          </div>
-        );
-      }
-    });
-    return () => {
-      if (unsubscribe) unsubscribe();
-    };
-  }, []);
 }
 
 // Hook lắng nghe thông báo thanh toán qua Socket.IO (Chế độ dự phòng khi không cài đặt hoặc thiếu FCM)
@@ -260,7 +215,6 @@ function AppWithSocket(props) {
   useRegisterPatientSocket();
   useListenOnlineDoctors();
   useGlobalChatSocket(); // chỉ mount 1 lần duy nhất
-  useFirebasePushNotifications(); // đăng ký thông báo đẩy
   useSocketPaymentNotification(); // thông báo realtime qua socket dự phòng
   return <App {...props} />;
 }

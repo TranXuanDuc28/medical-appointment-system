@@ -329,6 +329,7 @@ const runOnce = async (fn, { event }) => {
   const patientUserId = publicExtra.patientUserId !== undefined ? publicExtra.patientUserId : await patientUserIdOf(ticket);
   afterCommit(ticket, event, { patientUserId, ...publicExtra });
   if (typeof postCommit === "function") await postCommit();
+  if (event === EVENT.CALL && patientUserId) runInBackground("call-notice", () => notifyCalled(ticket, patientUserId));
   // Ghi nhận dữ liệu đối sánh AI: dự đoán lúc vào hàng, kết quả thực tế lúc khám xong (best-effort, không ảnh hưởng thao tác chính)
   if ((event === EVENT.CHECK_IN || event === EVENT.WALK_IN) && !publicExtra.idempotent) {
     runInBackground("ai-initial", () => etaDetail(ticket.id).then((e) => e && aiPredictions.recordInitial(e)));
@@ -778,6 +779,17 @@ const transferTicket = async ({ ticketId, toDoctorId, reason, patientConsent, ac
   }, { event: EVENT.TRANSFER });
   if (consented) runInBackground("transfer-notice", () => notifyDoctorChanged(moved));
   return moved;
+};
+
+/** Đến lượt: báo ra điện thoại để người bệnh đang ngồi ngoài không lỡ số. Mỗi lần gọi báo một lần. */
+const notifyCalled = async (ticket, userId) => {
+  const row = await db.Visit.findOne({ where: { id: ticket.id }, attributes: ["roomId"], raw: true });
+  const room = row && row.roomId ? await db.Room.findOne({ where: { id: row.roomId }, attributes: ["name"], raw: true }) : null;
+  await require("../notificationService").notify({
+    userId, type: "QUEUE_CALLED", title: "Đến lượt bạn",
+    body: `Số ${ticket.displayNo}, mời vào ${room ? room.name : "phòng khám"}.`,
+    payload: { visitId: ticket.id }, dedupeKey: `called:${ticket.id}:${ticket.callCount}`,
+  });
 };
 
 /** Báo cho người đặt lịch bác sĩ và số mới (thông báo + email); lỗi gửi không ảnh hưởng việc đã chuyển. */

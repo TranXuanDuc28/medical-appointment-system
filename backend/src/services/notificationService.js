@@ -22,7 +22,7 @@ const notify = async ({ userId, type, title, body, payload = null, dedupeKey = n
     if (isDuplicate(e)) return { sent: false, duplicate: true };
     throw e;
   }
-  if (push) {
+  if (push && (await require("./notify/deliver").plan({ userId, type, title, body }))) {
     try {
       const tokens = await deviceTokens.getTokens(userId);
       await Promise.all(

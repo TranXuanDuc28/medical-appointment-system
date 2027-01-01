@@ -16,6 +16,7 @@ import questionController from "../controllers/questionController";
 import { cacheMiddleware, invalidateCache } from "../utils/redis";
 import rbacController from "../controllers/rbacController";
 import settingsController from "../controllers/settingsController";
+import notifyChannel from "../controllers/notifyChannelController";
 import queueController from "../controllers/queueController";
 import feedbackController from "../controllers/feedbackController";
 import aiController from "../controllers/aiController";
@@ -105,6 +106,19 @@ let initWebRoutes = (app) => {
   router.post("/api/chatbot/feedback", chatbotController.submitFeedback);
   // Thông báo của chính người dùng (nhắc hẹn, sắp đến lượt...)
   router.get("/api/notifications", notificationController.list);
+  // Kênh đẩy ra ngoài ứng dụng (Firebase, Zalo)
+  router.get("/api/notifications/channels", notifyChannel.myChannels);
+  router.put("/api/notifications/preferences", notifyChannel.savePrefs);
+  router.post("/api/notifications/device", notifyChannel.addDevice);
+  router.post("/api/notifications/device/remove", notifyChannel.removeDevice);
+  router.get("/api/admin/notify-channels", notifyChannel.get);
+  router.put("/api/admin/notify-channels", notifyChannel.update);
+  router.post("/api/admin/notify-channels/zalo/qr", notifyChannel.zaloQr);
+  router.get("/api/admin/notify-channels/zalo/status", notifyChannel.zaloStatus);
+  router.post("/api/admin/notify-channels/zalo/logout", notifyChannel.zaloLogout);
+  router.post("/api/admin/notify-channels/zalo/connect-code", notifyChannel.zaloCode);
+  router.post("/api/admin/notify-channels/test", notifyChannel.test);
+  router.post("/api/all-platform/zalo/auth/import-session", bookingLimiter, notifyChannel.importSession);
   router.get("/api/notifications/unread-count", notificationController.unreadCount);
   router.post("/api/notifications/read-all", notificationController.markAllRead);
   router.post("/api/notifications/:id/read", notificationController.markRead);

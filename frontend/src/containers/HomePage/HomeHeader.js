@@ -30,6 +30,8 @@ import * as actions from "../../store/actions";
 import { postLogout } from "../../services/userServices";
 import { disconnectSocket } from "../../socket";
 import ChatBadge from "../Chat/ChatBadge";
+import NotificationBell from "../../components/notify/NotificationBell";
+import { forgetDevice } from "../../components/notify/pushClient";
 import lifeCareLogo from "../../assets/images/lifecare-logo.svg";
 import heroHospitalExterior from "../../assets/images/banner/lifecare-hospital-exterior.jpg";
 import heroReceptionLobby from "../../assets/images/banner/lifecare-reception-lobby.jpg";
@@ -200,6 +202,7 @@ class HomeHeader extends Component {
   };
 
   handleLogout = async () => {
+    await forgetDevice(); // khi còn phiên đăng nhập
     try {
       await postLogout();
     } catch (e) {
@@ -687,6 +690,8 @@ class HomeHeader extends Component {
                     EN
                   </button>
                 </div>
+
+                {patientInfo && <NotificationBell key={patientInfo.id} />}
 
                 {patientInfo ? (
                   <div

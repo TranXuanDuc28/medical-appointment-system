@@ -52,6 +52,10 @@ export const adminMenu = [
         link: "/system/manage-hospital",
       },
       {
+        name: "menu.admin.manage-notifications",
+        link: "/system/notifications",
+      },
+      {
         name: "menu.coordinator.heatmap",
         link: "/coordinator",
       },
