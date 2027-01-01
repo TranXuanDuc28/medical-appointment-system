@@ -71,6 +71,7 @@ module.exports = {
 
     // ---- Khám bệnh / kê đơn ----
     ["GET", "/api/get-list-patient-for-doctor", [P.PATIENT_LIST_READ]],
+    ["GET", "/api/visit-record", [P.PRESCRIPTION_CREATE]],
     ["POST", "/api/send-remedy", [P.PRESCRIPTION_CREATE]],
     ["POST", "/api/update-medical-appointment-status", [P.PRESCRIPTION_CREATE]],
     ["GET", "/api/get-medicines", [P.MEDICINE_READ]],

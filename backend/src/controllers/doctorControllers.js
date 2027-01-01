@@ -125,6 +125,13 @@ let getListPatientForDoctor = async (req, res) => {
     });
   }
 };
+let getVisitRecord = async (req, res) => {
+  try {
+    return res.status(200).json(await doctorServices.getVisitRecord({ visitId: req.query.visitId, doctorId: req.query.doctorId }));
+  } catch (error) {
+    return res.status(200).json({ errCode: -1, errMessage: "Lỗi từ server!" });
+  }
+};
 let sendRemedy = async (req, res) => {
   try {
     let message = await doctorServices.sendRemedyService(req.body);
@@ -233,6 +240,7 @@ module.exports = {
   getProfileDoctorById: getProfileDoctorById,
   getListPatientForDoctor: getListPatientForDoctor,
   sendRemedy: sendRemedy,
+  getVisitRecord: getVisitRecord,
   getListGDPR: getListGDPR,
   postConfirmPayment: postConfirmPayment,
   postMedicalAppointmentStatus: postMedicalAppointmentStatus,

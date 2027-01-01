@@ -789,76 +789,125 @@ const invoiceView = (inv) => {
   };
 };
 
-let sendRemedyService = async (data) => {
-  if (!data.doctorId || !data.patientId || !data.timeType) {
-    return { errCode: 1, errMessage: "Missing required parameters" };
-  }
-  const where = {
-    doctorId: data.doctorId,
-    bookedByUserId: data.patientId,
-    timeType: data.timeType,
-    status: { [Op.in]: [AP.CONFIRMED, AP.FULFILLED] }, // đã khám xong (FULFILLED) vẫn cho lập/sửa đơn khi hoá đơn chưa thu
-  };
-  if (data.date) {
-    const wd = msToDate(data.date);
-    if (wd) where.workDate = wd;
-  }
-  const appointment = await db.Appointment.findOne({
-    where,
-    order: [["workDate", "ASC"], ["id", "ASC"]],
-    raw: true,
+const GENDER_LABEL = { M: "Nam", F: "Nữ", O: "Khác" };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Lượt khám kèm hồ sơ người được khám và lịch hẹn (nếu có); chỉ trả khi đúng bác sĩ phụ trách. */
+const ownVisit = async (visitId, doctorId) => {
+  const row = await db.Visit.findOne({
+    where: { id: Number(visitId) || 0 },
+    include: [
+      { model: db.Patient, as: "profile" },
+      { model: db.Appointment, as: "booking", include: [{ model: db.User, as: "patientData", attributes: ["email", "firstName", "lastName", "phoneNumber", "address", "gender"] }] },
+    ],
+    raw: false,
   });
-  if (!appointment) {
-    return { errCode: 2, errMessage: "Appointment not found or already processed" };
-  }
+  if (!row) return null;
+  const visit = row.get({ plain: true });
+  return Number(visit.doctorId) === Number(doctorId) ? visit : null;
+};
 
-  const [bundle, timeRow] = await Promise.all([
-    loadDoctorBundle([appointment.doctorId], "vi"),
-    db.AllCode.findOne({ where: { keyMap: appointment.timeType }, raw: true }),
+/** Dữ liệu mở form khám của một lượt khám (dùng cho nút "Hoàn thành" ở hàng đợi). */
+let getVisitRecord = async ({ visitId, doctorId }) => {
+  const visit = await ownVisit(visitId, doctorId);
+  if (!visit) return { errCode: 2, errMessage: "Không tìm thấy lượt khám của bác sĩ này" };
+  const profile = visit.profile || {};
+  const booking = visit.booking || {};
+  const account = booking.patientData || {};
+  const [invoice, encounter, fee] = await Promise.all([
+    billing.invoiceOfVisit(visit.id),
+    encounterService.encounterOfVisit(visit.id),
+    billing.examFeeOf(visit.doctorId),
   ]);
-  const entry = bundle.get(appointment.doctorId);
-  const doctorUser = entry && entry.profile.doctorData;
-  const timeString = buildTimeBooking({ timeLabel: timeRow && timeRow.valueVi, workDate: appointment.workDate });
-  const doctorName = `${(doctorUser && doctorUser.firstName) || ""} ${(doctorUser && doctorUser.lastName) || ""}`.trim();
+  const examLine = invoice && (invoice.items || []).find((i) => i.kind === "EXAM");
+  const enc = encounter ? encounter.get({ plain: true }) : null;
+  const gender = profile.gender || account.gender;
+  return {
+    errCode: 0,
+    data: {
+      visitId: visit.id,
+      doctorId: visit.doctorId,
+      patientId: booking.bookedByUserId || null,
+      patientName: profile.fullName || `${account.firstName || ""} ${account.lastName || ""}`.trim(),
+      patientDob: profile.dateOfBirth || "",
+      patientGender: GENDER_LABEL[gender] || "Khác",
+      patientPhone: profile.phoneNumber || account.phoneNumber || "",
+      patientAddress: profile.address || account.address || "",
+      email: account.email || "",
+      patientProfile: { allergies: profile.allergies || "", insuranceNumber: profile.insuranceNumber || "" },
+      symptoms: booking.symptoms || "",
+      examinationPrice: examLine ? Number(examLine.unitPrice) : fee,
+      visit: { id: visit.id, status: visit.status },
+      encounter: enc
+        ? {
+            diagnosis: enc.diagnosis || "", clinicalExam: enc.clinicalExam || "", detailExam: enc.detailExam || "",
+            conclusion: enc.conclusion || "", advice: enc.advice || "", allergy: enc.allergy || "",
+            items: (enc.items || []).map((it) => ({ medicineId: it.medicineId, name: it.name, quantity: it.quantity, unitPrice: Number(it.unitPrice) || 0, dosage: it.dosage || "", note: it.instruction || "" })),
+          }
+        : null,
+    },
+  };
+};
 
-  // 1. Tính toán chi phí
-  const defaultPrice = entry ? await priceNumber(entry.profile.priceId) : null;
-  const examinationFee = Number(data.examinationPrice || defaultPrice || 300000);
-  const lines = encounterService.toLines(data.prescription).map((l) => ({ description: l.name, quantity: l.quantity, unitPrice: l.unitPrice }));
-  let medicineFee = lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
-  if (lines.length === 0 && Number(data.medicinePrice) > 0) { // chỉ có tổng tiền thuốc, không có chi tiết
-    lines.push({ description: "Thuốc", quantity: 1, unitPrice: Math.round(Number(data.medicinePrice)) });
-    medicineFee = lines[0].unitPrice;
-  }
-  const totalFee = examinationFee + medicineFee;
+/**
+ * Ghi bệnh án + đơn thuốc cho MỘT LƯỢT KHÁM (đặt lịch hoặc vãng lai) — một luồng duy nhất cho cả "Hoàn thành" ở hàng đợi và "Khám & Kê đơn".
+ * Ca đang khám thì đồng thời kết thúc; ca đã xong thì chỉ sửa được khi hoá đơn chưa thu. Tiền khám lấy theo bảng giá ở máy chủ.
+ * Email đơn thuốc chỉ gửi khi sendEmail khác false.
+ */
+let sendRemedyService = async (data) => {
+  if (!data.doctorId || !data.visitId) return { errCode: 1, errMessage: "Missing required parameters" };
+  const examInfo = data.examInfo || {};
+  const patientInfo = data.patientInfo || {};
+  const sendEmail = data.sendEmail !== false;
+  if (!String(examInfo.diagnosis || "").trim()) return { errCode: 1, errMessage: "Vui lòng nhập chẩn đoán trước khi hoàn thành" };
+  if (sendEmail && !EMAIL_RE.test(String(patientInfo.email || "").trim())) return { errCode: 1, errMessage: "Email không hợp lệ. Bỏ chọn gửi email nếu bệnh nhân không có email" };
 
-  // 2. Lập đơn trên LƯỢT KHÁM của lịch hẹn (v3: mọi lần khám là một lượt khám): hoàn thành lượt khám nếu đang khám, rồi đặt tiền khám + dòng thuốc cho hoá đơn.
-  const visit = await db.Visit.findOne({ where: { bookingId: appointment.id }, raw: true });
-  if (!visit) return { errCode: 3, errMessage: "Bệnh nhân chưa check-in nên chưa có lượt khám để lập đơn thuốc" };
+  const visit = await ownVisit(data.visitId, data.doctorId);
+  if (!visit) return { errCode: 2, errMessage: "Không tìm thấy lượt khám của bác sĩ này" };
+  if (!["IN_PROGRESS", "COMPLETED"].includes(visit.status)) return { errCode: 3, errMessage: "Cần bấm 'Bắt đầu khám' ở hàng đợi trước khi lập đơn thuốc" };
   if (visit.status === "IN_PROGRESS") {
     await queueEngine.finishTicket({ ticketId: visit.id, actor: { id: Number(data.doctorId), permissions: new Set() } });
-  } else if (visit.status !== "COMPLETED") {
-    return { errCode: 3, errMessage: "Cần bấm 'Bắt đầu khám' ở hàng đợi trước khi lập đơn thuốc" };
   }
+
+  const lines = encounterService.toLines(data.prescription).map((l) => ({ description: l.name, quantity: l.quantity, unitPrice: l.unitPrice }));
   const invoice = await db.sequelize.transaction(async (t) => {
-    const inv = await billing.createInvoice({ visitId: visit.id, doctorId: appointment.doctorId }, t);
+    const inv = await billing.createInvoice({ visitId: visit.id, doctorId: visit.doctorId }, t);
     if (inv.status !== "UNPAID") return null;
-    await billing.setExamFee(inv.id, examinationFee, t);
     await billing.setMedicines(inv.id, lines, t);
-    // Bệnh án có cấu trúc lưu ngay (không chờ job PDF/email): chẩn đoán + từng dòng thuốc; job chỉ gắn thêm tài liệu PDF
-    const ex = data.examInfo || {};
+    // Bệnh án lưu ngay (không chờ job PDF/email); job chỉ gắn thêm tài liệu PDF
     await encounterService.saveEncounter({
-      visitId: visit.id, doctorId: appointment.doctorId, prescription: data.prescription,
-      exam: { diagnosis: ex.diagnosis, clinicalExam: ex.clinicalExam, detailExam: ex.detailExam, conclusion: ex.conclusion, advice: ex.advice, allergy: ex.allergy },
+      visitId: visit.id, doctorId: visit.doctorId, prescription: data.prescription,
+      exam: { diagnosis: examInfo.diagnosis, clinicalExam: examInfo.clinicalExam, detailExam: examInfo.detailExam, conclusion: examInfo.conclusion, advice: examInfo.advice, allergy: examInfo.allergy },
     }, t);
-    return inv;
+    return billing.invoiceOfVisit(visit.id, t);
   });
-  if (!invoice) return { errCode: 2, errMessage: "Appointment not found or already processed" };
+  if (!invoice) return { errCode: 2, errMessage: "Hoá đơn đã thu tiền nên không sửa được đơn thuốc" };
+
+  const plain = invoice.get({ plain: true });
+  const examinationFee = (plain.items || []).filter((i) => i.kind === "EXAM").reduce((s, i) => s + Number(i.unitPrice) * i.quantity, 0);
+  const totalFee = Number(plain.total);
+  const medicineFee = totalFee - examinationFee;
+
+  const booking = visit.booking;
+  const [bundle, timeRow] = await Promise.all([
+    loadDoctorBundle([visit.doctorId], "vi"),
+    booking ? db.AllCode.findOne({ where: { keyMap: booking.timeType }, raw: true }) : null,
+  ]);
+  const doctorUser = bundle.get(visit.doctorId) && bundle.get(visit.doctorId).profile.doctorData;
+  const doctorName = `${(doctorUser && doctorUser.firstName) || ""} ${(doctorUser && doctorUser.lastName) || ""}`.trim();
+  const timeString = booking
+    ? buildTimeBooking({ timeLabel: timeRow && timeRow.valueVi, workDate: booking.workDate })
+    : String(visit.ticketDate).split("-").reverse().join("/");
 
   // Prepare job data for worker to process asynchronously
   const jobData = {
     ...data,
-    bookingId: appointment.id,
+    sendEmail,
+    visitId: visit.id,
+    doctorId: visit.doctorId,
+    patientInfo,
+    examInfo,
+    bookingId: booking ? booking.id : null,
     amount: totalFee, // Số tiền PayOS thu = Tiền khám + Tiền thuốc
     examinationPrice: examinationFee,
     medicinePrice: medicineFee,
@@ -866,24 +915,24 @@ let sendRemedyService = async (data) => {
     doctorName: doctorName,
     pdfData: {
       time: timeString,
-      patientName: data.patientInfo.fullName,
-      gender: data.patientInfo.gender,
-      birthDate: data.patientInfo.birthDate,
-      age: data.patientInfo.age,
-      phone: data.patientInfo.phone,
-      email: data.patientInfo.email,
-      address: data.patientInfo.address,
-      city: data.patientInfo.city,
-      weight: data.patientInfo.weight,
-      height: data.patientInfo.height,
-      job: data.patientInfo.occupation,
-      note: data.patientInfo.note,
-      clinicalExam: data.examInfo.clinicalExam,
-      detailExam: data.examInfo.detailExam,
-      diagnosis: data.examInfo.diagnosis,
-      allergies: data.examInfo.allergy,
-      advice: data.examInfo.advice,
-      treatment: data.examInfo.conclusion,
+      patientName: patientInfo.fullName,
+      gender: patientInfo.gender,
+      birthDate: patientInfo.birthDate,
+      age: patientInfo.age,
+      phone: patientInfo.phone,
+      email: patientInfo.email,
+      address: patientInfo.address,
+      city: patientInfo.city,
+      weight: patientInfo.weight,
+      height: patientInfo.height,
+      job: patientInfo.occupation,
+      note: patientInfo.note,
+      clinicalExam: examInfo.clinicalExam,
+      detailExam: examInfo.detailExam,
+      diagnosis: examInfo.diagnosis,
+      allergies: examInfo.allergy,
+      advice: examInfo.advice,
+      treatment: examInfo.conclusion,
       medicines: data.prescription || [],
       examinationFee: `${examinationFee.toLocaleString("vi-VN")} VND`,
       medicineFee: `${medicineFee.toLocaleString("vi-VN")} VND`,
@@ -895,7 +944,7 @@ let sendRemedyService = async (data) => {
   // Queue the task to run in the background
   await emailServices.sendAttachment(jobData);
 
-  return { errCode: 0, errMessage: "Send remedy queued successfully!" };
+  return { errCode: 0, errMessage: "Send remedy queued successfully!", emailed: sendEmail };
 };
 
 /** Bước "gửi hoá đơn sang thu ngân" của luồng cũ không còn: hoá đơn có từ lúc hoàn thành lượt khám và thu ngân thấy ngay. Giữ endpoint để giao diện cũ không lỗi. */
@@ -1348,6 +1397,7 @@ module.exports = {
   getProfileDoctorByIdServices: getProfileDoctorByIdServices,
   getListPatientForDoctor: getListPatientForDoctor,
   sendRemedyService: sendRemedyService,
+  getVisitRecord: getVisitRecord,
   getListGDPR: getListGDPR,
   postConfirmPayment: postConfirmPayment,
   postMedicalAppointmentStatus: postMedicalAppointmentStatus,

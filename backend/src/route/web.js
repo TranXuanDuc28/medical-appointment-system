@@ -267,6 +267,7 @@ let initWebRoutes = (app) => {
     "/api/get-list-patient-for-doctor",
     doctorController.getListPatientForDoctor
   );
+  router.get("/api/visit-record", doctorSelf((req) => req.query && req.query.doctorId), doctorController.getVisitRecord);
   router.post(
     "/api/send-remedy",
     doctorSelf((req) => req.body && req.body.doctorId),

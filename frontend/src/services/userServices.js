@@ -163,3 +163,5 @@ export {
   getMedicalSummary,
   saveFCMTokenService,
 };
+
+export const getVisitRecord = (visitId, doctorId) => axios.get("/api/visit-record", { params: { visitId, doctorId } });

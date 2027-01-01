@@ -205,9 +205,8 @@ class ManagePatient extends Component {
     try {
       const res = await postSendRemedy({
         doctorId: dataModal.doctorId,
-        patientId: dataModal.patientId,
-        timeType: dataModal.timeType,
-        date: dataModal.date,
+        visitId: dataModal.visit?.id,
+        sendEmail: dataChild.sendEmail,
         language: this.props.language,
         prescription: dataChild.prescription,
         examinationPrice: dataChild.examinationPrice,
@@ -218,7 +217,7 @@ class ManagePatient extends Component {
       });
 
       if (res && res.errCode === 0) {
-        toast.success(t.toastSendSuccess);
+        toast.success(dataChild.sendEmail ? t.toastSendSuccess : t.toastSaved);
         this.closeRemedyModal();
         await this.getDataPatient();
       } else {

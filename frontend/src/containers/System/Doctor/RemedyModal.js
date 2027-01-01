@@ -317,6 +317,7 @@ const PatientInfoSection = ({
   onChangeEmail,
   showExtra,
   onToggleExtra,
+  emailRequired,
   t,
 }) => (
   <div className="rm-card">
@@ -395,14 +396,14 @@ const PatientInfoSection = ({
 
     <div className="row g-2">
       <div className="col-md-4">
-        <label className="form-label">{t.lblEmail} *</label>
+        <label className="form-label">{t.lblEmail}{emailRequired ? " *" : ""}</label>
         <input
           type="email"
           className="form-control"
           value={patientInfo.email}
           onChange={onChangeEmail}
           placeholder={t.phEmail}
-          required
+          required={emailRequired}
         />
       </div>
       <div className="col-md-5">
@@ -765,12 +766,12 @@ class RemedyModal extends Component {
         note: "",
       },
       examInfo: {
-        clinicalExam: "Tim đều, phổi trong, bụng mềm, không sốt",
-        detailExam: "Khám chuyên khoa bình thường",
+        clinicalExam: "",
+        detailExam: "",
         diagnosis: "",
-        advice: "Nghỉ ngơi, uống nhiều nước, tái khám khi có dấu hiệu bất thường",
-        allergy: "Không",
-        conclusion: "Điều trị ngoại trú theo đơn thuốc",
+        advice: "",
+        allergy: "",
+        conclusion: "",
       },
       medicines: [],
       selectedMedicine: null,
@@ -780,6 +781,7 @@ class RemedyModal extends Component {
       totalPrice: 300000,
       isLoading: false,
       showExtraInfo: false,
+      sendEmail: false,
     };
   }
 
@@ -876,17 +878,16 @@ class RemedyModal extends Component {
         occupation: "",
         note: dataModal.patientProfile?.insuranceNumber || "",
       },
+      // Không điền sẵn kết quả khám: chỉ hiện lại những gì đã được ghi cho lượt khám này
       examInfo: {
-        clinicalExam:
-          enc?.clinicalExam || "Tim đều, phổi trong, bụng mềm, không sốt",
-        detailExam: enc?.detailExam || "Khám chuyên khoa bình thường",
+        clinicalExam: enc?.clinicalExam || "",
+        detailExam: enc?.detailExam || "",
         diagnosis: enc?.diagnosis || "",
-        advice:
-          enc?.advice ||
-          "Nghỉ ngơi, uống nhiều nước, tái khám khi có dấu hiệu bất thường",
-        allergy: enc?.allergy || dataModal.patientProfile?.allergies || "Không",
-        conclusion: enc?.conclusion || "Điều trị ngoại trú theo đơn thuốc",
+        advice: enc?.advice || "",
+        allergy: enc?.allergy || dataModal.patientProfile?.allergies || "",
+        conclusion: enc?.conclusion || "",
       },
+      sendEmail: Boolean(patientEmail),
       prescription: prefilledPrescription,
       selectedMedicine: null,
       examinationPrice: examPrice,
@@ -1126,12 +1127,13 @@ class RemedyModal extends Component {
       return;
     }
 
-    if (!patientInfo.email || patientInfo.email.trim() === "") {
+    const { sendEmail } = this.state;
+    if (sendEmail && (!patientInfo.email || patientInfo.email.trim() === "")) {
       toast.error(t.valEmailRequired);
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(patientInfo.email.trim())) {
+    if (sendEmail && !emailRegex.test(patientInfo.email.trim())) {
       toast.error(t.valEmailInvalid);
       return;
     }
@@ -1152,10 +1154,11 @@ class RemedyModal extends Component {
     }
 
     this.props.sendRemedy({
+      sendEmail,
       patientInfo: {
         ...patientInfo,
         fullName: patientInfo.fullName.trim(),
-        email: patientInfo.email.trim(),
+        email: (patientInfo.email || "").trim(),
       },
       examInfo: {
         ...examInfo,
@@ -1286,6 +1289,7 @@ class RemedyModal extends Component {
                   onChange={this.handlePatientInfoChange}
                   onChangeEmail={this.handleEmailChange}
                   showExtra={showExtraInfo}
+                  emailRequired={this.state.sendEmail}
                   onToggleExtra={() =>
                     this.setState((prev) => ({ showExtraInfo: !prev.showExtraInfo }))
                   }
@@ -1344,6 +1348,10 @@ class RemedyModal extends Component {
 
           {/* Footer */}
           <div className="rm-footer">
+            <label className="rm-send-email">
+              <input type="checkbox" checked={this.state.sendEmail} onChange={(e) => this.setState({ sendEmail: e.target.checked })} />
+              <span>{t.lblSendEmail}</span>
+            </label>
             <button
               type="button"
               className="rm-btn-cancel"
@@ -1366,8 +1374,8 @@ class RemedyModal extends Component {
                 </>
               ) : (
                 <>
-                  <Send size={15} />
-                  <span>{isEditing ? t.btnUpdateRemedy : t.btnSendRemedy}</span>
+                  {this.state.sendEmail ? <Send size={15} /> : <FileText size={15} />}
+                  <span>{isEditing ? t.btnUpdateRemedy : t.btnFinishExam}</span>
                 </>
               )}
             </button>

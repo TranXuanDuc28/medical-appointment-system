@@ -13,20 +13,19 @@ import {
   FileText,
   Monitor,
   PhoneCall,
-  Pill,
   Play,
-  Plus,
   RefreshCw,
   Search,
   Siren,
   Sparkles,
   Stethoscope,
   Timer,
-  Trash2,
   Users,
   UserX,
 } from "lucide-react";
 import queueApi from "../../services/queueServices";
+import { getVisitRecord, postSendRemedy } from "../../services/userServices";
+import RemedyModal from "../System/Doctor/RemedyModal";
 import { showConfirm } from "../../components/dialog/dialog";
 import useQueueSocket from "../../hooks/useQueueSocket";
 import { errorText, formatElapsed, formatHm, minutesText, recallWaitSec } from "./queueUtils";
@@ -35,8 +34,6 @@ import MedicalSummaryModal from "../System/Doctor/MedicalSummaryModal";
 import "./DoctorQueue.scss";
 
 const POLL_MS = 20000;
-const EMPTY_LINE = { name: "", quantity: 1, price: "", dosage: "", note: "" };
-const EMPTY_FORM = { diagnosis: "", clinicalExam: "", conclusion: "", advice: "", allergy: "", examFee: "", lines: [{ ...EMPTY_LINE }] };
 
 const ageFromDob = (dob) => {
   if (!dob || !/^\d{4}-\d{2}-\d{2}/.test(String(dob))) return null;
@@ -72,10 +69,9 @@ export default function DoctorQueue() {
   const [search, setSearch] = useState("");
   const [emergency, setEmergency] = useState(null);
   const [reason, setReason] = useState("");
-  const [finishing, setFinishing] = useState(null);
+  const [record, setRecord] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [summaryTarget, setSummaryTarget] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [medicines, setMedicines] = useState([]);
   const loadingRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -91,11 +87,6 @@ export default function DoctorQueue() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { const t = setInterval(load, POLL_MS); return () => clearInterval(t); }, [load]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  useEffect(() => {
-    if (!doctorId) return;
-    queueApi.medicines().then((r) => { if (r.ok && Array.isArray(r.data)) setMedicines(r.data); });
-  }, [doctorId]);
-
   const { connected } = useQueueSocket({
     doctorId,
     handlers: {
@@ -133,58 +124,26 @@ export default function DoctorQueue() {
     await act(() => queueApi.emergency(t.id, reason.trim()), txt.escalatedToast(t.displayNo));
   };
 
-  const openFinish = (t) => {
-    setForm({ ...EMPTY_FORM, lines: [{ ...EMPTY_LINE }] });
-    setFinishing(t);
+  // "Hoàn thành" mở form khám đầy đủ (cùng form với "Khám & Kê đơn" ở trang Quản lý bệnh nhân)
+  const openFinish = async (t) => {
+    if (busy) return;
+    setBusy(true);
+    const res = await getVisitRecord(t.id, doctorId).catch(() => null);
+    setBusy(false);
+    if (res && res.errCode === 0) setRecord({ ...res.data, displayNo: t.displayNo });
+    else toast.error((res && res.errMessage) || txt.recordLoadFail);
   };
-  const setField = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const setLine = (i, k, v) => {
-    setForm((f) => ({
-      ...f,
-      lines: f.lines.map((l, j) => {
-        if (j !== i) return l;
-        if (k === "name") {
-          const hit = medicines.find((m) => m.name && m.name.toLowerCase() === String(v).trim().toLowerCase());
-          if (hit && hit.price !== null && hit.price !== undefined && (l.price === "" || Number(l.price) === 0)) {
-            return { ...l, name: v, price: String(Math.round(hit.price)) };
-          }
-        }
-        return { ...l, [k]: v };
-      }),
-    }));
-  };
-  const quickAddMedicine = (medId) => {
-    const med = medicines.find((m) => String(m.id) === String(medId));
-    if (!med) return;
-    const price = med.price !== null && med.price !== undefined ? String(Math.round(med.price)) : "";
-    setForm((f) => {
-      const emptyIdx = f.lines.findIndex((l) => !l.name.trim());
-      if (emptyIdx >= 0) {
-        return {
-          ...f,
-          lines: f.lines.map((l, i) => (i === emptyIdx ? { ...l, name: med.name, price, quantity: l.quantity || 1 } : l)),
-        };
-      }
-      return { ...f, lines: [...f.lines, { ...EMPTY_LINE, name: med.name, price }] };
-    });
-  };
-  const addLine = () => setForm((f) => ({ ...f, lines: [...f.lines, { ...EMPTY_LINE }] }));
-  const removeLine = (i) => setForm((f) => ({ ...f, lines: f.lines.length > 1 ? f.lines.filter((_, j) => j !== i) : [{ ...EMPTY_LINE }] }));
-  const medicineLines = form.lines.filter((l) => l.name.trim());
-  const medicineTotal = medicineLines.reduce((s, l) => s + (Number(l.quantity) || 1) * (Number(l.price) || 0), 0);
-  const examFeeNum = form.examFee === "" ? null : Number(form.examFee);
 
-  const submitFinish = async () => {
-    const t = finishing;
-    const fee = form.examFee === "" ? undefined : Number(form.examFee);
-    if (fee !== undefined && (!Number.isInteger(fee) || fee < 0)) { toast.warn(txt.examFeeWarn); return; }
-    const encounter = {
-      examFee: fee,
-      exam: { diagnosis: form.diagnosis, clinicalExam: form.clinicalExam, conclusion: form.conclusion, advice: form.advice, allergy: form.allergy },
-      prescription: medicineLines.map((l) => ({ name: l.name.trim(), quantity: Number(l.quantity) || 1, price: Number(l.price) || 0, dosage: l.dosage, note: l.note })),
-    };
-    setFinishing(null);
-    await act(() => queueApi.finish(t.id, encounter), txt.finishedToast(t.displayNo));
+  const saveRecord = async (form) => {
+    if (saving) return;
+    setSaving(true);
+    const res = await postSendRemedy({ ...form, doctorId, visitId: record.visitId, language: lang }).catch(() => null);
+    setSaving(false);
+    if (res && res.errCode === 0) {
+      toast.success(txt.finishedToast(record.displayNo, form.sendEmail));
+      setRecord(null);
+    } else toast.error((res && res.errMessage) || txt.recordSaveFail);
+    load();
   };
 
   const current = board && board.current[0];
@@ -584,123 +543,16 @@ export default function DoctorQueue() {
           </aside>
         </div>
 
-        {/* ---- Modal Hoàn thành ca khám ---- */}
-        <Modal show={!!finishing} onHide={() => setFinishing(null)} centered size="lg" className="dq-finish" dialogClassName="dq-modal">
-          <Modal.Header closeButton>
-            <Modal.Title className="dq-modal-title">
-              <ClipboardCheck size={18} strokeWidth={2.2} /> {txt.finishTitle(finishing ? finishing.displayNo : "")}
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            {finishing && (
-              <div className="dq-modal-summary">
-                <span className="dq-ms-no">{finishing.displayNo}</span>
-                <div className="dq-ms-info">
-                  <b>{finishing.patientName || txt.patientFallback}</b>
-                  <small>
-                    {[
-                      ageFromDob(finishing.dateOfBirth) !== null ? txt.ageYears(ageFromDob(finishing.dateOfBirth)) : null,
-                      finishing.gender ? (txt.gender[finishing.gender] || finishing.gender) : null,
-                      finishing.note ? `${txt.notePrefix}: ${finishing.note}` : null,
-                    ].filter(Boolean).join(" · ")}
-                  </small>
-                </div>
-              </div>
-            )}
-            <p className="dq-modal-hint">{txt.finishHint}</p>
-
-            <div className="row g-3">
-              <div className="col-md-6">
-                <label className="dq-flabel">{txt.diagnosis}</label>
-                <textarea className="form-control" rows={2} placeholder={txt.diagnosisPh} value={form.diagnosis} onChange={(e) => setField("diagnosis", e.target.value)} />
-              </div>
-              <div className="col-md-6">
-                <label className="dq-flabel">{txt.clinicalExam}</label>
-                <textarea className="form-control" rows={2} placeholder={txt.clinicalExamPh} value={form.clinicalExam} onChange={(e) => setField("clinicalExam", e.target.value)} />
-              </div>
-              <div className="col-md-6">
-                <label className="dq-flabel">{txt.conclusion}</label>
-                <textarea className="form-control" rows={2} placeholder={txt.conclusionPh} value={form.conclusion} onChange={(e) => setField("conclusion", e.target.value)} />
-              </div>
-              <div className="col-md-6">
-                <label className="dq-flabel">{txt.advice}</label>
-                <textarea className="form-control" rows={2} placeholder={txt.advicePh} value={form.advice} onChange={(e) => setField("advice", e.target.value)} />
-              </div>
-              <div className="col-md-6">
-                <label className="dq-flabel">{txt.allergy}</label>
-                <input className="form-control" placeholder={txt.allergyPh} value={form.allergy} onChange={(e) => setField("allergy", e.target.value)} />
-              </div>
-              <div className="col-md-6">
-                <label className="dq-flabel">{txt.examFee}</label>
-                <input className="form-control" inputMode="numeric" value={form.examFee} onChange={(e) => setField("examFee", e.target.value.replace(/[^0-9]/g, ""))} />
-              </div>
-            </div>
-
-            <div className="dq-rx-head">
-              <h6><Pill size={16} strokeWidth={2} /> {txt.prescriptionTitle}</h6>
-              {medicines.length > 0 && (
-                <select
-                  className="form-control dq-med-picker"
-                  value=""
-                  onChange={(e) => { if (e.target.value) quickAddMedicine(e.target.value); }}
-                >
-                  <option value="">{txt.quickAddMed}</option>
-                  {medicines.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}{m.price ? ` — ${Number(m.price).toLocaleString("vi-VN")} đ` : ""}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            <datalist id="dq-med-list">
-              {medicines.map((m) => <option key={m.id} value={m.name} />)}
-            </datalist>
-
-            {form.lines.map((l, i) => (
-              <div className="row g-2 mb-2 dq-line" key={i}>
-                <div className="col-md-4">
-                  <input className="form-control" list="dq-med-list" placeholder={txt.medNamePh} value={l.name} onChange={(e) => setLine(i, "name", e.target.value)} />
-                </div>
-                <div className="col-md-1">
-                  <input className="form-control" placeholder={txt.medQtyPh} inputMode="numeric" value={l.quantity} onChange={(e) => setLine(i, "quantity", e.target.value.replace(/[^0-9]/g, ""))} />
-                </div>
-                <div className="col-md-2">
-                  <input className="form-control" placeholder={txt.medPricePh} inputMode="numeric" value={l.price} onChange={(e) => setLine(i, "price", e.target.value.replace(/[^0-9]/g, ""))} />
-                </div>
-                <div className="col-md-2">
-                  <input className="form-control" placeholder={txt.medDosagePh} value={l.dosage} onChange={(e) => setLine(i, "dosage", e.target.value)} />
-                </div>
-                <div className="col-md-2">
-                  <input className="form-control" placeholder={txt.medNotePh} value={l.note} onChange={(e) => setLine(i, "note", e.target.value)} />
-                </div>
-                <div className="col-md-1 d-flex align-items-center">
-                  <Button size="sm" variant="outline-danger" onClick={() => removeLine(i)} title={txt.removeLineTip}>
-                    <Trash2 size={14} strokeWidth={2} />
-                  </Button>
-                </div>
-              </div>
-            ))}
-
-            <div className="dq-rx-foot">
-              <Button size="sm" variant="outline-primary" className="dq-btn-ico" onClick={addLine}>
-                <Plus size={14} strokeWidth={2.2} /> {txt.addMedBtn}
-              </Button>
-              <div className="dq-cost-summary">
-                <span>{txt.sumExamFee}: <b>{examFeeNum !== null ? `${examFeeNum.toLocaleString("vi-VN")} đ` : txt.sumExamFeeDefault}</b></span>
-                <span>{txt.sumMedTotal}: <b>{medicineTotal.toLocaleString("vi-VN")} đ</b></span>
-                {examFeeNum !== null && (
-                  <span className="dq-cost-total">{txt.sumGrandTotal}: <b>{(examFeeNum + medicineTotal).toLocaleString("vi-VN")} đ</b></span>
-                )}
-              </div>
-            </div>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setFinishing(null)}>{txt.backBtn}</Button>
-            <Button variant="primary" disabled={busy} onClick={submitFinish}>{txt.submitFinishBtn}</Button>
-          </Modal.Footer>
-        </Modal>
+        {/* ---- Form khám khi hoàn thành ca ---- */}
+        {record && (
+          <RemedyModal
+            isOpenModal
+            dataModal={record}
+            closeRemedyModal={() => setRecord(null)}
+            sendRemedy={saveRecord}
+            isProcessing={saving}
+          />
+        )}
 
         {/* ---- Modal Ưu tiên khẩn cấp ---- */}
         <Modal show={!!emergency} onHide={() => setEmergency(null)} centered dialogClassName="dq-modal dq-emg-modal">

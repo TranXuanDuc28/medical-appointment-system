@@ -22,9 +22,8 @@ const prepareRemedyDataAndSaveHistory = async (data) => {
     logger.error("[Queue] Error generating PDF prescription:", pdfErr);
   }
 
-  // 2. Create PayOS Payment Link
-  logger.info(`[Queue] Creating PayOS payment link for booking ${data.bookingId}...`);
-  try {
+  // 2. Create PayOS Payment Link (chỉ khi gửi email và lượt khám có lịch hẹn; khách vãng lai trả tại quầy)
+  if (data.sendEmail !== false && data.bookingId) try {
     const payosRes = await doctorServices.createPayOSPaymentLink({
       bookingId: data.bookingId,
       amount: data.amount,
@@ -40,9 +39,9 @@ const prepareRemedyDataAndSaveHistory = async (data) => {
   logger.info(`[Queue] Saving encounter for booking ${data.bookingId}...`);
   try {
     const encounterService = require("../services/encounterService");
-    const visit = data.bookingId ? await db.Visit.findOne({ where: { bookingId: data.bookingId }, attributes: ["id"], raw: true }) : null;
+    const visit = data.visitId ? { id: data.visitId } : null;
     if (!visit) {
-      logger.error(`[Queue] Không có lượt khám cho booking ${data.bookingId}: không lưu được bệnh án`);
+      logger.error(`[Queue] Thiếu mã lượt khám: không lưu được bệnh án`);
     } else {
       // Không ghi đè PDF đã có bằng chuỗi rỗng khi lần này tạo PDF lỗi (document rỗng = giữ nguyên)
       await encounterService.saveEncounter({
@@ -64,7 +63,7 @@ const executeEmailDirectly = async (taskType, data) => {
       await emailServices.sendSimpleEmailDirect(data);
     } else if (taskType === "sendAttachment") {
       await prepareRemedyDataAndSaveHistory(data);
-      await emailServices.sendAttachmentDirect(data);
+      if (data.sendEmail !== false) await emailServices.sendAttachmentDirect(data);
     } else if (taskType === "sendEmailPaymentSuccess") {
       await emailServices.sendEmailPaymentSuccessDirect(data);
     } else if (taskType === "sendRescheduleEmail") {
@@ -97,7 +96,7 @@ export const initQueue = () => {
           await emailServices.sendSimpleEmailDirect(data);
         } else if (taskType === "sendAttachment") {
           await prepareRemedyDataAndSaveHistory(data);
-          await emailServices.sendAttachmentDirect(data);
+          if (data.sendEmail !== false) await emailServices.sendAttachmentDirect(data);
         } else if (taskType === "sendEmailPaymentSuccess") {
           await emailServices.sendEmailPaymentSuccessDirect(data);
         } else if (taskType === "sendRescheduleEmail") {
