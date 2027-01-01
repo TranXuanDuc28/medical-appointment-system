@@ -165,7 +165,9 @@ export const MANAGE_PATIENT_COPY = {
 
     secPrescription: "Danh mục thuốc chỉ định điều trị",
     prescriptionOptionalHint: "Có thể gửi kết luận không kê thuốc nếu bệnh nhân chỉ khám tư vấn",
-    quickDosageLabel: "Gợi ý liều dùng nhanh:",
+    quickDosageFor: (name) => `Gợi ý cho ${name}:`,
+    quickDosagePickRow: "Bấm vào ô liều dùng của thuốc cần điền để xem gợi ý.",
+    quickDosageNone: "Dạng thuốc này không có gợi ý, vui lòng tự ghi liều.",
     quickDosageTitle: "Bấm để áp dụng nhanh liều dùng này",
     medColIndex: "STT",
     medColName: "Tên thuốc & Quy cách",
@@ -198,7 +200,6 @@ export const MANAGE_PATIENT_COPY = {
     valDosageRequired: (name) =>
       `Thuốc "${name}" chưa có liều dùng/cách dùng. Vui lòng nhập hướng dẫn trước khi gửi!`,
     toastMedExists: (name) => `Thuốc "${name}" đã có trong toa thuốc!`,
-    toastPickMedFirst: "Vui lòng chọn thuốc vào toa trước khi chọn liều dùng gợi ý!",
     toastAppliedDosage: (name) => `Đã áp dụng liều dùng cho thuốc: ${name}`,
 
     // MedicalSummaryModal
@@ -367,7 +368,9 @@ export const MANAGE_PATIENT_COPY = {
 
     secPrescription: "Prescribed Medications",
     prescriptionOptionalHint: "You may submit consultation conclusions without medication",
-    quickDosageLabel: "Quick dosage presets:",
+    quickDosageFor: (name) => `Presets for ${name}:`,
+    quickDosagePickRow: "Click the dosage box of a medicine to see presets.",
+    quickDosageNone: "No preset for this form, please type the dosage.",
     quickDosageTitle: "Click to apply this dosage preset",
     medColIndex: "#",
     medColName: "Medicine & Details",
@@ -400,7 +403,6 @@ export const MANAGE_PATIENT_COPY = {
     valDosageRequired: (name) =>
       `Medicine "${name}" is missing dosage instructions. Please fill it in before submitting!`,
     toastMedExists: (name) => `"${name}" is already in the prescription!`,
-    toastPickMedFirst: "Please add at least one medication before selecting a quick dosage!",
     toastAppliedDosage: (name) => `Applied dosage to: ${name}`,
 
     // MedicalSummaryModal

@@ -33,6 +33,7 @@ import {
   getManagePatientCopy,
   toDateInputValue,
 } from "./managePatientI18n";
+import { dosagePresets, dosageTarget } from "./dosagePresets";
 import "./RemedyModal.scss";
 import DraftNotice from "../../../components/draft/DraftNotice";
 import { FormDraft, pickFields } from "../../../utils/formDraft";
@@ -58,14 +59,6 @@ const groupCodes = (rows) => {
   return [...groups].map(([label, options]) => ({ label, options }));
 };
 
-const QUICK_DOSAGE_OPTIONS = [
-  "1 viên x 2 lần/ngày (sáng, tối sau ăn)",
-  "1 viên x 3 lần/ngày (sau ăn)",
-  "2 viên x 2 lần/ngày (sau ăn)",
-  "1 viên khi đau hoặc sốt ≥ 38.5°C (cách 4-6h)",
-  "Uống trước ăn 30 phút",
-  "1 gói x 2 lần/ngày (pha nước ấm)",
-];
 
 const DiagnosisSelect = ({ value, onChange, options, t }) => {
   const customStyles = {
@@ -412,6 +405,8 @@ const PrescriptionTable = ({
   onQuantityBlur,
   onRemoveMedicine,
   onQuickDosageApply,
+  activeIndex,
+  onSelectRow,
   examinationPrice = 300000,
   medicinePrice = 0,
   totalPrice = 300000,
@@ -428,25 +423,31 @@ const PrescriptionTable = ({
       <small className="text-muted">{t.prescriptionOptionalHint}</small>
     </div>
 
-    {prescription && prescription.length > 0 && (
-      <div className="rm-dosage-chips mb-3">
-        <span className="rm-dosage-lbl">
-          <Zap size={13} />
-          <span>{t.quickDosageLabel}</span>
-        </span>
-        {QUICK_DOSAGE_OPTIONS.map((item, idx) => (
-          <button
-            type="button"
-            key={idx}
-            className="rm-dosage-chip"
-            onClick={() => onQuickDosageApply(item)}
-            title={t.quickDosageTitle}
-          >
-            + {item}
-          </button>
-        ))}
-      </div>
-    )}
+    {prescription && prescription.length > 0 && (() => {
+      const target = dosageTarget(prescription, activeIndex);
+      const med = prescription[target];
+      const presets = dosagePresets(med);
+      return (
+        <div className="rm-dosage-chips mb-3">
+          <span className="rm-dosage-lbl">
+            <Zap size={13} />
+            <span>{med ? t.quickDosageFor(med.name) : t.quickDosagePickRow}</span>
+          </span>
+          {presets.map((item) => (
+            <button
+              type="button"
+              key={item}
+              className="rm-dosage-chip"
+              onClick={() => onQuickDosageApply(item)}
+              title={t.quickDosageTitle}
+            >
+              + {item}
+            </button>
+          ))}
+          {med && !presets.length && <small className="text-muted">{t.quickDosageNone}</small>}
+        </div>
+      );
+    })()}
 
     <div className="table-responsive">
       <table className="table table-bordered table-hover align-middle mb-0 rm-med-table">
@@ -496,6 +497,7 @@ const PrescriptionTable = ({
                     type="text"
                     className="form-control form-control-sm"
                     value={med.dosage}
+                    onFocus={() => onSelectRow(idx)}
                     onChange={(e) =>
                       onPrescriptionChange(idx, "dosage", e.target.value)
                     }
@@ -606,6 +608,7 @@ class RemedyModal extends Component {
       codes: [],
       selectedMedicine: null,
       prescription: [],
+      activeMedIndex: null, // dòng thuốc đang chọn, nơi nhận gợi ý liều
       examinationPrice: 300000,
       medicinePrice: 0,
       totalPrice: 300000,
@@ -886,28 +889,21 @@ class RemedyModal extends Component {
     updatedPrescription.splice(index, 1);
 
     this.setState(
-      { prescription: updatedPrescription },
+      { prescription: updatedPrescription, activeMedIndex: null },
       this.calculateTotalPrice
     );
   };
 
   handleQuickDosageApply = (dosageText) => {
     const t = getManagePatientCopy(this.props.language);
-    const { prescription } = this.state;
-    if (!prescription || prescription.length === 0) {
-      toast.info(t.toastPickMedFirst);
+    const { prescription, activeMedIndex } = this.state;
+    const targetIndex = dosageTarget(prescription, activeMedIndex);
+    if (targetIndex === -1) {
+      toast.info(t.quickDosagePickRow);
       return;
     }
-
-    let targetIndex = prescription.findIndex(
-      (m) => !m.dosage || m.dosage.trim() === ""
-    );
-    if (targetIndex === -1) {
-      targetIndex = prescription.length - 1;
-    }
-
     const updated = [...prescription];
-    updated[targetIndex].dosage = dosageText;
+    updated[targetIndex] = { ...updated[targetIndex], dosage: dosageText };
     this.setState({ prescription: updated });
     toast.success(t.toastAppliedDosage(updated[targetIndex].name));
   };
@@ -1183,6 +1179,8 @@ class RemedyModal extends Component {
                   onQuantityBlur={this.handleQuantityBlur}
                   onRemoveMedicine={this.handleRemoveMedicine}
                   onQuickDosageApply={this.handleQuickDosageApply}
+                  activeIndex={this.state.activeMedIndex}
+                  onSelectRow={(index) => this.setState({ activeMedIndex: index })}
                   examinationPrice={examinationPrice}
                   medicinePrice={medicinePrice}
                   totalPrice={totalPrice}
