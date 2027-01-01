@@ -5,8 +5,8 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((tabs) => {
       const tab = tabs.find((t) => t.url.startsWith(self.location.origin));
-      if (tab) return tab.focus().then(() => tab.navigate('/my-queue')).catch(() => {});
-      return clients.openWindow('/my-queue');
+      if (tab) return tab.focus().then(() => tab.navigate('/ve-kham')).catch(() => {});
+      return clients.openWindow('/ve-kham');
     })
   );
 });

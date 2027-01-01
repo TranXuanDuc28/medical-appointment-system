@@ -11,7 +11,7 @@ const zaloOA = require("./zaloOA");
 const deliveryLog = require("./deliveryLog");
 
 const URGENT = /^(QUEUE_|APPT_)/;
-const linkFor = () => `${(process.env.URL_REACT || "").replace(/\/$/, "")}/my-queue`;
+const linkFor = () => `${(process.env.URL_REACT || "").replace(/\/$/, "")}/ve-kham`;
 
 const zalo = async (mode, { userId, type, title, body }) => {
   const entry = { userId, type, title, channel: mode === "oa" ? "ZALO_OA" : "ZALO_PERSONAL" };

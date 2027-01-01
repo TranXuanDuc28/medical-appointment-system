@@ -9,7 +9,7 @@ import { tr } from "../../utils/tr";
 import { enablePush, forgetDevice, pushPermission } from "./pushClient";
 import "./NotificationBell.scss";
 
-const targetOf = (n) => (/^(QUEUE_|APPT_)/.test(n.type) ? "/my-queue" : n.type === "FEEDBACK_INVITE" ? "/lich-hen" : null);
+const targetOf = (n) => (/^(QUEUE_|APPT_)/.test(n.type) ? "/ve-kham" : n.type === "FEEDBACK_INVITE" ? "/lich-hen" : null);
 
 /** Chuông thông báo của bệnh nhân: xem lại, đánh dấu đã đọc, và chọn nhận qua điện thoại / Zalo. */
 export default function NotificationBell() {

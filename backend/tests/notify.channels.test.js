@@ -65,7 +65,7 @@ test("thông báo việc gấp: Zalo cá nhân chỉ gửi khi quản trị bậ
     await settle();
     assert.strictEqual(messages.length, 1, "chỉ việc gấp");
     assert.strictEqual(messages[0].uid, "uid-0912345678");
-    assert.match(messages[0].text, /my-queue/);
+    assert.match(messages[0].text, /ve-kham/);
     const log = (await require("../src/services/notify/deliveryLog").recent(20)).filter((r) => r.userName === "noti Q");
     assert.ok(log.some((r) => r.channel === "ZALO_PERSONAL" && r.status === "SENT"), "ghi nhật ký tin Zalo");
     assert.ok(log.some((r) => r.channel === "PUSH" && r.status === "SKIPPED"), "chưa có thiết bị thì ghi bỏ qua");
