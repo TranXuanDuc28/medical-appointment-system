@@ -724,11 +724,6 @@ export default function MyQueue() {
                   </div>
                 ))}
               </div>
-              <p className="mq-footnote">
-                {isVi
-                  ? "Chỉ check-in được lịch hẹn đã xác nhận qua email và đúng ngày khám. Bạn cũng có thể đưa mã QR cho nhân viên quầy."
-                  : "Only email-confirmed appointments scheduled for today can be checked in."}
-              </p>
             </section>
           )}
 
