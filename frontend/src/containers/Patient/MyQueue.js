@@ -275,7 +275,7 @@ export default function MyQueue() {
   const loadingRef = useRef(false);
 
   // Mốc check-in sớm / đến trễ (quản trị đổi được trong phần cài đặt)
-  const [rules, setRules] = useState({ earlyMin: 60, graceMin: 15 });
+  const [rules, setRules] = useState({ earlyMin: 60, graceMin: 15, qrRequired: true });
   // Đã quét mã QR tại sảnh chưa (vẽ lại khi vừa đổi được giấy thông hành)
   const [, setPassTick] = useState(0);
   useEffect(() => {
@@ -290,7 +290,7 @@ export default function MyQueue() {
   useEffect(() => {
     if (!loggedIn) return;
     Promise.resolve(queueApi.checkInRules && queueApi.checkInRules())
-      .then((r) => r && r.errCode === 0 && r.data && setRules(r.data))
+      .then((r) => r && r.ok && r.data && setRules(r.data))
       .catch(() => {});
   }, [loggedIn]);
   const earlyText =
