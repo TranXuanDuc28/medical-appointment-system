@@ -1,6 +1,6 @@
 .rm-modal {
   .rm-modal-dialog {
-    max-width: 1060px;
+    max-width: min(1320px, 96vw);
     margin: 1.25rem auto;
   }
 

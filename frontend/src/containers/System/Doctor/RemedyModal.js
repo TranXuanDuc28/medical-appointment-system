@@ -457,8 +457,8 @@ const PrescriptionTable = ({
             <th style={{ minWidth: "210px" }}>{t.medColName}</th>
             <th style={{ width: "76px", textAlign: "center" }}>{t.medColUnit}</th>
             <th style={{ width: "86px", textAlign: "center" }}>{t.medColQty}</th>
-            <th style={{ minWidth: "200px" }}>{t.medColDosage}</th>
-            <th style={{ width: "130px" }}>{t.medColNote}</th>
+            <th style={{ minWidth: "330px" }}>{t.medColDosage}</th>
+            <th style={{ width: "230px" }}>{t.medColNote}</th>
             <th style={{ width: "105px", textAlign: "right" }}>{t.medColPrice}</th>
             <th style={{ width: "115px", textAlign: "right" }}>{t.medColTotal}</th>
             <th style={{ width: "52px", textAlign: "center" }}>{t.medColRemove}</th>
@@ -501,7 +501,9 @@ const PrescriptionTable = ({
                     onChange={(e) =>
                       onPrescriptionChange(idx, "dosage", e.target.value)
                     }
-                    placeholder={t.phDosage}
+                    placeholder={
+                      dosagePresets(med)[0] ? `${t.phExample} ${dosagePresets(med)[0]}` : t.phDosageFree
+                    }
                     spellCheck={false}
                   />
                 </td>
