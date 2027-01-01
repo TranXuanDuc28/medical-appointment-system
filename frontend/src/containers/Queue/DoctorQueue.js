@@ -29,7 +29,7 @@ import {
 import queueApi from "../../services/queueServices";
 import { showConfirm } from "../../components/dialog/dialog";
 import useQueueSocket from "../../hooks/useQueueSocket";
-import { errorText, formatElapsed, formatHm, minutesText } from "./queueUtils";
+import { errorText, formatElapsed, formatHm, minutesText, recallWaitSec } from "./queueUtils";
 import { getDoctorQueueText } from "./doctorQueueI18n";
 import MedicalSummaryModal from "../System/Doctor/MedicalSummaryModal";
 import "./DoctorQueue.scss";
@@ -381,8 +381,9 @@ export default function DoctorQueue() {
                         <Button disabled={busy} variant="success" size="lg" className="dq-btn-ico" onClick={() => act(() => queueApi.start(current.id), txt.startedToast)}>
                           <Play size={18} strokeWidth={2.2} /> {txt.startExamBtn}
                         </Button>
-                        <Button disabled={busy} variant="outline-primary" className="dq-btn-ico" onClick={() => act(() => queueApi.call(current.id), txt.recalledToast(current.displayNo))}>
+                        <Button disabled={busy || recallWaitSec(current.calledAt, now) > 0} variant="outline-primary" className="dq-btn-ico" onClick={() => act(() => queueApi.call(current.id), txt.recalledToast(current.displayNo))}>
                           <BellRing size={16} strokeWidth={2} /> {txt.recallBtn}
+                          {recallWaitSec(current.calledAt, now) > 0 ? ` (${recallWaitSec(current.calledAt, now)}s)` : ""}
                         </Button>
                         <Button
                           disabled={busy}

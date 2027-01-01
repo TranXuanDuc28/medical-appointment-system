@@ -57,6 +57,14 @@ export const formatElapsed = (sec) => {
   return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
 };
 
+/** Số giây còn phải chờ trước khi được gọi lại (cho bệnh nhân kịp đi tới phòng). */
+export const RECALL_WAIT_SEC = 30;
+export const recallWaitSec = (calledAt, now = Date.now()) => {
+  const since = calledAt ? (now - new Date(calledAt).getTime()) / 1000 : Infinity;
+  // đồng hồ máy lệch với máy chủ cũng không khoá quá 30 giây
+  return Math.max(0, Math.min(RECALL_WAIT_SEC, Math.ceil(RECALL_WAIT_SEC - since)));
+};
+
 /** 45 -> "45 phút", 115 -> "1 giờ 55 phút": bệnh nhân không phải tự đổi phút ra giờ. */
 export const durationText = (m, isVi = true) => {
   const total = Math.round(m);
