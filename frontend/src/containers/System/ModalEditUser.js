@@ -1,3 +1,4 @@
+import { showAlert } from "../../components/dialog/dialog";
 import React, { Component } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { connect } from 'react-redux';
@@ -63,7 +64,7 @@ class ModalEditUser extends Component {
             for(let i=0; i<arrInput.length; i++){
                 if(!this.state[arrInput[i]]){
                     isValid = false;
-                    alert("Vui long nhap day du thong tin! " + arrInput[i]);
+                    showAlert("Vui lòng nhập đầy đủ thông tin: " + arrInput[i]);
                     break;
                 }
             }

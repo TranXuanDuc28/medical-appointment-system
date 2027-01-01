@@ -1,3 +1,4 @@
+import { showConfirm } from "../../components/dialog/dialog";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
@@ -99,7 +100,7 @@ function TicketResult({ result, onClear, onTicketUpdated, txt, lang }) {
 
   const handlePostpone = async () => {
     if (acting || !isWaiting) return;
-    if (!window.confirm(txt.confirmPostpone(t.displayNo))) return;
+    if (!(await showConfirm(txt.confirmPostpone(t.displayNo)))) return;
     setActing(true);
     const res = await queueApi.postpone(t.id);
     setActing(false);
@@ -115,7 +116,7 @@ function TicketResult({ result, onClear, onTicketUpdated, txt, lang }) {
 
   const handleCancel = async () => {
     if (acting || !isWaiting) return;
-    if (!window.confirm(txt.confirmCancelTicket(t.displayNo, t.patientName))) return;
+    if (!(await showConfirm(txt.confirmCancelTicket(t.displayNo, t.patientName), { danger: true }))) return;
     setActing(true);
     const res = await queueApi.cancel(t.id);
     setActing(false);
@@ -317,7 +318,7 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCa
 
   const doAbsent = async (b) => {
     if (busyId) return;
-    if (!window.confirm(txt.confirmAbsent(b.patientName, b.timeLabel))) return;
+    if (!(await showConfirm(txt.confirmAbsent(b.patientName, b.timeLabel), { danger: true }))) return;
     setBusyId(b.id);
     const res = await queueApi.bookingNoShow(b.id);
     setBusyId(null);
@@ -328,7 +329,7 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCa
 
   const doCancelBooking = async (b) => {
     if (busyId) return;
-    if (!window.confirm(txt.confirmCancelBooking(b.patientName, b.timeLabel))) return;
+    if (!(await showConfirm(txt.confirmCancelBooking(b.patientName, b.timeLabel), { danger: true }))) return;
     setBusyId(b.id);
     const res = await queueApi.cancelBooking(b.id);
     setBusyId(null);
@@ -626,7 +627,7 @@ function TodayWalkInsCard({ refreshKey, onSelectTicket, onTicketUpdated, onOpenF
 
   const doPostpone = async (t) => {
     if (busyId) return;
-    if (!window.confirm(txt.confirmPostpone(t.displayNo))) return;
+    if (!(await showConfirm(txt.confirmPostpone(t.displayNo)))) return;
     setBusyId(t.id);
     const res = await queueApi.postpone(t.id);
     setBusyId(null);
@@ -639,7 +640,7 @@ function TodayWalkInsCard({ refreshKey, onSelectTicket, onTicketUpdated, onOpenF
 
   const doCancel = async (t) => {
     if (busyId) return;
-    if (!window.confirm(txt.confirmCancelTicket(t.displayNo, t.patientName))) return;
+    if (!(await showConfirm(txt.confirmCancelTicket(t.displayNo, t.patientName), { danger: true }))) return;
     setBusyId(t.id);
     const res = await queueApi.cancel(t.id);
     setBusyId(null);

@@ -1,3 +1,4 @@
+import { showConfirm } from "../../../components/dialog/dialog";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { Modal, Button } from "react-bootstrap";
@@ -84,8 +85,8 @@ function RolesTab() {
     return [...m.entries()];
   }, [perms]);
 
-  const pick = (code) => {
-    if (dirty && !window.confirm("Có thay đổi chưa lưu. Bỏ thay đổi và chuyển vai trò?")) return;
+  const pick = async (code) => {
+    if (dirty && !(await showConfirm("Có thay đổi chưa lưu. Bỏ thay đổi và chuyển vai trò?"))) return;
     setSelected(code);
     const r = roles.find((x) => x.code === code);
     setDraft(new Set(r ? r.permissions : []));

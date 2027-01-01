@@ -1,3 +1,4 @@
+import { showConfirm } from "../../../components/dialog/dialog";
 import React, { Component } from "react";
 import { toast } from "react-toastify";
 import {
@@ -225,7 +226,7 @@ class ManageQuestion extends Component {
   };
 
   handleDelete = async (id) => {
-    if (!window.confirm("Bạn chắc chắn muốn xóa câu hỏi này?")) return;
+    if (!(await showConfirm("Bạn chắc chắn muốn xóa câu hỏi này?", { danger: true }))) return;
     try {
       await deleteQuestion(id);
       toast.success("Đã xóa câu hỏi!");

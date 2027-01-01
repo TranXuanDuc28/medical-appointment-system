@@ -1,3 +1,4 @@
+import { showAlert, showConfirm } from "../../components/dialog/dialog";
 import React, { useState, useEffect, useRef } from "react";
 import { bookingText, cardTitle, isPending } from "./bookingMessage";
 import { useSelector } from "react-redux";
@@ -233,8 +234,8 @@ const AIAssistant = () => {
     localStorage.setItem("ai_chat_open", next ? "true" : "false");
   };
 
-  const handleReset = () => {
-    if (!window.confirm(ui.resetConfirm)) return;
+  const handleReset = async () => {
+    if (!(await showConfirm(ui.resetConfirm))) return;
     const newSid = `lc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     localStorage.setItem("lc_ai_session_id", newSid);
     setMessages([DEFAULT_MESSAGE]);
@@ -317,11 +318,11 @@ const AIAssistant = () => {
     e.target.value = "";
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      alert("Vui lòng chọn tệp hình ảnh (JPG, PNG, WEBP).");
+      showAlert("Vui lòng chọn tệp hình ảnh (JPG, PNG, WEBP).");
       return;
     }
     if (file.size > 6 * 1024 * 1024) {
-      alert("Ảnh vượt quá 6MB, vui lòng chọn ảnh nhẹ hơn.");
+      showAlert("Ảnh vượt quá 6MB, vui lòng chọn ảnh nhẹ hơn.");
       return;
     }
     const reader = new FileReader();
@@ -378,7 +379,7 @@ const AIAssistant = () => {
   const toggleMic = () => {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      alert("Trình duyệt của bạn chưa hỗ trợ nhập giọng nói (hãy dùng Chrome hoặc Edge).");
+      showAlert("Trình duyệt của bạn chưa hỗ trợ nhập giọng nói (hãy dùng Chrome hoặc Edge).");
       return;
     }
     if (isListening && recognitionRef.current) {
@@ -457,7 +458,7 @@ const AIAssistant = () => {
     if (!bookingDraft || bookingBusy) return;
     const { doctor, slot, fullName, phoneNumber, email, reason } = bookingDraft;
     if (!fullName.trim() || !email.trim() || !phoneNumber.trim()) {
-      alert("Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Email để nhận phiếu khám.");
+      showAlert("Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Email để nhận phiếu khám.");
       return;
     }
     setBookingBusy(true);
@@ -499,10 +500,17 @@ const AIAssistant = () => {
           },
         ]);
       } else {
-        alert((res && res.errMessage) || "Không thể đặt khung giờ này. Vui lòng thử khung giờ khác.");
+        const message = (res && res.errMessage) || "Không thể đặt khung giờ này. Vui lòng thử khung giờ khác.";
+        if (res && res.errCode === 5) {
+          // Trùng lịch: đưa luôn đường tới lịch đang có
+          showConfirm(message, { title: "Bạn đã đặt giờ này rồi", confirmText: "Xem lịch của tôi", cancelText: "Chọn giờ khác" })
+            .then((go) => go && history.push("/ve-kham"));
+        } else {
+          showAlert(message, { title: "Chưa đặt được lịch" });
+        }
       }
     } catch (_) {
-      alert("Lỗi kết nối khi đặt lịch. Vui lòng thử lại.");
+      showAlert("Lỗi kết nối khi đặt lịch. Vui lòng thử lại.");
     } finally {
       setBookingBusy(false);
     }

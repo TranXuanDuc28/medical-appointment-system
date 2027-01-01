@@ -1,3 +1,4 @@
+import { showConfirm } from "../../../components/dialog/dialog";
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import {
@@ -223,7 +224,7 @@ export default function ManageAiTokens() {
   };
 
   const handleDeleteKey = async (item) => {
-    if (!window.confirm(`Xác nhận xóa API token "${item.label}" (${item.keyMasked})?`)) {
+    if (!(await showConfirm(`Xác nhận xóa API token "${item.label}" (${item.keyMasked})?`, { danger: true }))) {
       return;
     }
     try {

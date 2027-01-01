@@ -1,3 +1,4 @@
+import { showAlert } from "../../../components/dialog/dialog";
 import { useState } from "react";
 import EmojiPicker from "emoji-picker-react";
 import axios from '../../../axios';
@@ -36,7 +37,7 @@ const Footer = ({ handleSendMsg }) => {
           handleSendMsg('', fileMeta);
         }
       } catch (err) {
-        alert('Upload file thất bại!');
+        showAlert('Upload file thất bại!');
       }
     }
     setMsg("");

@@ -1,3 +1,4 @@
+import { showConfirm } from "../../components/dialog/dialog";
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { withRouter, Redirect, Link } from "react-router-dom";
@@ -67,11 +68,9 @@ class AppointmentHistory extends Component {
     if (this.state.busyId) return;
     const isVi = this.props.language !== LANGUAGE.EN;
     if (
-      !window.confirm(
-        isVi
+      !(await showConfirm(isVi
           ? `Huỷ lịch hẹn ${item.code || item.id} với BS ${item.doctorName}? Khung giờ sẽ được nhả cho người khác.`
-          : `Cancel appointment ${item.code || item.id} with Dr. ${item.doctorName}? The time slot will be released.`
-      )
+          : `Cancel appointment ${item.code || item.id} with Dr. ${item.doctorName}? The time slot will be released.`, { danger: true }))
     ) {
       return;
     }

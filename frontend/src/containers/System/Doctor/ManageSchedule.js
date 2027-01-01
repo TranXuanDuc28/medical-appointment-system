@@ -1,3 +1,4 @@
+import { showConfirm } from "../../../components/dialog/dialog";
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { Link } from "react-router-dom";
@@ -426,7 +427,7 @@ class ManageSchedule extends Component {
     }
 
     const dayLabel = t.daysShort[moment(currentDate).day()];
-    if (!window.confirm(t.confirmRepeat4Weeks(selectedSlots.length, dayLabel))) {
+    if (!(await showConfirm(t.confirmRepeat4Weeks(selectedSlots.length, dayLabel)))) {
       return;
     }
 

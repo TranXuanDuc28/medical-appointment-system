@@ -1,3 +1,4 @@
+import { showConfirm } from "../../../components/dialog/dialog";
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import * as action from "../../../store/actions";
@@ -40,7 +41,7 @@ class TableManageUser extends Component {
     }
   }
 
-  handleDeleteUsers = (item) => {
+  handleDeleteUsers = async (item) => {
     let { language } = this.props;
     let name =
       `${item.firstName || ""} ${item.lastName || ""}`.trim() || item.email;
@@ -48,7 +49,7 @@ class TableManageUser extends Component {
       language === LANGUAGE.VI
         ? `Bạn có chắc chắn muốn xóa người dùng "${name}" không?`
         : `Are you sure you want to delete user "${name}"?`;
-    if (window.confirm(confirmMsg)) {
+    if (await showConfirm(confirmMsg, { danger: true })) {
       this.props.deleteUser(item.id);
     }
   };

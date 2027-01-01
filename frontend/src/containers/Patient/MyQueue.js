@@ -1,3 +1,4 @@
+import { showConfirm } from "../../components/dialog/dialog";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Redirect, Link } from "react-router-dom";
@@ -378,22 +379,18 @@ export default function MyQueue() {
   const act = async (kind, t) => {
     if (
       kind === "cancel" &&
-      !window.confirm(
-        isVi
+      !(await showConfirm(isVi
           ? `Huỷ vé ${t.displayNo}? Bạn sẽ phải check-in lại nếu vẫn muốn khám.`
-          : `Cancel ticket ${t.displayNo}? You will need to check in again to be seen.`
-      )
+          : `Cancel ticket ${t.displayNo}? You will need to check in again to be seen.`, { danger: true }))
     ) {
       return;
     }
     const yieldTo = Math.min(t.behindCount || 0, 2);
     if (
       kind === "postpone" &&
-      !window.confirm(
-        isVi
+      !(await showConfirm(isVi
           ? `Bạn sẽ nhường ${yieldTo} người phía sau vào khám trước, nên phải chờ lâu hơn. Số ${t.displayNo} giữ nguyên. Mỗi vé chỉ dời được 2 lần. Bạn muốn dời lượt?`
-          : `You will let ${yieldTo} patient(s) behind you go first, so your wait gets longer. Number ${t.displayNo} stays the same. A ticket can be postponed twice. Postpone?`
-      )
+          : `You will let ${yieldTo} patient(s) behind you go first, so your wait gets longer. Number ${t.displayNo} stays the same. A ticket can be postponed twice. Postpone?`))
     ) {
       return;
     }

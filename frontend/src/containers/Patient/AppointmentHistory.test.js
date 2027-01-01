@@ -19,7 +19,10 @@ jest.mock("../../services/userServices", () => ({ getPatientAppointments: jest.f
 const A = (o) => ({ id: 1, code: "AB12CD34", doctorName: "BS Một", specialty: "Nội", time: String(Date.UTC(2031, 5, 10)), timeType: "08:00 - 09:00", status: "Đã xác nhận", statusCode: "CONFIRMED", doctorId: 2, timeCode: "T1", rescheduleCount: 0, maxReschedules: 2, canCancel: true, cancelBlockedReason: null, canReschedule: true, rescheduleBlockedReason: null, ...o });
 const store = createStore(() => ({ patient: { isLoggedInPatient: true, patientInfo: { id: 7 } } }));
 let box;
-beforeEach(() => { jest.clearAllMocks(); box = document.createElement("div"); document.body.appendChild(box); window.confirm = jest.fn(() => true); });
+jest.mock("../../components/dialog/dialog", () => ({ showConfirm: jest.fn(), showAlert: jest.fn() }));
+const { showConfirm } = require("../../components/dialog/dialog");
+
+beforeEach(() => { jest.clearAllMocks(); box = document.createElement("div"); document.body.appendChild(box); showConfirm.mockResolvedValue(true); });
 afterEach(() => { ReactDOM.unmountComponentAtNode(box); box.remove(); });
 const mount = async (rows) => {
   getPatientAppointments.mockResolvedValue({ errCode: 0, data: rows });
@@ -52,7 +55,7 @@ test("huỷ lịch: hỏi xác nhận, gọi API, tải lại danh sách", async
   queueApi.cancelBooking.mockResolvedValue({ ok: true, data: null });
   await mount([A({ id: 5 })]);
   await act(async () => { Simulate.click(btn("Huỷ lịch")); });
-  expect(window.confirm).toHaveBeenCalled();
+  expect(showConfirm).toHaveBeenCalled();
   expect(queueApi.cancelBooking).toHaveBeenCalledWith(5);
   expect(toast.success).toHaveBeenCalled();
   expect(getPatientAppointments).toHaveBeenCalledTimes(2); // lần đầu + sau khi huỷ
@@ -60,10 +63,10 @@ test("huỷ lịch: hỏi xác nhận, gọi API, tải lại danh sách", async
 
 test("không xác nhận thì không huỷ; server từ chối thì báo lỗi", async () => {
   await mount([A({ id: 5 })]);
-  window.confirm = jest.fn(() => false);
+  showConfirm.mockResolvedValue(false);
   await act(async () => { Simulate.click(btn("Huỷ lịch")); });
   expect(queueApi.cancelBooking).not.toHaveBeenCalled();
-  window.confirm = jest.fn(() => true);
+  showConfirm.mockResolvedValue(true);
   queueApi.cancelBooking.mockResolvedValue({ ok: false, message: "Bạn đã check-in và đang trong hàng đợi." });
   await act(async () => { Simulate.click(btn("Huỷ lịch")); });
   expect(toast.error).toHaveBeenCalledWith("Bạn đã check-in và đang trong hàng đợi.");

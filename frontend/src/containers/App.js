@@ -8,6 +8,7 @@ import { Redirect, Route, Switch, useLocation } from "react-router-dom";
 import { ConnectedRouter as Router } from "connected-react-router";
 import { history } from "../redux";
 import { ToastContainer, toast } from "react-toastify";
+import DialogHost from "../components/dialog/DialogHost";
 import { requestForToken, onMessageListener } from "../firebase";
 import { saveFCMTokenService } from "../services/userServices";
 import axios from "../axios";
@@ -369,6 +370,7 @@ class App extends Component {
                               pauseOnFocusLoss={true} closeOnClick={false} draggable={false}
                               closeButton={<CustomToastCloseButton />}
                           /> */}
+              <DialogHost />
               <ToastContainer
                 position="bottom-right"
                 autoClose={5000}
