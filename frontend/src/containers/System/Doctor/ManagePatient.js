@@ -1,3 +1,4 @@
+import { watchStaffData } from "../../../hooks/useStaffRefresh";
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import { Link } from "react-router-dom";
@@ -71,7 +72,12 @@ class ManagePatient extends Component {
   }
 
   async componentDidMount() {
+    this.unwatch = watchStaffData(this.getDataPatient);
     await this.getDataPatient();
+  }
+
+  componentWillUnmount() {
+    if (this.unwatch) this.unwatch();
   }
 
   componentDidUpdate(prevProps) {
@@ -80,14 +86,16 @@ class ManagePatient extends Component {
     }
   }
 
-  getDataPatient = async () => {
+  // silent === true: tự cập nhật ngầm, không vòng xoay, không báo lỗi
+  getDataPatient = async (silent) => {
+    const quiet = silent === true;
     const { user, language } = this.props;
     const { currentDate } = this.state;
     const t = getManagePatientCopy(language);
     if (!user?.id) return;
 
     const formattedDate = new Date(currentDate).getTime();
-    this.setState({ isLoadingList: true });
+    if (!quiet) this.setState({ isLoadingList: true });
     try {
       const res = await getAllPatientForDoctor({
         doctorId: user.id,
@@ -95,17 +103,18 @@ class ManagePatient extends Component {
         date: formattedDate,
         lang: language,
       });
+      if (this.state.currentDate !== currentDate) return; // đã đổi ngày khi đang tải
       if (res && res.errCode === 0) {
         this.setState({
           dataPatient: Array.isArray(res.data) ? res.data : [],
           lastUpdatedAt: new Date(),
         });
-      } else {
+      } else if (!quiet) {
         toast.error(res?.errMessage || t.toastLoadError);
       }
     } catch (err) {
       console.error("Failed to fetch patients:", err);
-      toast.error(t.toastLoadError);
+      if (!quiet) toast.error(t.toastLoadError);
     } finally {
       this.setState({ isLoadingList: false });
     }

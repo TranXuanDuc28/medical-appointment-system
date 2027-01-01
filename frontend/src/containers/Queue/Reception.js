@@ -1,3 +1,4 @@
+import useStaffRefresh from "../../hooks/useStaffRefresh";
 import { showConfirm } from "../../components/dialog/dialog";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
@@ -274,8 +275,8 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCa
   const [rescheduling, setRescheduling] = useState(null); // lịch đang được dời giúp bệnh nhân
   const [maxReschedules, setMaxReschedules] = useState(2);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent) => {
+    if (silent !== true) setLoading(true);
     const res = await queueApi.todayBookings();
     setLoading(false);
     if (res.ok) {
@@ -285,6 +286,7 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCa
   }, []);
 
   useEffect(() => { load(); }, [load, refreshKey]);
+  useStaffRefresh(load);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -599,14 +601,15 @@ function TodayWalkInsCard({ refreshKey, onSelectTicket, onTicketUpdated, onOpenF
   const [filter, setFilter] = useState("ALL");
   const [busyId, setBusyId] = useState(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent) => {
+    if (silent !== true) setLoading(true);
     const res = await queueApi.todayTickets({ source: "WALK_IN" });
     setLoading(false);
     if (res.ok) setTickets((res.data && res.data.tickets) || []);
   }, []);
 
   useEffect(() => { load(); }, [load, refreshKey]);
+  useStaffRefresh(load);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -1291,6 +1294,7 @@ export default function Reception() {
   }, [persistRecent, txt]);
 
   useEffect(() => { syncRecentFromDb(); }, [syncRecentFromDb, refreshKey]);
+  useStaffRefresh(syncRecentFromDb);
 
   const handleIssued = (issued) => {
     setResult(issued);

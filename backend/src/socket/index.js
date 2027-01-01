@@ -11,6 +11,8 @@ const {
 } = require("../services/doctorServices");
 const { postBookAppointmentServices } = require("../services/patientServices");
 const { registerQueueBroadcast, bindQueueEvents } = require("./queueSocket");
+const { registerStaffSync, joinStaffRoom } = require("./staffSync");
+const db = require("../models");
 const { bus, NOTIFIED } = require("../utils/queueBus");
 
 const AUTHED_ROOM = "authed";
@@ -54,6 +56,7 @@ let socketInit = (app, server) => {
   // Make io accessible in controllers
   app.set("socketio", io);
   registerQueueBroadcast(io); // đẩy sự kiện hàng đợi (TV, bác sĩ, bệnh nhân) sau mỗi lần commit
+  registerStaffSync(io, db.sequelize); // báo màn nhân viên tự tải lại
   // Thông báo mới -> NOTIFICATION_NEW tới mọi tab/thiết bị đang mở của người nhận (cập nhật chuông, không cần tải lại)
   bus.on(NOTIFIED, ({ userId, notification }) => io.to(`user:${userId}`).emit("NOTIFICATION_NEW", { notification }));
 
@@ -94,6 +97,7 @@ let socketInit = (app, server) => {
     if (socket.user) {
       socket.join(`user:${socket.user.id}`);
       socket.join(AUTHED_ROOM);
+      joinStaffRoom(socket);
       // Trực tuyến ngay khi đang mở web (không đợi vào trang chat)
       io.to(AUTHED_ROOM).emit("USER_ADDED", addUser({ id: socket.user.id, email: socket.user.email, roleId: socket.user.roleId }, socket.id));
     }

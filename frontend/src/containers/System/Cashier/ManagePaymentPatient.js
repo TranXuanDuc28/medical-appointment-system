@@ -1,3 +1,4 @@
+import { watchStaffData } from "../../../hooks/useStaffRefresh";
 import React, { Component } from "react";
 import { connect } from "react-redux";
 import moment from "moment";
@@ -116,10 +117,12 @@ class ManagePaymentPatient extends Component {
       });
     }
 
+    this.unwatch = watchStaffData(this.getDataPatient);
     await this.getDataPatient();
   }
 
   componentWillUnmount() {
+    if (this.unwatch) this.unwatch();
     if (socket) {
       socket.off("PAYMENT_CONFIRMED");
       socket.off("PAYMENT_SENT");
@@ -133,13 +136,14 @@ class ManagePaymentPatient extends Component {
     }
   }
 
-  getDataPatient = async () => {
+  // silent === true: tự cập nhật ngầm, không vòng xoay
+  getDataPatient = async (silent) => {
     const { user, language } = this.props;
     const { dateMode, selectedDate } = this.state;
     if (!user) return;
 
     try {
-      this.setState({ loading: true });
+      if (silent !== true) this.setState({ loading: true });
       const queryDate =
         dateMode === "ALL" ? "ALL" : new Date(selectedDate).getTime();
 
@@ -150,6 +154,8 @@ class ManagePaymentPatient extends Component {
         lang: language || "vi",
       });
 
+      // đã đổi bộ lọc ngày khi đang tải thì bỏ kết quả cũ
+      if (this.state.dateMode !== dateMode || this.state.selectedDate !== selectedDate) return;
       if (res && res.errCode === 0) {
         this.setState({
           dataPatient: res.data || [],
