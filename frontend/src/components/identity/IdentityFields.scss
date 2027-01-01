@@ -1,0 +1,9 @@
+.identity-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+  label > span { font-size: 13px; font-weight: 600; color: #334155; }
+  .wide { grid-column: 1 / -1; }
+  @media (max-width: 600px) { grid-template-columns: 1fr; }
+}

@@ -61,12 +61,23 @@ const walkIn = handle(async (req) => {
     gender: b.gender,
     reason: b.reason || b.symptoms,
     patientId: b.patientId ? Number(b.patientId) : null,
+    identity: { citizenId: b.citizenId, insuranceNumber: b.insuranceNumber, insuranceExpiry: b.insuranceExpiry, address: b.address },
     priority: b.priority,
     actor: actorOf(req),
   });
   audit.log({ req, action: "QUEUE_WALK_IN", resource: "queue-ticket", resourceId: ticket.id });
   return ticket;
 });
+const identity = () => require("../services/patientIdentityService");
+const patientIdentity = handle(async (req) => identity().getById(idOf(req)));
+const updatePatientIdentity = handle(async (req) => {
+  const r = await identity().updateById(idOf(req), req.body || {});
+  // Nhật ký chỉ ghi ai sửa hồ sơ nào, không ghi số giấy tờ
+  audit.log({ req, action: "PATIENT_IDENTITY_UPDATE", resource: "patient", resourceId: r.id });
+  return r;
+});
+const myIdentity = handle(async (req) => identity().getOwn(req.user.id));
+const updateMyIdentity = handle(async (req) => identity().updateOwn(req.user.id, req.body || {}));
 const searchPatients = handle(async (req) => queue.searchPatients({ q: req.query.q, actor: actorOf(req) }));
 const suggestWalkIn = handle(async (req) =>
   queue.suggestWalkInDoctors({ specialtyId: Number(req.query.specialtyId) || null, priority: req.query.priority || "NORMAL", actor: actorOf(req) }));
@@ -185,6 +196,6 @@ module.exports = {
   checkInRules,
   checkInQr,
   sitePass,
-  checkIn, todayBookings, todayTickets, eventLog, longWaits, bookingNoShow, walkIn, searchPatients, suggestWalkIn, heatmap, stats, etaAccuracyReport, callNext, call, start, finish, noShow, transfer, postpone, cancel, emergency,
+  checkIn, todayBookings, todayTickets, eventLog, longWaits, bookingNoShow, walkIn, searchPatients, patientIdentity, updatePatientIdentity, myIdentity, updateMyIdentity, suggestWalkIn, heatmap, stats, etaAccuracyReport, callNext, call, start, finish, noShow, transfer, postpone, cancel, emergency,
   doctorBoard, triageList, walkInBills, invoices, payInvoice, billWalkIn, myTickets, roomDisplay, tts, listRooms, createRoom, updateRoom, assignRoom,
 };

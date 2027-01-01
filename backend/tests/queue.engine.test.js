@@ -115,6 +115,33 @@ const expectErr = async (promise, reason) => {
   });
 };
 
+test("vãng lai khai CCCD: lần sau nhận đúng hồ sơ cũ, người khác không dùng lại được số đó", opt, async () => {
+  const ctx = await setup();
+  const { queue, doctors, receptionist, db } = ctx;
+  const identity = require("../src/services/patientIdentityService");
+  const citizenId = String(Date.now()).padStart(12, "9").slice(-12);
+  const ids = [];
+  try {
+    const walk = (name, extra) => queue.createWalkIn({ doctorId: doctors[0].id, name, actor: receptionist, identity: { citizenId, ...extra } });
+    const a = await walk("BN Giấy Tờ", { insuranceNumber: "GD4480012345678", insuranceExpiry: "2000-01-01" });
+    const b = await walk("Tên gõ khác", {});
+    const va = await db.Visit.findByPk(a.id, { raw: true });
+    const vb = await db.Visit.findByPk(b.id, { raw: true });
+    assert.equal(Number(vb.patientProfileId), Number(va.patientProfileId));
+    ids.push(va.patientProfileId);
+    const found = await queue.searchPatients({ q: citizenId, actor: receptionist });
+    assert.equal(found.length, 1);
+    assert.equal(found[0].insuranceState, "EXPIRED");
+    assert.ok(found[0].citizenIdMasked.endsWith(citizenId.slice(-4)) && !found[0].citizenIdMasked.includes(citizenId));
+    const other = await db.Patient.create({ fullName: "BN Khác" });
+    ids.push(other.id);
+    await assert.rejects(() => identity.updateById(other.id, { citizenId }), /đã thuộc về/);
+  } finally {
+    await cleanup(ctx);
+    if (ids.length) await db.Patient.destroy({ where: { id: ids }, force: true }).catch(() => {});
+  }
+});
+
 test("check-in: số thứ tự duy nhất khi 10 người check-in song song; idempotent; đúng chủ vé", opt, async () => {
   const ctx = await setup();
   const { queue, doctors, receptionist } = ctx;

@@ -26,7 +26,7 @@ function beepSuccess() {
 /**
  * Quét mã QR bằng webcam hoặc tải ảnh QR (dùng jsQR — chạy được trên mọi trình duyệt Windows/Mac/Mobile).
  */
-export default function QrScannerModal({ onDetected, onClose, language = "vi" }) {
+export default function QrScannerModal({ onDetected, onClose, language = "vi", title }) {
   const txt = getReceptionText(language);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -152,7 +152,7 @@ export default function QrScannerModal({ onDetected, onClose, language = "vi" })
     <div className="rc-modal-backdrop" onClick={onClose}>
       <div className="rc-modal" onClick={(e) => e.stopPropagation()}>
         <div className="rc-modal-head">
-          <h4><Camera size={18} strokeWidth={2} /> {txt.qrTitle}</h4>
+          <h4><Camera size={18} strokeWidth={2} /> {title || txt.qrTitle}</h4>
           <button type="button" className="rc-modal-close" onClick={onClose} aria-label={txt.qrClose}>
             <X size={20} strokeWidth={2} />
           </button>

@@ -116,6 +116,10 @@ module.exports = {
     ["GET", "/api/queue/heatmap", [P.QUEUE_REBALANCE, P.ANALYTICS_READ]],
     ["GET", "/api/queue/triage", [P.QUEUE_EMERGENCY]],
     ["GET", "/api/queue/patients/search", [P.QUEUE_WALKIN_CREATE]],
+    ["GET", "/api/queue/patients/:id/identity", [P.QUEUE_CHECKIN, P.QUEUE_WALKIN_CREATE]],
+    ["PUT", "/api/queue/patients/:id/identity", [P.QUEUE_CHECKIN, P.QUEUE_WALKIN_CREATE]],
+    ["GET", "/api/patient/identity", AUTH], // chỉ hồ sơ "bản thân" của người đang đăng nhập
+    ["PUT", "/api/patient/identity", AUTH],
     ["GET", "/api/queue/billing/walk-in", [P.PAYMENT_READ]],
     ["GET", "/api/billing/invoices", [P.PAYMENT_READ]],
     ["POST", "/api/billing/invoices/:id/pay", [P.PAYMENT_CONFIRM]],

@@ -55,6 +55,7 @@ import AIAssistant from "./HomePage/AIAssistant";
 import MobileBottomNav from "./HomePage/MobileBottomNav";
 import TvDisplay from "./Queue/TvDisplay";
 import MyQueue from "./Patient/MyQueue";
+import MyDocuments from "./Patient/MyDocuments";
 import Reception from "../routes/Reception";
 import Triage from "../routes/Triage";
 import Coordinator from "../routes/Coordinator";
@@ -354,6 +355,7 @@ class App extends Component {
                   <Route path="/handbook/:id" component={HandBookDetail} />
                   <Route path="/lich-hen" component={AppointmentHistory} />
                   <Route path="/ve-kham" component={MyQueue} />
+                  <Route path="/ho-so" component={MyDocuments} />
                   <Route path={path.SUPPORT_PAGE} component={SupportPage} />
 
                   <Route path="/health-test" component={AppQuestion} />

@@ -1,0 +1,15 @@
+.my-documents {
+  max-width: 760px;
+  min-height: 55vh;
+  margin: 32px auto;
+  padding: 0 16px;
+  h1 { font-size: 24px; font-weight: 700; color: #0f172a; }
+  p { color: #64748b; }
+  form { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; }
+  .expired { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #fff7ed; color: #c2410c; }
+  button {
+    margin-top: 16px; padding: 10px 22px; border: 0; border-radius: 10px;
+    background: #0f766e; color: #fff; font-weight: 600;
+    &:disabled { opacity: 0.6; }
+  }
+}

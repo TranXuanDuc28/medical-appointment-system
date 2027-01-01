@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Star,
   Ticket,
+  IdCard,
   User,
   X,
 } from "lucide-react";
@@ -745,6 +746,17 @@ class HomeHeader extends Component {
                           <span>
                             {isVi ? "Vé khám & Hàng chờ" : "Queue Ticket"}
                           </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="dropdown-item-btn"
+                          onClick={() => {
+                            this.setState({ showLogoutMenu: false });
+                            this.handleQuickNavigate("/ho-so");
+                          }}
+                        >
+                          <IdCard size={15} />
+                          <span>{isVi ? "Giấy tờ khám bệnh" : "Medical documents"}</span>
                         </button>
                         <div className="dropdown-sep" />
                         <button

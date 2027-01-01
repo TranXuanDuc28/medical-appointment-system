@@ -33,6 +33,7 @@ const P = { CHECKIN: "queue:checkin", WALKIN: "queue:walkin:create", EMERGENCY: 
 const newTransaction = () =>
   db.sequelize.transaction({ isolationLevel: db.Sequelize.Transaction.ISOLATION_LEVELS.READ_COMMITTED });
 
+const { normalizeIdentity, mask, insuranceState, assertCitizenFree } = require("../patientIdentityService");
 const has = (actor, perm) => !!(actor && actor.permissions && actor.permissions.has(perm));
 const forbid = (msg = "Bạn không có quyền thực hiện thao tác này") => new QueueError("FORBIDDEN", msg, 403);
 const notFound = (msg = "Không tìm thấy") => new QueueError("NOT_FOUND", msg, 404);
@@ -90,7 +91,16 @@ const normalizeGender = (g) => {
  * Bệnh nhân vãng lai: dùng lại người đã có nếu trùng (họ tên không phân biệt hoa/thường + số điện thoại);
  * không có SĐT thì không thể xác định trùng nên luôn tạo mới. Có ngày sinh/giới tính mới thì bổ sung vào hồ sơ cũ còn thiếu.
  */
-const findOrCreatePatient = async ({ name, phone, dob, gender }, t) => {
+const findOrCreatePatient = async ({ name, phone, dob, gender, identity = {} }, t) => {
+  const extra = Object.fromEntries(Object.entries(identity).filter(([, v]) => v));
+  // Trùng CCCD là chắc chắn cùng một người
+  if (extra.citizenId) {
+    const same = await db.Patient.findOne({ where: { citizenId: extra.citizenId }, raw: false, transaction: t });
+    if (same) {
+      await same.update(extra, { transaction: t });
+      return same;
+    }
+  }
   const fullName = String(name).trim();
   const phoneNumber = phone ? String(phone).trim() : null;
   const genderCode = normalizeGender(gender);
@@ -103,11 +113,14 @@ const findOrCreatePatient = async ({ name, phone, dob, gender }, t) => {
       const patch = {};
       if (dob && !existing.dateOfBirth) patch.dateOfBirth = dob;
       if (genderCode && !existing.gender) patch.gender = genderCode;
+      // Cùng tên + SĐT nhưng CCCD khác là người khác
+      if (extra.citizenId && existing.citizenId) return db.Patient.create({ fullName, phoneNumber, dateOfBirth: dob || null, gender: genderCode, ...extra }, { transaction: t });
+      Object.assign(patch, extra);
       if (Object.keys(patch).length) await existing.update(patch, { transaction: t });
       return existing;
     }
   }
-  return db.Patient.create({ fullName, phoneNumber, dateOfBirth: dob || null, gender: genderCode }, { transaction: t });
+  return db.Patient.create({ fullName, phoneNumber, dateOfBirth: dob || null, gender: genderCode, ...extra }, { transaction: t });
 };
 
 /** Tìm bệnh nhân đã có theo tên hoặc số điện thoại (lễ tân chọn lại khi bệnh nhân tái khám). Tối đa 10 kết quả. */
@@ -117,8 +130,8 @@ const searchPatients = async ({ q, actor }) => {
   if (term.length < 2) return [];
   const like = `%${term.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
   const rows = await db.Patient.findAll({
-    where: { [Op.or]: [{ fullName: { [Op.like]: like } }, { phoneNumber: { [Op.like]: like } }] },
-    attributes: ["id", "fullName", "dateOfBirth", "phoneNumber", "gender"], order: [["fullName", "ASC"], ["id", "ASC"]], limit: 10, raw: true,
+    where: { [Op.or]: [{ fullName: { [Op.like]: like } }, { phoneNumber: { [Op.like]: like } }, ...(/^\d{12}$/.test(term) ? [{ citizenId: term }] : [])] },
+    attributes: ["id", "fullName", "dateOfBirth", "phoneNumber", "gender", "citizenId", "insuranceNumber", "insuranceExpiry"], order: [["fullName", "ASC"], ["id", "ASC"]], limit: 10, raw: true,
   });
   const ids = rows.map((r) => Number(r.id));
   const visits = ids.length
@@ -130,6 +143,7 @@ const searchPatients = async ({ q, actor }) => {
   const by = new Map(visits.map((v) => [Number(v.patientProfileId), v]));
   return rows.map((r) => ({
     id: Number(r.id), fullName: r.fullName, dateOfBirth: r.dateOfBirth, phoneNumber: r.phoneNumber, gender: r.gender || null,
+    citizenIdMasked: mask(r.citizenId), insuranceState: insuranceState(r),
     visitCount: by.get(Number(r.id)) ? Number(by.get(Number(r.id)).n) : 0, lastVisit: by.get(Number(r.id)) ? by.get(Number(r.id)).last : null,
   }));
 };
@@ -472,7 +486,8 @@ const suggestWalkInDoctors = async ({ specialtyId, priority = "NORMAL", actor })
  *  - Không có doctorId: cần specialtyId -> tự chọn bác sĩ đang trực có thời gian chờ ngắn nhất (cân bằng tải).
  *    Lý do chọn được ghi vào queue_events.payload (assignedBy/considered) để truy vết.
  */
-const createWalkIn = async ({ doctorId, specialtyId, name, phone, dateOfBirth, gender, reason, patientId, priority = "NORMAL", actor }) => {
+const createWalkIn = async ({ doctorId, specialtyId, name, phone, dateOfBirth, gender, reason, patientId, identity = {}, priority = "NORMAL", actor }) => {
+  const papers = normalizeIdentity(identity);
   let balance = null;
   if (!doctorId) {
     if (!has(actor, P.WALKIN)) throw forbid();
@@ -509,7 +524,13 @@ const createWalkIn = async ({ doctorId, specialtyId, name, phone, dateOfBirth, g
     const doctor = await db.DoctorProfile.findOne({ where: { doctorId }, attributes: ["doctorId"], raw: true, transaction: t });
     if (!doctor) throw new QueueError("BAD_REQUEST", "Không tìm thấy bác sĩ", 400);
 
-    if (!person) person = await findOrCreatePatient({ name, phone, dob, gender }, t);
+    if (!person) person = await findOrCreatePatient({ name, phone, dob, gender, identity: papers }, t);
+    else {
+      // Bệnh nhân cũ: chỉ bổ sung giấy tờ mới khai, không xoá cái đang có
+      const patch = Object.fromEntries(Object.entries(papers).filter(([, v]) => v));
+      await assertCitizenFree(patch.citizenId, person.id, t);
+      if (Object.keys(patch).length) await person.update(patch, { transaction: t });
+    }
 
     const noteText = reason ? String(reason).trim().slice(0, 300) : null;
     const triageNote = priority === "EMERGENCY"
@@ -994,7 +1015,7 @@ const getTodayBookings = async ({ q, status, actor }) => {
   const rows = await db.Appointment.findAll({
     where: { workDate: today, status: { [Op.in]: statusFilter } },
     include: [
-      { model: db.Patient, as: "patient", attributes: ["id", "fullName", "phoneNumber", "dateOfBirth", "gender"], required: false },
+      { model: db.Patient, as: "patient", attributes: ["id", "fullName", "phoneNumber", "dateOfBirth", "gender", "insuranceNumber", "insuranceExpiry"], required: false },
       { model: db.User, as: "patientData", attributes: ["id", "firstName", "lastName", "phoneNumber"], required: false },
       { model: db.User, as: "doctorData", attributes: ["id", "firstName", "lastName"], required: false },
       { model: db.AllCode, as: "timeTypeDataPatient", attributes: ["valueVi", "valueEn"], required: false },
@@ -1040,6 +1061,8 @@ const getTodayBookings = async ({ q, status, actor }) => {
         patientName,
         phoneNumber,
         dateOfBirth: (b.patient && b.patient.dateOfBirth) || null,
+        patientId: b.patient ? Number(b.patient.id) : null,
+        insuranceState: insuranceState(b.patient),
         doctorName,
         symptoms: b.symptoms || null,
         overdue: b.status === "CONFIRMED" && !v && isOverdue(b.workDate, endByCode.get(b.timeType)),

@@ -120,6 +120,10 @@ let initWebRoutes = (app) => {
   router.get("/api/queue/heatmap", queueController.heatmap);
   router.get("/api/queue/triage", queueController.triageList);
   router.get("/api/queue/patients/search", queueController.searchPatients);
+  router.get("/api/queue/patients/:id/identity", queueController.patientIdentity);
+  router.put("/api/queue/patients/:id/identity", queueController.updatePatientIdentity);
+  router.get("/api/patient/identity", queueController.myIdentity);
+  router.put("/api/patient/identity", queueController.updateMyIdentity);
   router.get("/api/queue/billing/walk-in", queueController.walkInBills);
   router.get("/api/billing/invoices", queueController.invoices);
   router.post("/api/billing/invoices/:id/pay", queueController.payInvoice);

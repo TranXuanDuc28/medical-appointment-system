@@ -38,6 +38,10 @@ import { getAllSpecialty } from "../../services/userServices";
 import { errorText, formatHm, minutesText, parseCheckIn } from "./queueUtils";
 import { getReceptionText } from "./receptionI18n";
 import QrScannerModal from "./QrScannerModal";
+import IdentityModal from "./IdentityModal";
+import IdentityFields from "../../components/identity/IdentityFields";
+import { parseCccdQr } from "../../utils/cccdQr";
+import { tr } from "../../utils/tr";
 import RescheduleModal from "../Patient/RescheduleModal";
 import "./Reception.scss";
 import DraftNotice from "../../components/draft/DraftNotice";
@@ -273,6 +277,7 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCa
   const [filter, setFilter] = useState("ALL");
   const [busyId, setBusyId] = useState(null);
   const [rescheduling, setRescheduling] = useState(null); // lịch đang được dời giúp bệnh nhân
+  const [editingPapers, setEditingPapers] = useState(null);
   const [maxReschedules, setMaxReschedules] = useState(2);
 
   const load = useCallback(async (silent) => {
@@ -410,6 +415,12 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCa
                     <td>
                       <div className="rc-doc-name">{b.patientName}</div>
                       {b.phoneNumber && <small className="rc-bk-sub">{b.phoneNumber}</small>}
+                      {b.patientId && (
+                        <button type="button" className={`rc-link rc-papers ${b.insuranceState || ""}`} onClick={() => setEditingPapers(b.patientId)}>
+                          {b.insuranceState === "EXPIRED" ? tr("BHYT hết hạn", "Insurance expired")
+                            : b.insuranceState === "VALID" ? tr("Có BHYT", "Insured") : tr("Giấy tờ", "Documents")}
+                        </button>
+                      )}
                     </td>
                     <td>{b.doctorName || "—"}</td>
                     <td>
@@ -489,6 +500,7 @@ function TodayBookingsCard({ refreshKey, onCheckedIn, onViewBookingTicket, canCa
           onDone={() => { setRescheduling(null); load(); }}
         />
       )}
+      {editingPapers && <IdentityModal patientId={editingPapers} onClose={() => setEditingPapers(null)} onSaved={load} />}
     </div>
   );
 }
@@ -793,6 +805,9 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
   const [specialties, setSpecialties] = useState([]);
   const [form, setForm] = useState({ fullName: "", phone: "", dateOfBirth: "", gender: "", reason: "", specialtyId: "", priority: "NORMAL", doctorId: "" });
   const [picked, setPicked] = useState(null);
+  const [papers, setPapers] = useState({}); // CCCD / BHYT: không lưu vào nháp trên máy
+  const [scanCard, setScanCard] = useState(false);
+  const [editingPapers, setEditingPapers] = useState(null);
   const [term, setTerm] = useState("");
   const [found, setFound] = useState([]);
   const searchSeq = useRef(0);
@@ -865,13 +880,33 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
     return () => clearTimeout(t);
   }, [term]);
 
+  // Quét CCCD (camera hoặc máy quét gõ vào ô tìm): điền sẵn và tìm đúng hồ sơ cũ
+  const applyCard = useCallback(async (text) => {
+    const card = parseCccdQr(text);
+    setScanCard(false);
+    if (!card) { toast.warn(tr("Đây không phải mã QR trên CCCD", "This is not a citizen ID QR code")); return; }
+    setTerm("");
+    setPicked(null);
+    setPapers({ citizenId: card.citizenId, address: card.address });
+    setForm((f) => ({ ...f, fullName: card.fullName, dateOfBirth: card.dateOfBirth, gender: card.gender, doctorId: "" }));
+    const res = await queueApi.searchPatients(card.citizenId);
+    if (res.ok && res.data.length) {
+      const p = res.data[0];
+      setPicked(p);
+      setForm((f) => ({ ...f, fullName: p.fullName, phone: p.phoneNumber || "", dateOfBirth: p.dateOfBirth || "", gender: p.gender || "" }));
+    }
+  }, []);
+
+  useEffect(() => { if (parseCccdQr(term)) applyCard(term); }, [term, applyCard]);
+
   const pick = (p) => {
+    setPapers({});
     setPicked(p);
     setForm((f) => ({ ...f, fullName: p.fullName, phone: p.phoneNumber || "", dateOfBirth: p.dateOfBirth || "", gender: p.gender || "" }));
     setTerm("");
     setFound([]);
   };
-  const unpick = () => { setPicked(null); setForm((f) => ({ ...f, fullName: "", phone: "", dateOfBirth: "", gender: "" })); };
+  const unpick = () => { setPapers({}); setPicked(null); setForm((f) => ({ ...f, fullName: "", phone: "", dateOfBirth: "", gender: "" })); };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -886,6 +921,7 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
       gender: form.gender || undefined,
       reason: form.reason.trim() || undefined,
       ...(picked ? { patientId: picked.id } : {}),
+      ...papers,
       specialtyId: Number(form.specialtyId),
       priority: form.priority,
       ...(form.doctorId ? { doctorId: Number(form.doctorId) } : {}),
@@ -900,6 +936,7 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
       });
       setForm((f) => ({ ...f, fullName: "", phone: "", dateOfBirth: "", gender: "", reason: "", doctorId: "" }));
       setPicked(null);
+      setPapers({});
       setFormOpen(false);
       draft.current.discard();
       setDraftAt(null);
@@ -924,6 +961,10 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
           </button>
         </div>
 
+        {scanCard && (
+          <QrScannerModal language={lang} title={tr("Quét mã QR trên CCCD", "Scan the citizen ID QR")} onDetected={applyCard} onClose={() => setScanCard(false)} />
+        )}
+        {editingPapers && <IdentityModal patientId={editingPapers} onClose={() => setEditingPapers(null)} />}
         <DraftNotice at={draftAt} onDiscard={discardDraft} en={lang === "en"} />
         <form onSubmit={submit}>
           <div className="rc-find">
@@ -935,8 +976,11 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
                     {txt.revisitLabel}: <b>{picked.fullName}</b>
                     {picked.phoneNumber ? ` · ${picked.phoneNumber}` : ""}
                     {picked.visitCount ? ` · ${txt.visitedTimes(picked.visitCount)}` : ""}
+                    {picked.citizenIdMasked ? ` · CCCD ${picked.citizenIdMasked}` : ""}
+                    {picked.insuranceState === "EXPIRED" ? tr(" · BHYT hết hạn", " · Insurance expired") : ""}
                   </span>
                 </div>
+                <button type="button" className="rc-link" onClick={() => setEditingPapers(picked.id)}>{tr("Giấy tờ", "Documents")}</button>
                 <button type="button" className="rc-link" onClick={unpick}>{txt.unpickBtn}</button>
               </div>
             ) : (
@@ -965,7 +1009,10 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
             )}
           </div>
 
-          <div className="rc-section-label">{txt.sectionPatientInfo}</div>
+          <div className="rc-section-label">
+            {txt.sectionPatientInfo}
+            <button type="button" className="rc-link" onClick={() => setScanCard(true)}>{tr("Quét CCCD", "Scan citizen ID")}</button>
+          </div>
           <div className="rc-grid">
             <label>
               <span>{txt.fullName} <em className="rc-req">*</em></span>
@@ -1029,6 +1076,12 @@ function WalkInPanel({ onIssued, onSelectTicket, onTicketUpdated, refreshKey, tx
               />
             </label>
           </div>
+
+          {!picked && (
+            <div className="rc-papers-block">
+              <IdentityFields value={papers} onChange={setPapers} />
+            </div>
+          )}
 
           {form.specialtyId && (
             <div className="rc-suggest">
