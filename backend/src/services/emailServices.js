@@ -1,303 +1,67 @@
 const logger = require("../utils/logger");
 require("dotenv").config();
 import nodemailer from "nodemailer";
+const { sender } = require("../utils/emailLayout");
+const templates = require("../utils/emailTemplates");
+const { buildRescheduleEmail, emailEnabled } = require("../utils/rescheduleEmail");
 
-// Gửi email xác nhận đặt lịch khám (Gốc - Chạy trực tiếp)
-let sendSimpleEmailDirect = async (dataSend) => {
-  let transporter = nodemailer.createTransport({
+/** Nơi DUY NHẤT gửi thư: mọi email đều mang tên bệnh viện. relaxedTls giữ cấu hình cũ của thư đặt lịch/hoá đơn. */
+const deliver = async ({ to, subject, html, attachments }, { relaxedTls = false } = {}) => {
+  const transporter = nodemailer.createTransport({
     host: "smtp.gmail.com",
     port: 587,
-    secure: false, // Use `true` for port 465, `false` for all other ports
-    auth: {
-      user: process.env.EMAIL_APP,
-      pass: process.env.EMAIL_APP_PASSWORD,
-    },
-    tls: {
-      rejectUnauthorized: false, // Allow self-signed certificates
-    },
+    secure: false,
+    auth: { user: process.env.EMAIL_APP, pass: process.env.EMAIL_APP_PASSWORD },
+    connectionTimeout: 15000,
+    socketTimeout: 20000,
+    ...(relaxedTls ? { tls: { rejectUnauthorized: false } } : {}),
   });
-
   try {
-    let info = await transporter.sendMail({
-      from: '"Ngô Thị Mỹ Lành" <ngomylanh1804@gmail.com>', // sender address
-      to: dataSend.reciverEmail, // list of receivers
-      subject: "Thông tin đặt lịch khám bệnh", // Subject line
-      html: getBodyHTMLEmail(dataSend),
-    });
-    logger.info("✅ Gửi email xác nhận thành công:", info.messageId);
+    const info = await transporter.sendMail({ from: sender(process.env.EMAIL_APP), to, subject, html, attachments });
+    logger.info(`✅ Đã gửi email "${subject}":`, info.messageId);
   } catch (error) {
-    logger.error("❌ Gửi email xác nhận thất bại:", error);
+    logger.error(`❌ Gửi email "${subject}" thất bại:`, error);
     throw error;
   }
 };
 
-let getBodyHTMLEmail = (dataSend) => {
-  let result = "";
-  if (dataSend.language === "vi") {
-    result = `
-    <h3>Xin chào ${dataSend.patientName}!</h3>
-    <p>Bạn nhận được email này vì đã đặt lịch khám online trên Life Care</p>
-    <p>Thông tin đăt lịch khám bệnh</p>
-    <div><b>Thời gian: ${dataSend.time}</b>
-    </div>
-     <div><b>Bác sĩ: ${dataSend.doctorName}</b>
-    </div>
-    <p>Nếu các thông tin trên là đúng sự thật vui lòng click vào đường link bên dưới để xác nhận và hoàn tất thủ tục đặt lịch khám bệnh</p>
-    <div>
-    <a href=${dataSend.redirectLink} target="_blank">Click here</a>
-    </div>
-    <div> Xin chân thành cảm ơn!</div>
-    `;
-  }
-  if (dataSend.language === "en") {
-    result = `
-        <h3>Dear ${dataSend.patientName}!</h3>
-    <p>You received this email because you booked an appointment online on Life Care.</p>
-    <p>Information to schedule appointment</p>
-    <div><b>Time: ${dataSend.time}</b>
-    </div>
-     <div><b>Doctor: ${dataSend.doctorName}</b>
-    </div>
-    <p>If the above information is correct, please click on the link below to confirm and complete the appointment procedure.</p>
-    <div>
-    <a href=${dataSend.redirectLink} target="_blank">Click here</a>
-    </div>
-    <div> Sincerely thank!</div>
-    `;
-  }
-  return result;
-};
+const LEGACY = { relaxedTls: true };
 
-let getBodyHTMLEmailRemedy = (dataSend) => {
-  let result = "";
-  let paymentSection = "";
+let sendSimpleEmailDirect = (dataSend) =>
+  deliver({ to: dataSend.reciverEmail, ...templates.bookingConfirm(dataSend) }, LEGACY);
 
-  if (dataSend.payosUrl) {
-    // Luồng PayOS: Hiển thị nút bấm thanh toán trực tuyến đẹp mắt
-    paymentSection = `
-      <div style="margin: 20px 0;">
-        <p><b>Vui lòng nhấn vào nút bên dưới để tiến hành thanh toán trực tuyến (hỗ trợ chuyển khoản nhanh VietQR hoặc thẻ ngân hàng):</b></p>
-        <a href="${dataSend.payosUrl}" target="_blank" 
-           style="background: linear-gradient(135deg, #0070f3 0%, #00a4ff 100%); color: white; padding: 12px 24px; text-decoration: none; font-weight: bold; border-radius: 6px; display: inline-block; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); font-family: sans-serif;">
-          Thanh Toán Hóa Đơn (PayOS)
-        </a>
-      </div>
-    `;
-  } else {
-    // Luồng Casso cũ: Đã tạm dừng hoạt động
-    paymentSection = `
-      <div style="margin-top: 20px; color: #721c24; background-color: #f8d7da; border: 1px solid #f5c6cb; padding: 12px; border-radius: 6px; font-family: sans-serif;">
-        <p><b>Thông báo:</b> Cổng thanh toán chuyển khoản thủ công (Casso) đang được bảo trì. Vui lòng liên hệ phòng khám để biết thêm chi tiết.</p>
-      </div>
-    `;
-  }
-
-  const examFeeText = dataSend.examinationPrice ? `${Number(dataSend.examinationPrice).toLocaleString("vi-VN")} đ` : "";
-  const medFeeText = dataSend.medicinePrice ? `${Number(dataSend.medicinePrice).toLocaleString("vi-VN")} đ` : "0 đ";
-  const totalFeeText = dataSend.amount ? `${Number(dataSend.amount).toLocaleString("vi-VN")} đ` : "";
-
-  if (dataSend.language === "vi") {
-    result = `
-      <h3>Xin chào ${dataSend.patientInfo?.fullName || "Quý khách"}!</h3>
-      <p>Bạn nhận được email này vì đã hoàn thành buổi khám bệnh trên hệ thống Life Care.</p>
-      <p><b>Chi tiết kết quả & Chi phí khám chữa bệnh:</b></p>
-      <div><b>Thời gian khám:</b> ${dataSend.time}</div>
-      <div><b>Bác sĩ khám:</b> ${dataSend.doctorName}</div>
-      <div style="margin: 12px 0; padding: 10px 15px; background-color: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px;">
-        ${examFeeText ? `<div>• Phí khám chuyên khoa: <b>${examFeeText}</b></div>` : ''}
-        <div>• Tiền thuốc điều trị: <b>${medFeeText}</b></div>
-        <div style="font-size: 16px; color: #d32f2f; margin-top: 6px;">• <b>TỔNG VIỆN PHÍ CẦN THANH TOÁN: ${totalFeeText}</b></div>
-      </div>
-      <p><i>(Toa thuốc chi tiết được đính kèm trong tệp PDF đính kèm bên dưới)</i></p>
-      ${paymentSection}
-      <div style="margin-top: 15px;">Xin chân thành cảm ơn! Chúc bạn mau chóng bình phục sức khỏe!</div>
-    `;
-  } else {
-    result = `
-      <h3>Dear ${dataSend.patientInfo?.fullName || "Valued Patient"}!</h3>
-      <p>You received this email because you completed a medical appointment on Life Care.</p>
-      <p><b>Medical Examination & Bill Details:</b></p>
-      <div><b>Time:</b> ${dataSend.time}</div>
-      <div><b>Doctor:</b> ${dataSend.doctorName}</div>
-      <div style="margin: 12px 0; padding: 10px 15px; background-color: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px;">
-        ${examFeeText ? `<div>• Consultation Fee: <b>${examFeeText}</b></div>` : ''}
-        <div>• Medication Fee: <b>${medFeeText}</b></div>
-        <div style="font-size: 16px; color: #d32f2f; margin-top: 6px;">• <b>TOTAL HOSPITAL BILL: ${totalFeeText}</b></div>
-      </div>
-      <p><i>(Detailed medical prescription is attached as a PDF file)</i></p>
-      ${dataSend.payosUrl ? `
-        <div style="margin: 20px 0;">
-          <p><b>Please click the button below to pay online (supports fast VietQR transfer or local bank card):</b></p>
-          <a href="${dataSend.payosUrl}" target="_blank" 
-             style="background: linear-gradient(135deg, #0070f3 0%, #00a4ff 100%); color: white; padding: 12px 24px; text-decoration: none; font-weight: bold; border-radius: 6px; display: inline-block; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); font-family: sans-serif;">
-            Pay Invoice (PayOS)
-          </a>
-        </div>
-      ` : `
-        <div style="margin-top: 20px; color: #721c24; background-color: #f8d7da; border: 1px solid #f5c6cb; padding: 12px; border-radius: 6px; font-family: sans-serif;">
-          <p><b>Notice:</b> The manual bank transfer (Casso) is currently undergoing maintenance. Please contact the clinic for more details.</p>
-        </div>
-      `}
-      <div style="margin-top: 15px;">Thank you very much! Wishing you good health!</div>
-    `;
-  }
-
-  return result;
-};
-
-// Gửi email kèm đơn thuốc (Gốc - Chạy trực tiếp)
+// Gửi email kèm đơn thuốc
 let sendAttachmentDirect = async (dataSend) => {
-  try {
-    let transporter = nodemailer.createTransport({
-      host: "smtp.gmail.com",
-      port: 587,
-      secure: false, // Use `true` for port 465, `false` for all other ports
-      auth: {
-        user: process.env.EMAIL_APP,
-        pass: process.env.EMAIL_APP_PASSWORD,
-      },
-      tls: {
-        rejectUnauthorized: false, // Allow self-signed certificates
-      },
-    });
-    let info = await transporter.sendMail({
-      from: '"Ngô Thị Mỹ Lành" <ngomylanh1804@gmail.com>', // sender address
-      to: dataSend.patientInfo.email, // list of receivers
-      subject: "Kết quả đặt lịch khám bệnh và Hóa đơn", // Subject line
-      html: getBodyHTMLEmailRemedy(dataSend),
+  const isPdf = dataSend.imgBase64 && dataSend.imgBase64.startsWith("data:application/pdf");
+  await deliver(
+    {
+      to: dataSend.patientInfo.email,
+      ...templates.remedy(dataSend),
       attachments: [
         {
-          filename:
-            dataSend.imgBase64 &&
-            dataSend.imgBase64.startsWith("data:application/pdf")
-              ? `don-thuoc.pdf`
-              : `don-thuoc.png`,
-          content: dataSend.imgBase64
-            ? dataSend.imgBase64.split("base64,")[1]
-            : "",
+          filename: isPdf ? "don-thuoc.pdf" : "don-thuoc.png",
+          content: dataSend.imgBase64 ? dataSend.imgBase64.split("base64,")[1] : "",
           encoding: "base64",
         },
       ],
-    });
-    logger.info("✅ Gửi email đơn thuốc kèm hóa đơn thành công:", info.messageId);
-    return {
-      errCode: 0,
-      errMessage: "Send remedy success!",
-    };
-  } catch (error) {
-    logger.error("❌ Gửi email đơn thuốc thất bại:", error);
-    throw error;
-  }
-};
-
-// Gửi email thông báo thanh toán thành công (Gốc - Chạy trực tiếp)
-let sendEmailPaymentSuccessDirect = async (dataSend) => {
-  let transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    auth: {
-      user: process.env.EMAIL_APP,
-      pass: process.env.EMAIL_APP_PASSWORD,
     },
-    tls: {
-      rejectUnauthorized: false,
-    },
-  });
-  try {
-    let info = await transporter.sendMail({
-      from: '"Ngô Thị Mỹ Lành" <ngomylanh1804@gmail.com>',
-      to: dataSend.reciverEmail,
-      subject: "Thông báo: Giao dịch thanh toán thành công!",
-      html: getBodyHTMLEmailPayment(dataSend),
-    });
-    logger.info("✅ Gửi email thanh toán thành công:", info.messageId);
-  } catch (error) {
-    logger.error("❌ Gửi email thanh toán thất bại:", error);
-    throw error;
-  }
+    LEGACY
+  );
+  return { errCode: 0, errMessage: "Send remedy success!" };
 };
 
-let getBodyHTMLEmailPayment = (dataSend) => {
-  let result = "";
-  if (dataSend.language === "vi") {
-    result = `
-    <h3>Xin chào ${dataSend.patientName}!</h3>
-    <p>Bạn đã thanh toán thành công chi phí khám bệnh tại Life Care</p>
-    <p>Thông tin thanh toán</p>
-    <div><b>Thời gian: ${dataSend.time}</b>
-    </div>
-     <div><b>Tổng chi phí đã thanh toán: ${dataSend.amount} VND</b>
-    </div>
-    <div> Xin chân thành cảm ơn!</div>
-    `;
-  }
-  return result;
-};
+let sendEmailPaymentSuccessDirect = (dataSend) =>
+  deliver({ to: dataSend.reciverEmail, ...templates.paymentSuccess(dataSend) }, LEGACY);
 
-/* ---------------- EMAIL DỜI LỊCH (nội dung dựng ở utils/rescheduleEmail.js) ---------------- */
-const { buildRescheduleEmail, emailEnabled } = require("../utils/rescheduleEmail");
-
-let sendRescheduleEmailDirect = async (dataSend) => {
-  let transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    auth: { user: process.env.EMAIL_APP, pass: process.env.EMAIL_APP_PASSWORD },
-    tls: { rejectUnauthorized: false },
-  });
-  const { subject, html } = buildRescheduleEmail(dataSend);
-  try {
-    let info = await transporter.sendMail({ from: '"Life Care" <' + process.env.EMAIL_APP + ">", to: dataSend.reciverEmail, subject, html });
-    logger.info("✅ Gửi email dời lịch:", info.messageId);
-  } catch (error) {
-    logger.error("❌ Gửi email dời lịch thất bại:", error);
-    throw error;
-  }
-};
-
-const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+let sendRescheduleEmailDirect = (dataSend) =>
+  deliver({ to: dataSend.reciverEmail, ...buildRescheduleEmail(dataSend) }, LEGACY);
 
 // Gửi thẳng (không qua hàng đợi): người dùng cần biết ngay email có đi được không
-let sendCheckInReminderEmail = async ({ reciverEmail, patientName, when, doctorName, code, redirectLink }) => {
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    auth: { user: process.env.EMAIL_APP, pass: process.env.EMAIL_APP_PASSWORD },
-    connectionTimeout: 15000,
-    socketTimeout: 20000,
-  });
-  await transporter.sendMail({
-    from: `"Life Care" <${process.env.EMAIL_APP}>`,
-    to: reciverEmail,
-    subject: "Sắp đến giờ khám – bạn đã có thể check-in",
-    html: `<h3>Xin chào ${escapeHtml(patientName)}!</h3>
-<p>Bạn có lịch khám lúc <b>${escapeHtml(when)}</b>${doctorName ? ` với bác sĩ ${escapeHtml(doctorName)}` : ""}. Mã lịch: <b>${escapeHtml(code)}</b>.</p>
-<p>Khi đến bệnh viện, quét mã QR trên màn hình ở sảnh để check-in, hoặc đưa mã lịch cho lễ tân.</p>
-<p><a href="${redirectLink}">Xem vé khám của bạn</a></p>`,
-  });
-};
-
-let sendAccountClaimEmail = async ({ reciverEmail, patientName, redirectLink }) => {
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    auth: { user: process.env.EMAIL_APP, pass: process.env.EMAIL_APP_PASSWORD },
-    connectionTimeout: 15000,
-    socketTimeout: 20000,
-  });
-  await transporter.sendMail({
-    from: `"Life Care" <${process.env.EMAIL_APP}>`,
-    to: reciverEmail,
-    subject: "Đặt mật khẩu tài khoản Life Care",
-    html: `<h3>Xin chào ${escapeHtml(patientName)}!</h3>
-<p>Bạn (hoặc ai đó) vừa đăng ký tài khoản bằng email đã dùng để đặt lịch khám tại Life Care.</p>
-<p><a href="${redirectLink}">Đặt mật khẩu cho tài khoản</a> (liên kết hết hạn sau 30 phút).</p>
-<p>Nếu không phải bạn, hãy bỏ qua email này.</p>`,
-  });
-};
+const direct = (template) => (dataSend) => deliver({ to: dataSend.reciverEmail, ...template(dataSend) });
+const sendCheckInReminderEmail = direct(templates.checkInReminder);
+const sendAccountClaimEmail = direct(templates.accountClaim);
+const sendDoctorChangedEmail = direct(templates.doctorChanged);
+const sendAbsentEmail = direct(templates.absent);
 
 // ---------------- WRAPPERS GỬI QUA TASK QUEUE ----------------
 
@@ -325,44 +89,6 @@ let sendRescheduleEmail = async (dataSend) => {
 let sendEmailPaymentSuccess = async (dataSend) => {
   const { addEmailJob } = require("../utils/queue");
   await addEmailJob("sendEmailPaymentSuccess", dataSend);
-};
-
-let sendDoctorChangedEmail = async ({ reciverEmail, patientName, where, redirectLink }) => {
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    auth: { user: process.env.EMAIL_APP, pass: process.env.EMAIL_APP_PASSWORD },
-    connectionTimeout: 15000,
-    socketTimeout: 20000,
-  });
-  await transporter.sendMail({
-    from: `"Life Care" <${process.env.EMAIL_APP}>`,
-    to: reciverEmail,
-    subject: "Lượt khám của bạn đã đổi bác sĩ",
-    html: `<h3>Xin chào ${escapeHtml(patientName)}!</h3>
-<p>Theo sự đồng ý của bạn, lượt khám hôm nay đã chuyển sang <b>${escapeHtml(where)}</b>.</p>
-<p><a href="${redirectLink}">Xem vé khám của bạn</a></p>`,
-  });
-};
-
-let sendAbsentEmail = async ({ reciverEmail, patientName, body, redirectLink }) => {
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    auth: { user: process.env.EMAIL_APP, pass: process.env.EMAIL_APP_PASSWORD },
-    connectionTimeout: 15000,
-    socketTimeout: 20000,
-  });
-  await transporter.sendMail({
-    from: `"Life Care" <${process.env.EMAIL_APP}>`,
-    to: reciverEmail,
-    subject: "Lịch khám được ghi nhận vắng mặt",
-    html: `<h3>Xin chào ${escapeHtml(patientName)}!</h3>
-<p>${escapeHtml(body)}</p>
-<p><a href="${redirectLink}">Đặt lịch mới</a></p>`,
-  });
 };
 
 module.exports = {

@@ -1,32 +1,26 @@
 /**
  * Email báo đã dời lịch hẹn: phần thuần (dựng nội dung + điều kiện được phép gửi), tách khỏi emailServices (ESM + nodemailer) để test được.
  */
-const escapeHtml = (v) => String(v === undefined || v === null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const { renderEmail, escapeHtml } = require("./emailLayout");
 
 /** Nội dung email báo đã dời lịch (hàm thuần; mọi giá trị đều được escape vì tên người dùng nhập tự do). */
 const buildRescheduleEmail = ({ patientName, doctorName, code, oldTime, newTime, language }) => {
-  const e = { patientName: escapeHtml(patientName), doctorName: escapeHtml(doctorName), code: escapeHtml(code), oldTime: escapeHtml(oldTime), newTime: escapeHtml(newTime) };
-  if (language === "en") {
-    return {
-      subject: "Your appointment has been rescheduled",
-      html: `<h3>Hello ${e.patientName}!</h3>
-    <p>Your appointment at Life Care has been rescheduled.</p>
-    <div>Booking code: <b>${e.code}</b></div>
-    <div>Doctor: <b>${e.doctorName}</b></div>
-    <div>Previous time: <s>${e.oldTime}</s></div>
-    <div>New time: <b>${e.newTime}</b></div>
-    <p>If you did not request this change, please contact the clinic.</p>`,
-    };
-  }
+  const en = language === "en";
+  const title = en ? "Your appointment has been rescheduled" : "Lịch khám của bạn đã được dời";
   return {
-    subject: "Lịch khám của bạn đã được dời",
-    html: `<h3>Xin chào ${e.patientName}!</h3>
-    <p>Lịch khám của bạn tại Life Care đã được dời sang thời gian mới.</p>
-    <div>Mã lịch hẹn: <b>${e.code}</b></div>
-    <div>Bác sĩ: <b>${e.doctorName}</b></div>
-    <div>Thời gian cũ: <s>${e.oldTime}</s></div>
-    <div>Thời gian mới: <b>${e.newTime}</b></div>
-    <p>Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ phòng khám.</p>`,
+    subject: title,
+    html: renderEmail({
+      language: en ? "en" : "vi",
+      title,
+      patientName,
+      rows: [
+        [en ? "Booking code" : "Mã lịch hẹn", code],
+        [en ? "Doctor" : "Bác sĩ", doctorName],
+        [en ? "Previous time" : "Thời gian cũ", "", `<s>${escapeHtml(oldTime)}</s>`],
+        [en ? "New time" : "Thời gian mới", newTime],
+      ],
+      notes: [en ? "If you did not request this change, please contact the hospital." : "Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ bệnh viện."],
+    }),
   };
 };
 

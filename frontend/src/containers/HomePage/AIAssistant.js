@@ -466,7 +466,7 @@ const AIAssistant = () => {
         doctorId: doctor.id,
         date: slot.dateMs,
         timeType: slot.timeType,
-        timeString: `${slot.timeLabel} - ${slot.dateLabel}`,
+        timeString: `${slot.timeLabel} (${new Date(Number(slot.dateMs)).toLocaleDateString("vi-VN")})`,
         doctorName: `${doctor.position} ${doctor.name}`,
         fullName: fullName.trim(),
         phoneNumber: phoneNumber.trim(),
