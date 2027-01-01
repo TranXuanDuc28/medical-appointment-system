@@ -13,6 +13,9 @@ const TTL_DOCTOR_MS = 10 * 60 * 1000;
 
 const predictionCache = new Map(); // JSON(item) -> {value, exp}
 const doctorCache = new Map(); // doctorId -> {value, exp}
+// Khoa mô hình chưa được huấn luyện (AI trả 422): nhớ một lúc để khỏi hỏi lại mỗi lần tính ETA
+const UNSUPPORTED_MS = 10 * 60 * 1000;
+const unsupported = new Map(); // tên khoa -> hết hạn
 const versionIds = new Map(); // `${kind}:${version}` -> id
 
 const hourOfDay = (now = new Date()) => {
@@ -81,9 +84,12 @@ const buildItems = async (tickets, { doctorId, avgMinutes }) => {
 const predictDurations = async (tickets, ctx, client = getClient()) => {
   const out = new Map();
   if (!client.enabled || tickets.length === 0) return out;
+  let department;
   try {
     const items = await buildItems(tickets, ctx);
     if (!items) return out;
+    department = items[0].department;
+    if (unsupported.get(department) > Date.now()) return out;
 
     const now = Date.now();
     const keys = items.map((it) => JSON.stringify(it));
@@ -104,6 +110,10 @@ const predictDurations = async (tickets, ctx, client = getClient()) => {
     });
     return out;
   } catch (e) {
+    if (e instanceof AiRequestError && e.status === 422 && /chuyên khoa/i.test(e.message)) {
+      unsupported.set(department, Date.now() + UNSUPPORTED_MS);
+      logger.info(`[AI] mô hình thời lượng chưa hỗ trợ khoa "${department}", dùng thời gian trung bình`);
+    }
     if (!(e instanceof AiUnavailableError) && !(e instanceof AiRequestError)) logger.error("[AI] lỗi không mong đợi khi dự đoán:", e.message);
     return new Map(); // dự phòng: ETA dùng trung bình lịch sử
   }
@@ -136,6 +146,7 @@ const ensureModelVersion = async (kind, version, client = getClient()) => {
 
 const clearCaches = () => {
   predictionCache.clear();
+  unsupported.clear();
   doctorCache.clear();
   versionIds.clear();
 };
