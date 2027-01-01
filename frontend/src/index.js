@@ -5,7 +5,6 @@ import "./styles/styles.scss";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 import App from "./containers/App";
-import * as serviceWorker from "./serviceWorker";
 import IntlProviderWrapper from "./hoc/IntlProviderWrapper";
 
 import { Provider } from "react-redux";
@@ -46,6 +45,14 @@ const renderApp = () => {
 };
 
 renderApp();
-serviceWorker.unregister();
+// Chỉ gỡ service worker lưu đệm của CRA (nếu máy nào còn). KHÔNG gỡ firebase-messaging-sw.js:
+// gỡ nó thì thiết bị mất đăng ký nhận thông báo đẩy ngay sau mỗi lần tải trang.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then((registrations) =>
+    registrations
+      .filter((r) => /\/service-worker\.js$/.test((r.active || r.waiting || r.installing || {}).scriptURL || ""))
+      .forEach((r) => r.unregister())
+  );
+}
 // Trigger dev rebuild for socket config updates
 

@@ -28,6 +28,20 @@ const init = (serverConfig) => {
   return activeConfig;
 };
 
+/** Lần đầu đăng ký, service worker còn đang cài: xin mã ngay sẽ lỗi "no active Service Worker". */
+const waitActive = (registration) =>
+  new Promise((resolve, reject) => {
+    if (registration.active) return resolve(registration);
+    const worker = registration.installing || registration.waiting;
+    if (!worker) return reject(new Error("Service worker không khởi động được"));
+    const timer = setTimeout(() => reject(new Error("Service worker khởi động quá lâu")), 15000);
+    worker.addEventListener("statechange", () => {
+      if (worker.state === "activated") { clearTimeout(timer); resolve(registration); }
+      if (worker.state === "redundant") { clearTimeout(timer); reject(new Error("Service worker cài đặt thất bại")); }
+    });
+    return undefined;
+  });
+
 /** Xin quyền thông báo, đăng ký service worker và trả mã thiết bị FCM (null nếu không được). */
 export const requestForToken = async (serverConfig) => {
   try {
@@ -35,7 +49,7 @@ export const requestForToken = async (serverConfig) => {
     const active = init(serverConfig);
     if (!active) return null;
     const query = new URLSearchParams(active.config).toString();
-    const registration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${query}`);
+    const registration = await waitActive(await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${query}`));
     return (await getToken(messaging, { vapidKey: active.vapidKey, serviceWorkerRegistration: registration })) || null;
   } catch (err) {
     console.error("Không lấy được mã thiết bị FCM:", err);
