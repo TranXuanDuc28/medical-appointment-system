@@ -44,6 +44,17 @@
     text-align: left;
   }
 
+  // Màn hẹp: bám theo hai mép màn hình thay vì mép nút chuông (nếu không sẽ tràn ra trái)
+  @media (max-width: 600px) {
+    .noti-panel {
+      position: fixed;
+      top: 64px;
+      left: 12px;
+      right: 12px;
+      width: auto;
+    }
+  }
+
   .noti-head {
     display: flex;
     justify-content: space-between;
