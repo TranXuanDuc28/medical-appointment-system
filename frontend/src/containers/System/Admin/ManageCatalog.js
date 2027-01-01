@@ -57,6 +57,8 @@ export default function ManageCatalog() {
   const [term, setTerm] = useState("");
   const [editing, setEditing] = useState(null); // { id: null khi thêm mới, values }
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const cfg = TABS[tab];
 
   const load = useCallback(async () => {
@@ -71,6 +73,7 @@ export default function ManageCatalog() {
     if (key === tab) return;
     setRows([]);
     setTerm("");
+    setPage(1);
     setEditing(null);
     setTab(key);
   };
@@ -79,6 +82,12 @@ export default function ManageCatalog() {
     const q = plain(term.trim());
     return q ? rows.filter((r) => plain(cfg.searchIn(r)).includes(q)) : rows;
   }, [rows, term, cfg]);
+
+  const totalPages = Math.max(1, Math.ceil(shown.length / pageSize));
+  const current = Math.min(page, totalPages); // danh sách co lại (lọc, ngừng dùng) thì không đứng ở trang trống
+  const pageRows = shown.slice((current - 1) * pageSize, current * pageSize);
+  const pageNumbers = [];
+  for (let n = Math.max(1, current - 2); n <= Math.min(totalPages, current + 2); n++) pageNumbers.push(n);
 
   const persist = async (id, values, done) => {
     if (busy) return;
@@ -154,7 +163,7 @@ export default function ManageCatalog() {
           <h3>Danh sách {cfg.label.charAt(0).toLowerCase() + cfg.label.slice(1)} <span>({shown.length})</span></h3>
           <label className="mc-search">
             <Search size={15} />
-            <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Tìm theo tên, mã, công dụng..." />
+            <input value={term} onChange={(e) => { setTerm(e.target.value); setPage(1); }} placeholder="Tìm theo tên, mã, công dụng..." />
           </label>
         </div>
         <table className="mc-table">
@@ -166,7 +175,7 @@ export default function ManageCatalog() {
             </tr>
           </thead>
           <tbody>
-            {shown.map((row) => (
+            {pageRows.map((row) => (
               <tr key={cfg.idOf(row)} className={row.isActive ? "" : "off"}>
                 {cfg.columns.map(([title, value]) => <td key={title}>{value(row)}</td>)}
                 <td><span className={`mc-state ${row.isActive ? "on" : ""}`}>{row.isActive ? "Đang dùng" : "Ngừng dùng"}</span></td>
@@ -181,6 +190,28 @@ export default function ManageCatalog() {
             )}
           </tbody>
         </table>
+        {shown.length > 0 && (
+          <div className="mc-pager">
+            <span>
+              Trang <strong>{current}</strong> / <strong>{totalPages}</strong>
+            </span>
+            <label>
+              Mỗi trang
+              <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}>
+                {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <div className="mc-pages">
+              <button type="button" aria-label="Trang đầu" disabled={current === 1} onClick={() => setPage(1)}>«</button>
+              <button type="button" aria-label="Trang trước" disabled={current === 1} onClick={() => setPage(current - 1)}>‹</button>
+              {pageNumbers.map((n) => (
+                <button key={n} type="button" className={n === current ? "on" : ""} onClick={() => setPage(n)}>{n}</button>
+              ))}
+              <button type="button" aria-label="Trang sau" disabled={current === totalPages} onClick={() => setPage(current + 1)}>›</button>
+              <button type="button" aria-label="Trang cuối" disabled={current === totalPages} onClick={() => setPage(totalPages)}>»</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
