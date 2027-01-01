@@ -27,6 +27,7 @@ import {
   UserX,
 } from "lucide-react";
 import queueApi from "../../services/queueServices";
+import { showConfirm } from "../../components/dialog/dialog";
 import useQueueSocket from "../../hooks/useQueueSocket";
 import { errorText, formatElapsed, formatHm, minutesText } from "./queueUtils";
 import { getDoctorQueueText } from "./doctorQueueI18n";
@@ -188,6 +189,13 @@ export default function DoctorQueue() {
 
   const current = board && board.current[0];
   const waiting = useMemo(() => (board ? board.waiting : []), [board]);
+
+  // Bấm "Gọi" ở người chưa đứng đầu hàng là gọi vượt: hỏi lại để tránh bấm nhầm
+  const callFromRow = async (t) => {
+    const ahead = waiting.findIndex((w) => w.id === t.id);
+    if (ahead > 0 && !(await showConfirm(txt.confirmSkip(t.displayNo, ahead), { title: txt.skipTitle, confirmText: txt.skipYes }))) return;
+    act(() => queueApi.call(t.id), txt.calledToast(t.displayNo));
+  };
   const done = useMemo(() => (board ? board.done : []), [board]);
   const stats = board ? board.stats : null;
   const activeRoom = (current && current.room) || (waiting[0] && waiting[0].room) || (done[0] && done[0].room) || null;
@@ -515,7 +523,7 @@ export default function DoctorQueue() {
                                 variant="outline-primary"
                                 disabled={busy || !!current}
                                 title={current ? txt.callBusyTip : ""}
-                                onClick={() => act(() => queueApi.call(t.id), txt.calledToast(t.displayNo))}
+                                onClick={() => callFromRow(t)}
                               >
                                 {txt.callBtn}
                               </Button>
