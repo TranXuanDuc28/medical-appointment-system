@@ -6,7 +6,7 @@ import moment from "moment";
 import { getSocket } from "../../socket";
 import { notifyApi } from "../../services/notifyServices";
 import { tr } from "../../utils/tr";
-import { enablePush, forgetDevice, pushPermission } from "./pushClient";
+import { enablePush, forgetDevice, pushFailureText, pushPermission } from "./pushClient";
 import "./NotificationBell.scss";
 
 const targetOf = (n) => (/^(QUEUE_|APPT_)/.test(n.type) ? "/ve-kham" : n.type === "FEEDBACK_INVITE" ? "/lich-hen" : null);
@@ -69,7 +69,7 @@ export default function NotificationBell() {
         const ok = await enablePush(channels.push.config);
         setPermission(pushPermission());
         if (!ok) {
-          toast.warn(tr("Chưa bật được. Hãy cho phép thông báo trong cài đặt trình duyệt.", "Could not enable. Allow notifications in your browser settings."));
+          toast.warn(pushFailureText());
           return;
         }
       }

@@ -3,7 +3,7 @@ import { toast } from "react-toastify";
 import { BellRing } from "lucide-react";
 import { notifyApi } from "../../services/notifyServices";
 import { tr } from "../../utils/tr";
-import { enablePush, pushPermission } from "./pushClient";
+import { enablePush, pushFailureText, pushPermission } from "./pushClient";
 import "./PushPrompt.scss";
 
 const DISMISSED = "lc_push_prompt_dismissed";
@@ -41,9 +41,9 @@ export default function PushPrompt() {
         await notifyApi.savePrefs({ push: true });
         toast.success(tr("Đã bật. Chúng tôi sẽ báo khi sắp tới lượt bạn.", "Enabled. We will alert you when your turn is near."));
         setConfig(null);
-      } else if (pushPermission() === "denied") {
-        toast.warn(tr("Trình duyệt đang chặn thông báo. Bạn có thể cho phép lại trong cài đặt trang.", "Notifications are blocked. You can allow them in the site settings."));
-        later();
+      } else {
+        toast.warn(pushFailureText());
+        if (pushPermission() === "denied") later();
       }
     } catch (e) {
       toast.error(e.message);
