@@ -675,6 +675,10 @@ export default function MyQueue() {
                           ? isVi
                             ? "Lịch đang được giữ chỗ. Vui lòng bấm xác nhận trong email, quá hạn lịch sẽ tự hủy."
                             : "This slot is only on hold. Confirm it from the email we sent, or it will be cancelled."
+                          : needScan
+                          ? isVi
+                            ? `Check-in từ ${earlyText} trước hẹn: quét mã ở sảnh, hoặc đưa mã này cho lễ tân.`
+                            : `Check in from ${earlyText} before your slot: scan the lobby code, or show this one at reception.`
                           : isVi
                           ? `Tự check-in được từ ${earlyText} trước giờ hẹn; hoặc đưa mã QR cho lễ tân.`
                           : `Self check-in opens ${earlyText} before your slot, or show this QR code at reception.`}
@@ -686,11 +690,7 @@ export default function MyQueue() {
                       <div className="booking-qr-wrap">
                         <QRCodeSVG value={checkInPayload(b.id)} size={82} />
                       </div>
-                      {needScan ? (
-                        <p className="booking-hint">
-                          {isVi ? "Đến bệnh viện, quét mã QR trên màn hình ở sảnh để check-in." : "At the hospital, scan the QR code on the lobby screen to check in."}
-                        </p>
-                      ) : (
+                      {!needScan && (
                         <button
                         type="button"
                         className="btn-mq-checkin"
