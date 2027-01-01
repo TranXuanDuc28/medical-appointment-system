@@ -283,6 +283,9 @@ export default function MyQueue() {
     return () => window.removeEventListener(SITE_PASS_EVENT, onPass);
   }, []);
   const needScan = rules.qrRequired && !getSitePass();
+  // lịch chưa xác nhận email thì chưa check-in được, đếm riêng cho khỏi hiểu nhầm
+  const awaitingEmailOnly = bookings.length > 0 && bookings.every((b) => b.statusCode === "HELD");
+  const toCheckIn = awaitingEmailOnly ? bookings.length : bookings.filter((b) => b.statusCode !== "HELD").length;
   useEffect(() => {
     if (!loggedIn) return;
     Promise.resolve(queueApi.checkInRules && queueApi.checkInRules())
@@ -321,7 +324,9 @@ export default function MyQueue() {
         setBookings(
           (ar.data || []).filter(
             (b) =>
-              moment(+b.time).isSame(moment(), "day") &&
+              // chỉ lịch còn hiệu lực: đã huỷ/hết hạn/vắng mặt thì không còn gì để check-in
+            ["HELD", "CONFIRMED"].includes(b.statusCode) &&
+            moment(+b.time).isSame(moment(), "day") &&
               !ticketBookingIds.has(String(b.id))
           )
         );
@@ -543,8 +548,10 @@ export default function MyQueue() {
               </div>
               <div className="stat-sep" aria-hidden="true" />
               <div className="stat-cell">
-                <strong>{bookings.length}</strong>
-                <span>{isVi ? "Chưa check-in" : "To check-in"}</span>
+                <strong>{toCheckIn}</strong>
+                <span>
+                  {awaitingEmailOnly ? (isVi ? "Chờ xác nhận" : "Unconfirmed") : isVi ? "Chưa check-in" : "To check-in"}
+                </span>
               </div>
               <div className="stat-sep" aria-hidden="true" />
               <div className="stat-cell">
@@ -635,7 +642,9 @@ export default function MyQueue() {
             <section className="mq-section-block">
               <div className="mq-sec-head">
                 <h2>
-                  {isVi
+                  {awaitingEmailOnly
+                    ? isVi ? "Lịch hẹn hôm nay — Chờ xác nhận" : "Today's Appointments — Awaiting Confirmation"
+                    : isVi
                     ? "Lịch hẹn hôm nay — Chưa check-in"
                     : "Today's Appointments — Pending Check-in"}
                 </h2>
@@ -665,12 +674,17 @@ export default function MyQueue() {
                         <strong>{b.status}</strong>
                       </div>
                       <p className="booking-hint">
-                        {isVi
+                        {b.statusCode === "HELD"
+                          ? isVi
+                            ? "Lịch đang được giữ chỗ. Vui lòng bấm xác nhận trong email, quá hạn lịch sẽ tự hủy."
+                            : "This slot is only on hold. Confirm it from the email we sent, or it will be cancelled."
+                          : isVi
                           ? `Tự check-in được từ ${earlyText} trước giờ hẹn; hoặc đưa mã QR cho lễ tân.`
                           : `Self check-in opens ${earlyText} before your slot, or show this QR code at reception.`}
                       </p>
                     </div>
 
+                    {b.statusCode !== "HELD" && (
                     <div className="booking-right-act">
                       <div className="booking-qr-wrap">
                         <QRCodeSVG value={checkInPayload(b.id)} size={82} />
@@ -695,6 +709,7 @@ export default function MyQueue() {
                       </button>
                       )}
                     </div>
+                    )}
                   </div>
                 ))}
               </div>

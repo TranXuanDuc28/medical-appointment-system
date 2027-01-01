@@ -448,11 +448,14 @@ const AIAssistant = () => {
             id: Date.now() + 2,
             isBot: true,
             text:
-              `✅ **Đặt lịch thành công ngay trong khung chat!**\n\n` +
-              `- **Bác sĩ:** ${doctor.position} ${doctor.name} (${doctor.specialty})\n` +
-              `- **Thời gian:** ${slot.timeLabel} · ${slot.dateLabel}\n` +
-              `- **Phiếu tóm tắt tiền khám (SOAP)** đã được đính kèm gửi tới bác sĩ.\n` +
-              `- Vui lòng kiểm tra email **${email.trim()}** để xác nhận và nhận mã QR Check-in.`,
+              (lang === "en"
+                ? `⏳ **Slot held – one more step**\n\n`
+                : `⏳ **Đã giữ chỗ – còn một bước nữa**\n\n`) +
+              `- **${lang === "en" ? "Doctor" : "Bác sĩ"}:** ${doctor.position} ${doctor.name} (${doctor.specialty})\n` +
+              `- **${lang === "en" ? "Time" : "Thời gian"}:** ${slot.timeLabel} · ${slot.dateLabel}\n` +
+              (lang === "en"
+                ? `- Your symptom note is attached to this booking for the doctor.\n- Open the email at **${email.trim()}** and confirm within **${res.holdMinutes || 15} minutes**, otherwise the booking is cancelled.`
+                : `- Phiếu triệu chứng đã được đính kèm cho bác sĩ.\n- Bạn mở email **${email.trim()}** và bấm xác nhận trong **${res.holdMinutes || 15} phút**, quá hạn lịch sẽ tự hủy.`),
             cards: {
               bookedTicket: {
                 doctorName: `${doctor.position} ${doctor.name}`,
@@ -613,7 +616,7 @@ const AIAssistant = () => {
                     <div className="ai-booked-card">
                       <div className="ai-booked-head">
                         <CheckCircle2 size={16} />
-                        <span>Phiếu hẹn đã được tạo</span>
+                        <span>{lang === "en" ? "Waiting for your email confirmation" : "Đang chờ bạn xác nhận qua email"}</span>
                       </div>
                       <div className="ai-booked-meta">
                         <b>{msg.cards.bookedTicket.doctorName}</b> ·{" "}
@@ -624,7 +627,7 @@ const AIAssistant = () => {
                         className="ai-booked-link"
                         onClick={() => history.push("/ve-kham")}
                       >
-                        <CalendarCheck size={14} /> Mở Vé khám & QR của tôi
+                        <CalendarCheck size={14} /> {lang === "en" ? "View my booking" : "Xem lịch của tôi"}
                       </button>
                     </div>
                   )}
@@ -841,7 +844,7 @@ const AIAssistant = () => {
                   rows={2}
                   placeholder={
                     bookingDraft.loadingSoap
-                      ? "AI đang tạo tóm tắt tiền khám (SOAP) gửi bác sĩ..."
+                      ? "AI đang tạo phiếu triệu chứng gửi bác sĩ..."
                       : "Triệu chứng / Tóm tắt tiền khám gửi bác sĩ"
                   }
                   value={bookingDraft.reason}
