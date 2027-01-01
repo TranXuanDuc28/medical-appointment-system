@@ -75,6 +75,13 @@ module.exports = {
     ["POST", "/api/send-remedy", [P.PRESCRIPTION_CREATE]],
     ["POST", "/api/update-medical-appointment-status", [P.PRESCRIPTION_CREATE]],
     ["GET", "/api/get-medicines", [P.MEDICINE_READ]],
+    ["GET", "/api/icd10", [P.MEDICINE_READ]],
+    ["GET", "/api/admin/medicines", [P.MEDICINE_MANAGE]],
+    ["POST", "/api/admin/medicines", [P.MEDICINE_MANAGE]],
+    ["PUT", "/api/admin/medicines/:id", [P.MEDICINE_MANAGE]],
+    ["GET", "/api/admin/icd10", [P.MEDICINE_MANAGE]],
+    ["POST", "/api/admin/icd10", [P.MEDICINE_MANAGE]],
+    ["PUT", "/api/admin/icd10/:code", [P.MEDICINE_MANAGE]],
 
     // ---- AI ----
     ["POST", "/api/ai/triage", PUBLIC],

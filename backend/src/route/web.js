@@ -7,6 +7,7 @@ import patientController from "../controllers/patientController";
 import specialtyController from "../controllers/specialtyController";
 import hospitalController from "../controllers/hospitalController";
 import medicineController from "../controllers/medicineController";
+import catalogController from "../controllers/catalogController";
 import chatController from "../controllers/chatController";
 import packageController from "../controllers/packageController";
 import facilityController from "../controllers/facilityController";
@@ -282,6 +283,13 @@ let initWebRoutes = (app) => {
   router.get("/api/check-paid", doctorController.getListGDPR);
   // Medicine routes
   router.get("/api/get-medicines", medicineController.getAllMedicine);
+  router.get("/api/icd10", catalogController.activeCodes);
+  router.get("/api/admin/medicines", catalogController.listMedicines);
+  router.post("/api/admin/medicines", catalogController.createMedicine);
+  router.put("/api/admin/medicines/:id", catalogController.updateMedicine);
+  router.get("/api/admin/icd10", catalogController.listCodes);
+  router.post("/api/admin/icd10", catalogController.createCode);
+  router.put("/api/admin/icd10/:code", catalogController.updateCode);
 
   // PayOS & Casso webhook: cập nhật trạng thái booking khi nhận được giao dịch thanh toán
   router.post("/api/payos/webhook", doctorController.handlePayOSWebhook);

@@ -89,7 +89,7 @@ test("sendRemedy: khách vãng lai, đúng bác sĩ, không gửi email, sửa l
     const ticket = await queue.createWalkIn({ doctorId: d1.id, name: "Khách vãng lai", actor: receptionist });
     const body = (extra) => ({
       doctorId: d1.id, visitId: ticket.id, sendEmail: false, patientInfo: { fullName: "Khách vãng lai" },
-      examInfo: { diagnosis: "M17 - Thoái hoá khớp gối" }, prescription: [{ name: "Paracetamol", quantity: 10, price: 1000, dosage: "1 viên x 2 lần" }], ...extra,
+      examInfo: { diagnosis: "M17.9 - Thoái hoá khớp gối" }, prescription: [{ name: "Paracetamol", quantity: 10, price: 1000, dosage: "1 viên x 2 lần" }], ...extra,
     });
 
     assert.equal((await service.sendRemedyService(body())).errCode, 3, "chưa bắt đầu khám thì không lập được");
@@ -106,8 +106,9 @@ test("sendRemedy: khách vãng lai, đúng bác sĩ, không gửi email, sửa l
     assert.equal((await db.Visit.findOne({ where: { id: ticket.id }, raw: true })).status, "COMPLETED");
 
     const record = (await service.getVisitRecord({ visitId: ticket.id, doctorId: d1.id })).data;
-    assert.equal(record.encounter.diagnosis, "M17 - Thoái hoá khớp gối");
+    assert.equal(record.encounter.diagnosis, "M17.9 - Thoái hoá khớp gối");
     assert.equal(record.encounter.clinicalExam, "", "không có kết quả khám điền sẵn");
+    assert.equal((await db.Encounter.findOne({ where: { visitId: ticket.id }, raw: true })).diagnosisCode, "M17.9", "lưu mã bệnh kèm tên");
     assert.equal(record.encounter.items[0].quantity, 10);
     assert.equal((await service.getVisitRecord({ visitId: ticket.id, doctorId: d2.id })).errCode, 2);
 

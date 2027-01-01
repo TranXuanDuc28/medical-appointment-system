@@ -33,6 +33,7 @@ const P = {
   PRESCRIPTION_CREATE: "prescription:create",
   PATIENT_LIST_READ: "patient-list:read",
   MEDICINE_READ: "medicine:read",
+  MEDICINE_MANAGE: "medicine:manage",
   // Thanh toán
   PAYMENT_READ: "payment:read",
   PAYMENT_CONFIRM: "payment:confirm",
@@ -76,6 +77,7 @@ const DESCRIPTIONS = {
   [P.PRESCRIPTION_CREATE]: "Kê đơn / cập nhật trạng thái khám",
   [P.PATIENT_LIST_READ]: "Xem danh sách bệnh nhân khám",
   [P.MEDICINE_READ]: "Xem danh mục thuốc",
+  [P.MEDICINE_MANAGE]: "Quản lý danh mục thuốc và mã bệnh ICD-10",
   [P.PAYMENT_READ]: "Xem giao dịch/viện phí",
   [P.PAYMENT_CONFIRM]: "Xác nhận thanh toán",
   [P.CONTENT_MANAGE]: "Quản lý nội dung (cẩm nang, chuyên khoa, phòng khám, gói khám, khảo sát)",
@@ -106,7 +108,7 @@ const ADMIN_PERMS = [
   P.SCHEDULE_MANAGE, P.DOCTOR_DATA_ANY, P.DOCTOR_PROFILE_UPDATE,
   P.BOOKING_CANCEL_OWN, P.BOOKING_CANCEL_ANY, P.BOOKING_READ_OWN, P.BOOKING_READ_ANY,
   P.RECORD_READ_OWN, // Admin KHÔNG mặc định xem hồ sơ bệnh án của người khác (bật thủ công khi cần)
-  P.PATIENT_LIST_READ, P.MEDICINE_READ, P.PAYMENT_READ, P.PAYMENT_CONFIRM,
+  P.PATIENT_LIST_READ, P.MEDICINE_READ, P.MEDICINE_MANAGE, P.PAYMENT_READ, P.PAYMENT_CONFIRM,
   P.CONTENT_MANAGE, P.ANALYTICS_READ, P.AI_METRICS_READ, P.AUDIT_READ, P.ROOM_MANAGE, P.SETTINGS_MANAGE,
 ];
 
