@@ -3,6 +3,10 @@
  * Đây là khoá công khai của ứng dụng web; khoá bí mật của máy chủ vẫn ở biến môi trường FIREBASE_*.
  */
 const store = require("./secretStore");
+const deliveryLog = require("./deliveryLog");
+const deviceTokens = require("../deviceTokenService");
+const firebase = require("../../config/firebase");
+const logger = require("../../utils/logger");
 
 const CONFIG = "NOTIFY_FIREBASE_WEB";
 const FIELDS = ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId", "vapidKey"];
@@ -25,4 +29,32 @@ const saveWebConfig = async (input = {}) => {
   return next;
 };
 
-module.exports = { webConfig, saveWebConfig, isWebReady, serverReady, FIELDS };
+const DEAD_TOKEN = /registration-token-not-registered|invalid-registration-token/;
+
+/** Đẩy tới mọi thiết bị của một người, gỡ thiết bị đã chết, ghi một dòng nhật ký. */
+const sendToUser = async ({ userId, type, title, body, data }) => {
+  const entry = { userId, type, title, channel: "PUSH" };
+  try {
+    const tokens = await deviceTokens.getTokens(userId);
+    if (!tokens.length) {
+      await deliveryLog.record({ ...entry, status: "SKIPPED", detail: "Chưa bật thông báo trên thiết bị nào" });
+      return false;
+    }
+    const results = await Promise.allSettled(tokens.map((t) => firebase.sendPushStrict(t, title, body, { type, ...(data || {}) })));
+    await Promise.all(results.map((r, i) =>
+      r.status === "rejected" && DEAD_TOKEN.test(r.reason.code || "") ? deviceTokens.removeToken(tokens[i]) : null));
+    const sent = results.filter((r) => r.status === "fulfilled").length;
+    const failed = results.find((r) => r.status === "rejected");
+    await deliveryLog.record({
+      ...entry, status: sent ? "SENT" : "FAILED",
+      detail: sent ? `${sent}/${tokens.length} thiết bị` : failed.reason.message,
+    });
+    return sent > 0;
+  } catch (e) {
+    logger.error("[Notify] đẩy push lỗi:", e.message);
+    await deliveryLog.record({ ...entry, status: "FAILED", detail: e.message });
+    return false;
+  }
+};
+
+module.exports = { sendToUser, webConfig, saveWebConfig, isWebReady, serverReady, FIELDS };

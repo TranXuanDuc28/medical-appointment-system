@@ -43,6 +43,7 @@ module.exports = {
     ["POST", "/api/admin/notify-channels/zalo/logout", [P.SETTINGS_MANAGE]],
     ["POST", "/api/admin/notify-channels/zalo/connect-code", [P.SETTINGS_MANAGE]],
     ["POST", "/api/admin/notify-channels/test", [P.SETTINGS_MANAGE]],
+    ["GET", "/api/admin/notify-channels/deliveries", [P.SETTINGS_MANAGE]],
     ["POST", "/api/all-platform/zalo/auth/import-session", PUBLIC], // tự kiểm mã dùng một lần trong controller
 
     // ---- Quản lý người dùng & vai trò ----

@@ -73,6 +73,14 @@ Data: ${JSON.stringify(data)}`
   }
 };
 
+/** Như trên nhưng ném lỗi, để ghi nhật ký gửi. */
+const sendPushStrict = async (token, title, body, data = {}) => {
+  if (!isFirebaseInitialized) throw new Error("Máy chủ thiếu biến FIREBASE_*");
+  const strings = Object.fromEntries(Object.entries(data || {}).map(([k, v]) => [k, String(v)]));
+  return admin.messaging().send({ notification: { title, body: body || "" }, data: strings, token });
+};
+
 module.exports = {
+  sendPushStrict,
   sendPushNotification,
 };

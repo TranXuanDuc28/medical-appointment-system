@@ -29,6 +29,7 @@ export const notifyAdminApi = {
   zaloQr: () => call(axios.post(`${ADMIN}/zalo/qr`)),
   zaloStatus: () => call(axios.get(`${ADMIN}/zalo/status`)),
   zaloLogout: () => call(axios.post(`${ADMIN}/zalo/logout`)),
+  deliveries: () => call(axios.get(`${ADMIN}/deliveries`, { params: { limit: 30 } })),
   zaloCode: () => call(axios.post(`${ADMIN}/zalo/connect-code`)),
   test: (channel, phone) => call(axios.post(`${ADMIN}/test`, { channel, phone })),
 };

@@ -5,7 +5,7 @@ const push = require("../services/notify/push");
 const zaloPersonal = require("../services/notify/zaloPersonal");
 const zaloOA = require("../services/notify/zaloOA");
 const deviceTokens = require("../services/deviceTokenService");
-const { sendPushNotification } = require("../config/firebase");
+const deliveryLog = require("../services/notify/deliveryLog");
 
 const handle = (tag, fn) => async (req, res) => {
   try {
@@ -70,16 +70,31 @@ const test = handle("test", async (req) => {
   const { channel, phone } = req.body || {};
   const title = "Thông báo thử";
   const body = "Đây là tin thử từ hệ thống đặt lịch khám Life Care.";
-  if (channel === "zaloPersonal") await zaloPersonal.send(phone, `${title}\n${body}`, { gapMs: 1000 });
-  else if (channel === "zaloOA") await zaloOA.send(phone, { title, body });
-  else if (channel === "push") {
-    const tokens = await deviceTokens.getTokens(req.user.id);
-    if (!tokens.length) throw bad("Tài khoản này chưa bật thông báo trên thiết bị nào");
-    const results = await Promise.all(tokens.map((t) => sendPushNotification(t, title, body, { type: "TEST" })));
-    if (push.serverReady() && !results.some(Boolean)) throw new Error("Firebase không nhận tin nào, xem log máy chủ");
-  } else throw bad("Kênh thử không hợp lệ");
+  if (channel === "push") {
+    if (!(await deviceTokens.getTokens(req.user.id)).length) throw bad("Tài khoản này chưa bật thông báo trên thiết bị nào");
+    if (!(await push.sendToUser({ userId: req.user.id, type: "TEST", title, body }))) {
+      throw new Error("Firebase không nhận tin, xem bảng Tin đã gửi");
+    }
+    return true;
+  }
+  const senders = {
+    zaloPersonal: ["ZALO_PERSONAL", () => zaloPersonal.send(phone, `${title}\n${body}`, { gapMs: 1000 })],
+    zaloOA: ["ZALO_OA", () => zaloOA.send(phone, { title, body })],
+  };
+  if (!senders[channel]) throw bad("Kênh thử không hợp lệ");
+  const [name, send] = senders[channel];
+  const entry = { phone, type: "TEST", title, channel: name };
+  try {
+    await send();
+  } catch (e) {
+    await deliveryLog.record({ ...entry, status: "FAILED", detail: e.message });
+    throw e;
+  }
+  await deliveryLog.record({ ...entry, status: "SENT" });
   return true;
 });
+
+const deliveries = handle("deliveries", (req) => deliveryLog.recent(req.query.limit));
 
 /** Tiện ích trình duyệt gửi phiên Zalo. Không có đăng nhập: chỉ nhận khi kèm mã dùng một lần do quản trị vừa tạo. */
 const importSession = async (req, res) => {
@@ -96,4 +111,4 @@ const importSession = async (req, res) => {
   }
 };
 
-module.exports = { myChannels, savePrefs, addDevice, removeDevice, get, update, zaloQr, zaloStatus, zaloLogout, zaloCode, test, importSession };
+module.exports = { myChannels, savePrefs, addDevice, removeDevice, get, update, zaloQr, zaloStatus, zaloLogout, zaloCode, test, deliveries, importSession };

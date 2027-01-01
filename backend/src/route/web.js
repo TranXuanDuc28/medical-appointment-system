@@ -118,6 +118,7 @@ let initWebRoutes = (app) => {
   router.post("/api/admin/notify-channels/zalo/logout", notifyChannel.zaloLogout);
   router.post("/api/admin/notify-channels/zalo/connect-code", notifyChannel.zaloCode);
   router.post("/api/admin/notify-channels/test", notifyChannel.test);
+  router.get("/api/admin/notify-channels/deliveries", notifyChannel.deliveries);
   router.post("/api/all-platform/zalo/auth/import-session", bookingLimiter, notifyChannel.importSession);
   router.get("/api/notifications/unread-count", notificationController.unreadCount);
   router.post("/api/notifications/read-all", notificationController.markAllRead);

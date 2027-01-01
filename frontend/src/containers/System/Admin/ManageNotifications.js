@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { BellRing } from "lucide-react";
+import moment from "moment";
 import { notifyAdminApi } from "../../../services/notifyServices";
 import { showConfirm } from "../../../components/dialog/dialog";
 import { enablePush } from "../../../components/notify/pushClient";
@@ -24,6 +25,36 @@ const QR_TEXT = {
   error: () => tr("Đăng nhập thất bại", "Sign-in failed"),
   connected: () => tr("Đã kết nối", "Connected"),
 };
+const CHANNEL_NAMES = {
+  PUSH: () => "Firebase",
+  ZALO_PERSONAL: () => tr("Zalo cá nhân", "Zalo personal"),
+  ZALO_OA: () => "Zalo OA",
+};
+const STATUS_NAMES = {
+  SENT: () => tr("Đã gửi", "Sent"),
+  FAILED: () => tr("Lỗi", "Failed"),
+  SKIPPED: () => tr("Bỏ qua", "Skipped"),
+};
+
+/** Kênh đang thật sự dùng được, và kênh đã bật nhưng còn thiếu gì. */
+const summarize = (cfg) => {
+  const using = [tr("Chuông trong web", "In-app bell")];
+  const missing = [];
+  if (cfg.pushEnabled) {
+    if (cfg.firebase.webReady && cfg.firebase.serverReady) using.push("Firebase");
+    else missing.push(tr("Firebase đã bật nhưng thiếu khoá", "Firebase is on but keys are missing"));
+  }
+  if (cfg.zaloMode === "personal") {
+    if (cfg.zaloPersonal.connected) using.push(CHANNEL_NAMES.ZALO_PERSONAL());
+    else missing.push(tr("Zalo cá nhân chưa kết nối", "Zalo personal is not connected"));
+  }
+  if (cfg.zaloMode === "oa") {
+    if (cfg.zaloOA.ready) using.push("Zalo OA");
+    else missing.push(tr("Zalo OA chưa đủ cấu hình", "Zalo OA settings are incomplete"));
+  }
+  return { using, missing };
+};
+
 const BACKEND = process.env.REACT_APP_BACKEND_URL || window.location.origin;
 
 /** Nhờ tiện ích trình duyệt lấy phiên Zalo Web đang đăng nhập và gửi về máy chủ kèm mã dùng một lần. */
@@ -54,6 +85,14 @@ export default function ManageNotifications() {
   const [oa, setOa] = useState({});
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
+  const [log, setLog] = useState([]);
+
+  const loadLog = useCallback(() => notifyAdminApi.deliveries().then(setLog).catch(() => {}), []);
+  useEffect(() => {
+    loadLog();
+    const timer = setInterval(loadLog, 10000);
+    return () => clearInterval(timer);
+  }, [loadLog]);
 
   const apply = useCallback((data) => {
     setCfg(data);
@@ -84,6 +123,7 @@ export default function ManageNotifications() {
       toast.error(e.message);
     } finally {
       setBusy(false);
+      loadLog();
     }
   };
 
@@ -110,6 +150,7 @@ export default function ManageNotifications() {
 
   if (!cfg) return <div className="nf-page">{tr("Đang tải…", "Loading…")}</div>;
   const zp = cfg.zaloPersonal;
+  const summary = summarize(cfg);
 
   return (
     <div className="nf-page">
@@ -119,6 +160,12 @@ export default function ManageNotifications() {
           <h2>{tr("Kênh thông báo cho bệnh nhân", "Patient notification channels")}</h2>
           <p>{tr("Chuông trong web luôn bật. Chọn thêm kênh gửi ra ngoài ứng dụng.", "The in-app bell is always on. Choose extra channels.")}</p>
         </div>
+      </div>
+
+      <div className="nf-card nf-summary">
+        <span>{tr("Đang dùng", "In use")}:</span>
+        {summary.using.map((name) => <b key={name} className="nf-chip">{name}</b>)}
+        {summary.missing.map((text) => <b key={text} className="nf-chip warn">{text}</b>)}
       </div>
 
       <div className="nf-card">
@@ -213,6 +260,35 @@ export default function ManageNotifications() {
         <div className="nf-actions">
           <button type="button" className="nf-btn primary" disabled={busy} onClick={() => save({ zaloOA: oa })}>{tr("Lưu cấu hình OA", "Save OA settings")}</button>
           {testButton("zaloOA", true)}
+        </div>
+      </div>
+
+      <div className="nf-card">
+        <h3>{tr("Tin đã gửi gần đây", "Recently sent")}</h3>
+        <p className="nf-note">{tr("30 tin mới nhất gửi ra ngoài ứng dụng, tự làm mới mỗi 10 giây.", "Latest 30 messages sent outside the app, refreshed every 10 seconds.")}</p>
+        <div className="nf-table">
+          <table>
+            <thead>
+              <tr>
+                {[tr("Giờ", "Time"), tr("Người nhận", "Recipient"), tr("Nội dung", "Message"), tr("Kênh", "Channel"), tr("Kết quả", "Result")].map((h) => <th key={h}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {!log.length && <tr><td colSpan={5} className="nf-empty">{tr("Chưa có tin nào", "Nothing sent yet")}</td></tr>}
+              {log.map((r) => (
+                <tr key={r.id}>
+                  <td>{moment(r.createdAt).format("HH:mm:ss DD/MM")}</td>
+                  <td>{r.userName || r.recipient || "—"}</td>
+                  <td>{r.title}</td>
+                  <td>{(CHANNEL_NAMES[r.channel] || (() => r.channel))()}</td>
+                  <td>
+                    <b className={`nf-status ${r.status.toLowerCase()}`}>{STATUS_NAMES[r.status]()}</b>
+                    {r.detail && <small>{r.detail}</small>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

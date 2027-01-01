@@ -66,10 +66,14 @@ test("thông báo việc gấp: Zalo cá nhân chỉ gửi khi quản trị bậ
     assert.strictEqual(messages.length, 1, "chỉ việc gấp");
     assert.strictEqual(messages[0].uid, "uid-0912345678");
     assert.match(messages[0].text, /my-queue/);
+    const log = (await require("../src/services/notify/deliveryLog").recent(20)).filter((r) => r.userName === "noti Q");
+    assert.ok(log.some((r) => r.channel === "ZALO_PERSONAL" && r.status === "SENT"), "ghi nhật ký tin Zalo");
+    assert.ok(log.some((r) => r.channel === "PUSH" && r.status === "SKIPPED"), "chưa có thiết bị thì ghi bỏ qua");
   } finally {
     await personal.logout();
     await db.sequelize.query("DELETE FROM app_settings WHERE `key` = 'NOTIFY_CHANNELS'");
     await db.sequelize.query("DELETE FROM notification_prefs WHERE user_id = ?", { replacements: [user.id] });
+    await db.sequelize.query("DELETE FROM notification_deliveries WHERE user_id = ?", { replacements: [user.id] });
     await db.Notification.destroy({ where: { userId: user.id } });
     await db.User.destroy({ where: { id: user.id }, force: true });
   }
