@@ -502,6 +502,7 @@ const PrescriptionTable = ({
                       onPrescriptionChange(idx, "dosage", e.target.value)
                     }
                     placeholder={t.phDosage}
+                    spellCheck={false}
                   />
                 </td>
                 <td>
@@ -513,6 +514,7 @@ const PrescriptionTable = ({
                       onPrescriptionChange(idx, "note", e.target.value)
                     }
                     placeholder={t.phMedNote}
+                    spellCheck={false}
                   />
                 </td>
                 <td className="text-end">
