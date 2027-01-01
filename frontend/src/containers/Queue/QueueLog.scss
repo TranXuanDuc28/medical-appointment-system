@@ -1,0 +1,43 @@
+.qlog-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+
+  .form-control {
+    width: auto;
+  }
+
+  .qlog-search {
+    min-width: 280px;
+  }
+
+  label {
+    margin: 0;
+    font-size: 14px;
+  }
+}
+
+.qlog-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th,
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+  }
+
+  th {
+    color: #64748b;
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+
+  tr.is-flagged td {
+    background: #fff7ed;
+  }
+}

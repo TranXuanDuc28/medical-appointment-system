@@ -40,6 +40,10 @@ const todayBookings = handle(async (req) =>
 const todayTickets = handle(async (req) =>
   queue.getTodayTickets({ source: req.query.source, q: req.query.q, actor: actorOf(req) })
 );
+const eventLog = handle(async (req) => {
+  const day = String(req.query.date || "");
+  return require("../services/queue/queueLogService").getQueueLog({ date: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : require("../utils/dateKey").todayDate() });
+});
 const longWaits = handle(async (req) => queue.getLongWaits({ actor: actorOf(req) }));
 const bookingNoShow = handle(async (req) => {
   const r = await require("../services/noShowService").markAbsent({ bookingId: idOf(req), actor: actorOf(req) });
@@ -181,6 +185,6 @@ module.exports = {
   checkInRules,
   checkInQr,
   sitePass,
-  checkIn, todayBookings, todayTickets, longWaits, bookingNoShow, walkIn, searchPatients, suggestWalkIn, heatmap, stats, etaAccuracyReport, callNext, call, start, finish, noShow, transfer, postpone, cancel, emergency,
+  checkIn, todayBookings, todayTickets, eventLog, longWaits, bookingNoShow, walkIn, searchPatients, suggestWalkIn, heatmap, stats, etaAccuracyReport, callNext, call, start, finish, noShow, transfer, postpone, cancel, emergency,
   doctorBoard, triageList, walkInBills, invoices, payInvoice, billWalkIn, myTickets, roomDisplay, tts, listRooms, createRoom, updateRoom, assignRoom,
 };

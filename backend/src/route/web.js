@@ -113,6 +113,7 @@ let initWebRoutes = (app) => {
   router.post("/api/queue/bookings/:id/no-show", queueController.bookingNoShow);
   router.get("/api/queue/today-tickets", queueController.todayTickets);
   router.get("/api/queue/long-waits", queueController.longWaits);
+  router.get("/api/queue/event-log", queueController.eventLog);
   router.post("/api/queue/walk-in", queueController.walkIn);
   router.get("/api/queue/walk-in/suggest", queueController.suggestWalkIn);
   router.get("/api/queue/heatmap", queueController.heatmap);

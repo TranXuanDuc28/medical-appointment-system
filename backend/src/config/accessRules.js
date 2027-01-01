@@ -102,6 +102,7 @@ module.exports = {
     ["GET", "/api/queue/today-bookings", [P.QUEUE_CHECKIN, P.BOOKING_READ_ANY]],
     ["GET", "/api/queue/today-tickets", [P.QUEUE_CHECKIN, P.QUEUE_WALKIN_CREATE]],
     ["GET", "/api/queue/long-waits", [P.QUEUE_CHECKIN, P.QUEUE_REBALANCE]],
+    ["GET", "/api/queue/event-log", [P.QUEUE_REBALANCE, P.ANALYTICS_READ]],
     ["POST", "/api/queue/walk-in", [P.QUEUE_WALKIN_CREATE]],
     ["GET", "/api/queue/walk-in/suggest", [P.QUEUE_WALKIN_CREATE, P.QUEUE_REBALANCE]],
     ["GET", "/api/queue/heatmap", [P.QUEUE_REBALANCE, P.ANALYTICS_READ]],

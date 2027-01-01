@@ -59,6 +59,7 @@ export const queueApi = {
   submitFeedback: (body) => post("/api/feedback", body),
   feedbackSummary: (params) => get("/api/feedback/summary", params),
   longWaits: () => get("/api/queue/long-waits"),
+  eventLog: (date) => get("/api/queue/event-log", { date }),
   transfer: (id, body) => post(`/api/queue/tickets/${id}/transfer`, body),
 };
 
