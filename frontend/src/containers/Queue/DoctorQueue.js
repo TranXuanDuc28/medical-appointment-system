@@ -29,6 +29,7 @@ import RemedyModal from "../System/Doctor/RemedyModal";
 import { showConfirm } from "../../components/dialog/dialog";
 import useQueueSocket from "../../hooks/useQueueSocket";
 import { errorText, formatElapsed, formatHm, minutesText, recallWaitSec } from "./queueUtils";
+import { tr } from "../../utils/tr";
 import { getDoctorQueueText } from "./doctorQueueI18n";
 import MedicalSummaryModal from "../System/Doctor/MedicalSummaryModal";
 import "./DoctorQueue.scss";
@@ -91,7 +92,7 @@ export default function DoctorQueue() {
     doctorId,
     handlers: {
       DOCTOR_QUEUE_UPDATED: () => load(),
-      ERROR: (e) => setError((e && e.message) || "Lỗi kết nối"),
+      ERROR: (e) => setError((e && e.message) || tr("Lỗi kết nối", "Connection error")),
     },
   });
 
