@@ -26,3 +26,28 @@ test("phiếu tóm tắt tiền khám không còn ký hiệu Markdown", async (t
   const { summaryText } = await generateSoapSummary({ history: [{ isBot: false, text: "đau gối" }] });
   assert.equal(summaryText, "- Lý do khám: đau gối\nMức độ: vừa");
 });
+
+test("hỏi trạng thái lịch: chỉ đúng khoá mới xem được, lịch hết hạn giữ chỗ tính là đã hủy", async (t) => {
+  process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
+  const db = require("../src/models");
+  const patientServices = require("../src/services/patientServices");
+  const controller = require("../src/controllers/chatbotController");
+  let row = { status: "CONFIRMED" };
+  t.mock.method(patientServices, "postBookAppointmentServices", async () => ({ errCode: 0, bookingId: 7 }));
+  t.mock.method(db.Appointment, "findOne", async () => row);
+  const call = async (handler, req) => {
+    let out;
+    const res = { status() { return this; }, json(body) { out = body; return this; } };
+    await handler(req, res);
+    return out;
+  };
+  const { statusKey } = await call(controller.quickBook, { body: {} });
+  const ask = (key) => call(controller.bookingStatus, { query: { bookingId: "7", key } });
+
+  assert.equal((await ask("sai")).errCode, 403);
+  assert.equal((await ask(statusKey)).state, "confirmed");
+  row = { status: "HELD", holdExpiresAt: new Date(Date.now() + 60000) };
+  assert.equal((await ask(statusKey)).state, "pending");
+  row = { status: "HELD", holdExpiresAt: new Date(Date.now() - 60000) };
+  assert.equal((await ask(statusKey)).state, "cancelled");
+});

@@ -93,6 +93,7 @@ module.exports = {
     ["POST", "/api/chatbot/analyze-image", PUBLIC],
     ["POST", "/api/chatbot/soap-summary", PUBLIC],
     ["POST", "/api/chatbot/quick-book", PUBLIC],
+    ["GET", "/api/chatbot/booking-status", PUBLIC],
     ["POST", "/api/chatbot/feedback", PUBLIC],
 
     // ---- Hàng đợi (quyền chi tiết + kiểm tra chủ vé/bác sĩ nằm trong queueService) ----

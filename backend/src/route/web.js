@@ -100,6 +100,7 @@ let initWebRoutes = (app) => {
   router.post("/api/chatbot/analyze-image", aiLimiter, chatbotController.analyzeImage);
   router.post("/api/chatbot/soap-summary", aiLimiter, chatbotController.soapSummary);
   router.post("/api/chatbot/quick-book", bookingLimiter, chatbotController.quickBook);
+  router.get("/api/chatbot/booking-status", chatbotController.bookingStatus);
   router.post("/api/chatbot/feedback", chatbotController.submitFeedback);
   // Thông báo của chính người dùng (nhắc hẹn, sắp đến lượt...)
   router.get("/api/notifications", notificationController.list);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { bookingText, cardTitle, isPending } from "./bookingMessage";
 import { useSelector } from "react-redux";
 import { useHistory } from "react-router-dom";
 import {
@@ -159,6 +160,41 @@ const AIAssistant = () => {
       setFeedbackMap({});
     }
   }, [patientId]);
+
+  // Xác nhận diễn ra ở email/tab khác nên khung chat phải tự hỏi lại trạng thái lịch đang chờ
+  const pendingIds = messages.filter(isPending).map((m) => m.cards.bookedTicket.bookingId).join(",");
+  useEffect(() => {
+    if (!showChat || !pendingIds) return undefined;
+    let stopped = false;
+    const sync = async () => {
+      for (const msg of messages.filter(isPending)) {
+        const { bookingId, statusKey } = msg.cards.bookedTicket;
+        try {
+          const res = await axios.get("/api/chatbot/booking-status", { params: { bookingId, key: statusKey } });
+          if (stopped || !res || res.errCode !== 0 || res.state === "pending") continue;
+          setMessages((prev) =>
+            prev.map((m) => {
+              if (m.id !== msg.id) return m;
+              const ticket = { ...m.cards.bookedTicket, state: res.state };
+              return { ...m, text: bookingText(ticket, lang), cards: { ...m.cards, bookedTicket: ticket } };
+            })
+          );
+        } catch (_) {
+          // mất mạng thì lần sau hỏi lại
+        }
+      }
+    };
+    sync();
+    const timer = setInterval(sync, 5000);
+    window.addEventListener("focus", sync);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      window.removeEventListener("focus", sync);
+    };
+    // messages được đọc theo pendingIds: chỉ chạy lại khi danh sách lịch chờ thay đổi
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showChat, pendingIds, lang]);
 
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -442,28 +478,23 @@ const AIAssistant = () => {
       });
       if (res && res.errCode === 0) {
         setBookingDraft(null);
+        const ticket = {
+          bookingId: res.bookingId,
+          statusKey: res.statusKey,
+          state: "pending",
+          holdMinutes: res.holdMinutes || 15,
+          doctorName: `${doctor.position} ${doctor.name}`,
+          specialty: doctor.specialty,
+          timeLabel: `${slot.timeLabel} · ${slot.dateLabel}`,
+          email: email.trim(),
+        };
         setMessages((prev) => [
           ...prev,
           {
             id: Date.now() + 2,
             isBot: true,
-            text:
-              (lang === "en"
-                ? `⏳ **Slot held – one more step**\n\n`
-                : `⏳ **Đã giữ chỗ – còn một bước nữa**\n\n`) +
-              `- **${lang === "en" ? "Doctor" : "Bác sĩ"}:** ${doctor.position} ${doctor.name} (${doctor.specialty})\n` +
-              `- **${lang === "en" ? "Time" : "Thời gian"}:** ${slot.timeLabel} · ${slot.dateLabel}\n` +
-              (lang === "en"
-                ? `- Your symptom note is attached to this booking for the doctor.\n- Open the email at **${email.trim()}** and confirm within **${res.holdMinutes || 15} minutes**, otherwise the booking is cancelled.`
-                : `- Phiếu triệu chứng đã được đính kèm cho bác sĩ.\n- Bạn mở email **${email.trim()}** và bấm xác nhận trong **${res.holdMinutes || 15} phút**, quá hạn lịch sẽ tự hủy.`),
-            cards: {
-              bookedTicket: {
-                doctorName: `${doctor.position} ${doctor.name}`,
-                specialty: doctor.specialty,
-                timeLabel: `${slot.timeLabel} · ${slot.dateLabel}`,
-                email: email.trim(),
-              },
-            },
+            text: bookingText(ticket, lang),
+            cards: { bookedTicket: ticket },
             modelUsed: "booking-confirmed",
           },
         ]);
@@ -616,7 +647,7 @@ const AIAssistant = () => {
                     <div className="ai-booked-card">
                       <div className="ai-booked-head">
                         <CheckCircle2 size={16} />
-                        <span>{lang === "en" ? "Waiting for your email confirmation" : "Đang chờ bạn xác nhận qua email"}</span>
+                        <span>{cardTitle(msg.cards.bookedTicket, lang)}</span>
                       </div>
                       <div className="ai-booked-meta">
                         <b>{msg.cards.bookedTicket.doctorName}</b> ·{" "}

@@ -1,5 +1,8 @@
 "use strict";
 
+const crypto = require("crypto");
+const db = require("../models");
+const { STATUS, TREATING } = require("../utils/appointmentStatus");
 const logger = require("../utils/logger");
 const aiKeyPool = require("../services/ai/aiKeyPoolService");
 const copilot = require("../services/ai/lifecareCopilotService");
@@ -160,6 +163,29 @@ const soapSummary = async (req, res) => {
   }
 };
 
+// Khoá chỉ để HỎI trạng thái đúng một lịch (khách chưa đăng nhập cũng dùng được), không xác nhận/huỷ được gì
+const statusKeyOf = (bookingId) =>
+  crypto.createHmac("sha256", String(process.env.JWT_SECRET)).update(`booking-status:${bookingId}`).digest("hex");
+
+const bookingStatus = async (req, res) => {
+  try {
+    const bookingId = Number(req.query.bookingId);
+    const given = Buffer.from(String(req.query.key || ""));
+    const wanted = Buffer.from(statusKeyOf(bookingId));
+    if (!bookingId || given.length !== wanted.length || !crypto.timingSafeEqual(given, wanted)) {
+      return res.status(403).json({ errCode: 403, errMessage: "Không có quyền xem lịch hẹn này!" });
+    }
+    const b = await db.Appointment.findOne({ where: { id: bookingId }, attributes: ["status", "holdExpiresAt"], raw: true });
+    let state = "cancelled";
+    if (b && TREATING.includes(b.status)) state = "confirmed";
+    else if (b && b.status === STATUS.HELD && new Date(b.holdExpiresAt) > new Date()) state = "pending";
+    return res.status(200).json({ errCode: 0, errMessage: "OK", state });
+  } catch (e) {
+    logger.error("[Chatbot bookingStatus]", e);
+    return res.status(500).json({ errCode: -1, errMessage: "Không kiểm tra được lịch hẹn!" });
+  }
+};
+
 const quickBook = async (req, res) => {
   try {
     const payload = req.body || {};
@@ -167,7 +193,9 @@ const quickBook = async (req, res) => {
       ...payload,
       language: payload.language || "vi",
     });
-    return res.status(200).json(result);
+    return res.status(200).json(
+      result.errCode === 0 ? { ...result, statusKey: statusKeyOf(result.bookingId) } : result
+    );
   } catch (e) {
     logger.error("[Chatbot quickBook]", e);
     return res.status(500).json({ errCode: -1, errMessage: "Không thể tạo lịch hẹn lúc này!" });
@@ -216,6 +244,7 @@ module.exports = {
   analyzeImage,
   soapSummary,
   quickBook,
+  bookingStatus,
   submitFeedback,
   feedbackStats,
 };
