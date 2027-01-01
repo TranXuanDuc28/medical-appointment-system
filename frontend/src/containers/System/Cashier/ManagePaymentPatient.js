@@ -26,6 +26,7 @@ import PaymentModal from "./PaymentModal";
 import ReceiptModal from "./ReceiptModal";
 import { getSocket } from "../../../socket";
 import "./ManagePaymentPatient.scss";
+import { tr } from "../../../utils/tr";
 
 const socket = getSocket();
 
@@ -87,7 +88,7 @@ class ManagePaymentPatient extends Component {
                     ...(item.invoice || {}),
                     status: "PAID",
                     total: Number(data.amount) || (item.invoice && item.invoice.total) || 0,
-                    cashier: "Hệ thống xác nhận",
+                    cashier: tr("Hệ thống xác nhận", "System confirmation"),
                     paymentMethod: "TRANSFER_QR",
                     paidAt: Date.now(),
                   },
@@ -97,21 +98,21 @@ class ManagePaymentPatient extends Component {
         }));
 
         toast.success(
-          `Xác nhận thanh toán cho mã #${data.bookingId} (${data.patientName || ""}) số tiền ${Number(
+          tr(`Xác nhận thanh toán cho mã #${data.bookingId} (${data.patientName || ""}) số tiền ${Number(
             data.amount || 0
-          ).toLocaleString("vi-VN")} đ`
+          ).toLocaleString("vi-VN")} đ`, `Confirm payment for #${data.bookingId} (${data.patientName || ""}), amount ${Number(data.amount || 0).toLocaleString("vi-VN")} VND`)
         );
       });
 
       socket.on("PAYMENT_SENT", () => {
         this.setState({ isShowLoading: false });
-        toast.success("Xác nhận thanh toán và gửi thông báo thành công!");
+        toast.success(tr("Xác nhận thanh toán và gửi thông báo thành công!", "Payment confirmed and notification sent!"));
         this.getDataPatient();
       });
 
       socket.on("ERROR", ({ message }) => {
         this.setState({ isShowLoading: false });
-        toast.error(message || "Đã có lỗi xảy ra!");
+        toast.error(message || tr("Đã có lỗi xảy ra!", "Something went wrong!"));
       });
     }
 
@@ -190,7 +191,7 @@ class ManagePaymentPatient extends Component {
       item.doctorInforData?.doctorData?.firstName || ""
     } ${item.doctorInforData?.doctorData?.lastName || ""}`.trim();
     const specialtyName =
-      item.doctorInforData?.specialty?.name || "Khám chuyên khoa";
+      item.doctorInforData?.specialty?.name || tr("Khám chuyên khoa", "Specialist examination");
     const { examFee, medFee, totalFee } = extractFees(item);
 
     const data = {
@@ -208,7 +209,7 @@ class ManagePaymentPatient extends Component {
       doctorName: doctorName,
       specialtyName: specialtyName,
       clinicName:
-        item.doctorInforData?.nameClinic || "Hệ thống Y tế Life Care",
+        item.doctorInforData?.nameClinic || tr("Hệ thống Y tế Life Care", "Life Care Medical System"),
       examinationPrice: examFee,
       medicinePrice: medFee,
       totalPrice: totalFee,
@@ -228,7 +229,7 @@ class ManagePaymentPatient extends Component {
       item.doctorInforData?.doctorData?.firstName || ""
     } ${item.doctorInforData?.doctorData?.lastName || ""}`.trim();
     const specialtyName =
-      item.doctorInforData?.specialty?.name || "Khám chuyên khoa";
+      item.doctorInforData?.specialty?.name || tr("Khám chuyên khoa", "Specialist examination");
     const { examFee, medFee, totalFee } = extractFees(item);
 
     const data = {
@@ -240,13 +241,13 @@ class ManagePaymentPatient extends Component {
       doctorName: doctorName,
       specialtyName: specialtyName,
       clinicName:
-        item.doctorInforData?.nameClinic || "Hệ thống Y tế Life Care",
+        item.doctorInforData?.nameClinic || tr("Hệ thống Y tế Life Care", "Life Care Medical System"),
       timeString: item.timeTypeDataPatient?.valueVi,
       examinationPrice: examFee,
       medicinePrice: medFee,
       totalPrice: totalFee,
       paymentMethod: item.invoice?.paymentMethod || "CASH",
-      cashier: item.invoice?.cashier || "Thu ngân",
+      cashier: item.invoice?.cashier || tr("Thu ngân", "Cashier"),
     };
 
     this.setState({
@@ -306,7 +307,7 @@ class ManagePaymentPatient extends Component {
                   examinationFee: examPrice,
                   medicineFee: medPrice,
                   paymentMethod: dataChild.paymentMethod,
-                  note: dataChild.description || "Thanh toán viện phí",
+                  note: dataChild.description || tr("Thanh toán viện phí", "Hospital fee payment"),
                 },
               }
             : it
@@ -325,11 +326,11 @@ class ManagePaymentPatient extends Component {
       }));
 
       toast.success(
-        "Thu tiền viện phí thành công! Đang hiển thị biên lai..."
+        tr("Thu tiền viện phí thành công! Đang hiển thị biên lai...", "Fee collected! Showing the receipt...")
       );
     } catch (error) {
       console.error("Error sending payment:", error);
-      toast.error("Đã có lỗi xảy ra khi xử lý hóa đơn!");
+      toast.error(tr("Đã có lỗi xảy ra khi xử lý hóa đơn!", "Could not process the invoice!"));
       this.setState({ isShowLoading: false });
     }
   };
@@ -400,10 +401,9 @@ class ManagePaymentPatient extends Component {
               <Calculator size={22} strokeWidth={2} />
             </div>
             <div>
-              <h1 className="header-title">Quản lý Viện phí & Thu ngân</h1>
+              <h1 className="header-title">{tr("Quản lý Viện phí & Thu ngân", "Hospital fees & cashier")}</h1>
               <p className="header-desc">
-                Theo dõi hồ sơ viện phí, thu tiền tại quầy và đối soát giao dịch
-                thanh toán trực tuyến theo thời gian thực.
+                {tr("Theo dõi hồ sơ viện phí, thu tiền tại quầy và đối soát giao dịch thanh toán trực tuyến theo thời gian thực.", "Track fee records, collect payments at the counter and reconcile online transactions in real time.")}
               </p>
             </div>
           </div>
@@ -411,7 +411,7 @@ class ManagePaymentPatient extends Component {
           <div className="header-right">
             <span className="live-pill">
               <span className="live-dot" />
-              Ca trực sẵn sàng
+              {tr("Ca trực sẵn sàng", "Shift ready")}
             </span>
           </div>
         </div>
@@ -428,7 +428,7 @@ class ManagePaymentPatient extends Component {
               <ClipboardList size={22} />
             </div>
             <div className="stat-content">
-              <div className="stat-label">Tổng lượt bệnh nhân</div>
+              <div className="stat-label">{tr("Tổng lượt bệnh nhân", "Total patients")}</div>
               <div className="stat-value">{totalCount} ca</div>
             </div>
           </div>
@@ -443,7 +443,7 @@ class ManagePaymentPatient extends Component {
               <Clock size={22} />
             </div>
             <div className="stat-content">
-              <div className="stat-label">Chờ thanh toán</div>
+              <div className="stat-label">{tr("Chờ thanh toán", "Awaiting payment")}</div>
               <div className="stat-value text-warning">{waitingCount} ca</div>
             </div>
           </div>
@@ -458,7 +458,7 @@ class ManagePaymentPatient extends Component {
               <CheckCircle2 size={22} />
             </div>
             <div className="stat-content">
-              <div className="stat-label">Đã thanh toán</div>
+              <div className="stat-label">{tr("Đã thanh toán", "Paid")}</div>
               <div className="stat-value text-success">{paidCount} ca</div>
             </div>
           </div>
@@ -468,9 +468,9 @@ class ManagePaymentPatient extends Component {
               <Banknote size={22} />
             </div>
             <div className="stat-content">
-              <div className="stat-label">Tổng doanh thu thực thu</div>
+              <div className="stat-label">{tr("Tổng doanh thu thực thu", "Total revenue collected")}</div>
               <div className="stat-value text-primary">
-                {totalRevenue.toLocaleString("vi-VN")} đ
+                {totalRevenue.toLocaleString("vi-VN")}{" "}{tr("đ", "VND")}
               </div>
             </div>
           </div>
@@ -484,7 +484,7 @@ class ManagePaymentPatient extends Component {
               <Search size={15} className="search-icon" />
               <input
                 type="text"
-                placeholder="Tìm theo tên bệnh nhân, SĐT, mã booking..."
+                placeholder={tr("Tìm theo tên bệnh nhân, SĐT, mã booking...", "Search by patient name, phone, booking code...")}
                 value={searchKeyword}
                 onChange={(e) =>
                   this.setState({ searchKeyword: e.target.value })
@@ -496,7 +496,7 @@ class ManagePaymentPatient extends Component {
                   type="button"
                   className="clear-search-btn"
                   onClick={() => this.setState({ searchKeyword: "" })}
-                  aria-label="Xóa tìm kiếm"
+                  aria-label={tr("Xóa tìm kiếm", "Clear search")}
                 >
                   <X size={14} />
                 </button>
@@ -511,7 +511,7 @@ class ManagePaymentPatient extends Component {
                 }`}
                 onClick={() => this.setState({ statusFilter: "ALL" })}
               >
-                Tất cả ({totalCount})
+                {tr("Tất cả (", "All (")}{totalCount})
               </button>
               <button
                 className={`status-tab-btn warning ${
@@ -519,7 +519,7 @@ class ManagePaymentPatient extends Component {
                 }`}
                 onClick={() => this.setState({ statusFilter: "UNPAID" })}
               >
-                Chờ thu ({waitingCount})
+                {tr("Chờ thu (", "Unpaid (")}{waitingCount})
               </button>
               <button
                 className={`status-tab-btn success ${
@@ -527,7 +527,7 @@ class ManagePaymentPatient extends Component {
                 }`}
                 onClick={() => this.setState({ statusFilter: "PAID" })}
               >
-                Đã thu ({paidCount})
+                {tr("Đã thu (", "Paid (")}{paidCount})
               </button>
             </div>
           </div>
@@ -539,13 +539,13 @@ class ManagePaymentPatient extends Component {
                 className={`mode-btn ${dateMode === "ALL" ? "active" : ""}`}
                 onClick={() => this.handleDateModeChange("ALL")}
               >
-                Tất cả ngày
+                {tr("Tất cả ngày", "All dates")}
               </button>
               <button
                 className={`mode-btn ${dateMode === "DATE" ? "active" : ""}`}
                 onClick={() => this.handleDateModeChange("DATE")}
               >
-                Theo ngày
+                {tr("Theo ngày", "By date")}
               </button>
             </div>
 
@@ -562,7 +562,7 @@ class ManagePaymentPatient extends Component {
             <button
               type="button"
               className="refresh-btn"
-              title="Làm mới dữ liệu"
+              title={tr("Làm mới dữ liệu", "Refresh data")}
               onClick={this.getDataPatient}
             >
               <RefreshCw size={15} />
@@ -575,7 +575,7 @@ class ManagePaymentPatient extends Component {
           {loading ? (
             <div className="table-loading-box">
               <ClipLoader color="#0f766e" size={38} />
-              <div className="mt-3 text-muted">Đang tải danh sách viện phí...</div>
+              <div className="mt-3 text-muted">{tr("Đang tải danh sách viện phí...", "Loading fee list...")}</div>
             </div>
           ) : (
             <div className="table-responsive">
@@ -583,14 +583,14 @@ class ManagePaymentPatient extends Component {
                 <thead>
                   <tr>
                     <th style={{ width: "50px", textAlign: "center" }}>STT</th>
-                    <th style={{ width: "110px" }}>Mã hồ sơ</th>
-                    <th style={{ width: "160px" }}>Thời gian & Ngày</th>
-                    <th>Thông tin bệnh nhân</th>
-                    <th>Bác sĩ & Chuyên khoa</th>
-                    <th style={{ width: "130px", textAlign: "right" }}>Viện phí</th>
-                    <th style={{ width: "120px", textAlign: "center" }}>Hình thức</th>
-                    <th style={{ width: "140px", textAlign: "center" }}>Trạng thái</th>
-                    <th style={{ width: "150px", textAlign: "center" }}>Thao tác</th>
+                    <th style={{ width: "110px" }}>{tr("Mã hồ sơ", "Record code")}</th>
+                    <th style={{ width: "160px" }}>{tr("Thời gian & Ngày", "Time & date")}</th>
+                    <th>{tr("Thông tin bệnh nhân", "Patient")}</th>
+                    <th>{tr("Bác sĩ & Chuyên khoa", "Doctor & specialty")}</th>
+                    <th style={{ width: "130px", textAlign: "right" }}>{tr("Viện phí", "Fee")}</th>
+                    <th style={{ width: "120px", textAlign: "center" }}>{tr("Hình thức", "Method")}</th>
+                    <th style={{ width: "140px", textAlign: "center" }}>{tr("Trạng thái", "Status")}</th>
+                    <th style={{ width: "150px", textAlign: "center" }}>{tr("Thao tác", "Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -605,7 +605,7 @@ class ManagePaymentPatient extends Component {
                         item.doctorInforData?.doctorData?.lastName || ""
                       }`.trim();
                       const specialtyName =
-                        item.doctorInforData?.specialty?.name || "Khám bệnh";
+                        item.doctorInforData?.specialty?.name || tr("Khám bệnh", "Examination");
                       const { examFee, medFee, totalFee } = extractFees(item);
 
                       const dateFormatted = item.date
@@ -615,8 +615,8 @@ class ManagePaymentPatient extends Component {
                       const isPaid = item.invoice?.status === "PAID";
                       const paymentMethod =
                         item.invoice?.paymentMethod === "TRANSFER_QR"
-                          ? "Quét mã QR"
-                          : "Tiền mặt";
+                          ? tr("Quét mã QR", "QR scan")
+                          : tr("Tiền mặt", "Cash");
 
                       return (
                         <tr key={item.id || index} className={isPaid ? "row-paid" : "row-pending"}>
@@ -630,7 +630,7 @@ class ManagePaymentPatient extends Component {
                           </td>
                           <td>
                             <div className="time-val fw-bold text-dark">
-                              {item.timeTypeDataPatient?.valueVi || "Trong ngày"}
+                              {item.timeTypeDataPatient?.[this.props.language === "en" ? "valueEn" : "valueVi"] || tr("Trong ngày", "During the day")}
                             </div>
                             <div className="date-val text-muted small">
                               {dateFormatted}
@@ -638,9 +638,9 @@ class ManagePaymentPatient extends Component {
                           </td>
                           <td>
                             <div className="patient-main-name">
-                              {patientName || "Bệnh nhân"}
+                              {patientName || tr("Bệnh nhân", "Patient")}
                               <span className="gender-tag ms-1">
-                                ({item.patientData?.genderData?.valueVi || "Nam"})
+                                ({item.patientData?.genderData?.[this.props.language === "en" ? "valueEn" : "valueVi"] || tr("Nam", "Male")})
                               </span>
                             </div>
                             <div className="patient-sub-meta">
@@ -659,7 +659,7 @@ class ManagePaymentPatient extends Component {
                           <td>
                             <div className="doctor-main-name">
                               <Stethoscope size={13} />
-                              <span>{doctorName || "Bác sĩ phụ trách"}</span>
+                              <span>{doctorName || tr("Bác sĩ phụ trách", "Attending doctor")}</span>
                             </div>
                             <div className="specialty-val">
                               {specialtyName}
@@ -667,15 +667,15 @@ class ManagePaymentPatient extends Component {
                           </td>
                           <td style={{ textAlign: "right" }}>
                             <div className="fee-main-val">
-                              {totalFee.toLocaleString("vi-VN")} đ
+                              {totalFee.toLocaleString("vi-VN")}{" "}{tr("đ", "VND")}
                             </div>
                             {medFee > 0 ? (
                               <div className="text-muted small" style={{ fontSize: "11px" }}>
-                                (Khám: {examFee.toLocaleString("vi-VN")} + Thuốc: {medFee.toLocaleString("vi-VN")})
+                                {tr("(Khám:", "(Exam:")}{" "}{examFee.toLocaleString("vi-VN")}{" "}{tr("+ Thuốc:", "+ Medicine:")}{" "}{medFee.toLocaleString("vi-VN")})
                               </div>
                             ) : (
                               <div className="text-muted small" style={{ fontSize: "11px" }}>
-                                (Phí khám chuyên khoa)
+                                {tr("(Phí khám chuyên khoa)", "(Specialist exam fee)")}
                               </div>
                             )}
                           </td>
@@ -690,17 +690,17 @@ class ManagePaymentPatient extends Component {
                                 <span>{paymentMethod}</span>
                               </span>
                             ) : (
-                              <span className="text-muted small">Chưa thu</span>
+                              <span className="text-muted small">{tr("Chưa thu", "Unpaid")}</span>
                             )}
                           </td>
                           <td style={{ textAlign: "center" }}>
                             {isPaid ? (
                               <span className="status-badge paid">
-                                <CheckCircle2 size={13} /> Đã thanh toán
+                                <CheckCircle2 size={13} />{" "}{tr("Đã thanh toán", "Paid")}
                               </span>
                             ) : (
                               <span className="status-badge pending">
-                                <Clock size={13} /> Chờ thanh toán
+                                <Clock size={13} />{" "}{tr("Chờ thanh toán", "Awaiting payment")}
                               </span>
                             )}
                           </td>
@@ -709,19 +709,19 @@ class ManagePaymentPatient extends Component {
                               <button
                                 type="button"
                                 className="action-btn btn-receipt"
-                                title="In biên lai viện phí"
+                                title={tr("In biên lai viện phí", "Print fee receipt")}
                                 onClick={() => this.handleOpenReceipt(item)}
                               >
-                                <Printer size={14} /> In biên lai
+                                <Printer size={14} />{" "}{tr("In biên lai", "Print receipt")}
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 className="action-btn btn-pay"
-                                title="Thu viện phí ngay"
+                                title={tr("Thu viện phí ngay", "Collect the fee now")}
                                 onClick={() => this.handleBtnPayment(item)}
                               >
-                                <CreditCard size={14} /> Thu tiền ngay
+                                <CreditCard size={14} />{" "}{tr("Thu tiền ngay", "Collect now")}
                               </button>
                             )}
                           </td>
@@ -736,10 +736,10 @@ class ManagePaymentPatient extends Component {
                             <Inbox size={28} strokeWidth={1.7} />
                           </div>
                           <div className="fw-bold fs-6 text-dark">
-                            Không có hồ sơ nào phù hợp với bộ lọc
+                            {tr("Không có hồ sơ nào phù hợp với bộ lọc", "No record matches the filter")}
                           </div>
                           <div className="small text-muted mt-1">
-                            Vui lòng thử tìm từ khóa khác hoặc chuyển sang chế độ "Tất cả ngày"
+                            {tr("Vui lòng thử tìm từ khóa khác hoặc chuyển sang chế độ \"Tất cả ngày\"", "Try another keyword or switch to \"All dates\"")}
                           </div>
                         </div>
                       </td>

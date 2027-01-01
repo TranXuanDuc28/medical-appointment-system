@@ -1,4 +1,5 @@
 import { showConfirm } from "../../../components/dialog/dialog";
+import { connect } from "react-redux";
 import React, { Component } from "react";
 import { toast } from "react-toastify";
 import {
@@ -23,6 +24,7 @@ import { LANGUAGE } from "../../../utils";
 import "./ManageQuestion.scss";
 import DraftNotice from "../../../components/draft/DraftNotice";
 import { FormDraft, pickFields } from "../../../utils/formDraft";
+import { tr } from "../../../utils/tr";
 
 const LIFECARE_SELECT_THEME = (theme) => ({
   ...theme,
@@ -132,7 +134,7 @@ class ManageQuestion extends Component {
     let res = await createNewCategoryQuestion({ title: inputValue });
     if (res && res.errCode === 0) {
       const newOption = { value: res.data.id, label: res.data.title };
-      toast.success(`Đã tạo bài test "${res.data.title}"`);
+      toast.success(tr(`Đã tạo bài test "${res.data.title}"`, `Quiz "${res.data.title}" created`));
       this.setState(
         (prev) => ({
           arrCategoryQuestion: [...prev.arrCategoryQuestion, newOption],
@@ -184,7 +186,7 @@ class ManageQuestion extends Component {
         isEditing: true,
       }, () => this.openDraft(q.id));
     } catch (err) {
-      toast.error("Lỗi tải đáp án của câu hỏi!");
+      toast.error(tr("Lỗi tải đáp án của câu hỏi!", "Could not load the answers of this question!"));
     }
   };
 
@@ -210,11 +212,11 @@ class ManageQuestion extends Component {
       selectedCategory,
     } = this.state;
     if (!question_text.trim()) {
-      toast.warn("Vui lòng nhập nội dung câu hỏi!");
+      toast.warn(tr("Vui lòng nhập nội dung câu hỏi!", "Please enter the question!"));
       return;
     }
     if (!selectedCategory || !selectedCategory.value) {
-      toast.warn("Vui lòng chọn bài test (category)!");
+      toast.warn(tr("Vui lòng chọn bài test (category)!", "Please choose a quiz (category)!"));
       return;
     }
 
@@ -228,7 +230,7 @@ class ManageQuestion extends Component {
           options: optionInputs,
           id: questionId,
         });
-        toast.success("Đã cập nhật câu hỏi!");
+        toast.success(tr("Đã cập nhật câu hỏi!", "Question updated!"));
       } else {
         await createNewQuestion({
           question_text,
@@ -236,26 +238,26 @@ class ManageQuestion extends Component {
           is_active,
           options: optionInputs,
         });
-        toast.success("Đã thêm câu hỏi mới!");
+        toast.success(tr("Đã thêm câu hỏi mới!", "New question added!"));
       }
       this.fetchQuestionsByCategory(selectedCategory.value);
       this.handleResetForm();
     } catch (err) {
-      toast.error("Lỗi lưu câu hỏi!");
+      toast.error(tr("Lỗi lưu câu hỏi!", "Could not save the question!"));
     }
   };
 
   handleDelete = async (id) => {
-    if (!(await showConfirm("Bạn chắc chắn muốn xóa câu hỏi này?", { danger: true }))) return;
+    if (!(await showConfirm(tr("Bạn chắc chắn muốn xóa câu hỏi này?", "Are you sure you want to delete this question?"), { danger: true }))) return;
     try {
       await deleteQuestion(id);
-      toast.success("Đã xóa câu hỏi!");
+      toast.success(tr("Đã xóa câu hỏi!", "Question deleted!"));
       if (this.state.selectedCategory && this.state.selectedCategory.value) {
         this.fetchQuestionsByCategory(this.state.selectedCategory.value);
       }
       this.handleResetForm();
     } catch (err) {
-      toast.error("Lỗi xóa câu hỏi!");
+      toast.error(tr("Lỗi xóa câu hỏi!", "Could not delete the question!"));
     }
   };
 
@@ -281,21 +283,20 @@ class ManageQuestion extends Component {
                 <ClipboardList size={22} />
               </div>
               <div>
-                <h2>Quản lý Câu hỏi Trắc nghiệm</h2>
+                <h2>{tr("Quản lý Câu hỏi Trắc nghiệm", "Quiz question management")}</h2>
                 <p>
-                  Chọn bài kiểm tra sức khỏe để xem, thêm mới hoặc chỉnh sửa bộ
-                  câu hỏi và thang điểm đánh giá.
+                  {tr("Chọn bài kiểm tra sức khỏe để xem, thêm mới hoặc chỉnh sửa bộ câu hỏi và thang điểm đánh giá.", "Choose a health quiz to view, add or edit its questions and scoring.")}
                 </p>
               </div>
             </div>
 
             <div className="mq-category-picker">
-              <label>Chọn hoặc tạo bài test (category)</label>
+              <label>{tr("Chọn hoặc tạo bài test (category)", "Choose or create a quiz (category)")}</label>
               <CreatableSelect
                 value={selectedCategory}
                 onChange={this.handleCategoryChange}
                 options={arrCategoryQuestion}
-                placeholder="Chọn hoặc nhập tên bài kiểm tra..."
+                placeholder={tr("Chọn hoặc nhập tên bài kiểm tra...", "Choose or type a quiz name...")}
                 onCreateOption={this.handleCreateCategory}
                 theme={LIFECARE_SELECT_THEME}
               />
@@ -306,17 +307,17 @@ class ManageQuestion extends Component {
             {/* Left: Question List */}
             <section className="mq-list-card">
               <div className="mq-card-head">
-                <h4>Danh sách câu hỏi</h4>
+                <h4>{tr("Danh sách câu hỏi", "Questions")}</h4>
                 <span className="mq-count-pill">
-                  {questions.length} câu hỏi
+                  {questions.length}{" "}{tr("câu hỏi", "questions")}
                 </span>
               </div>
 
               {questions.length === 0 ? (
                 <div className="mq-empty-box">
                   {selectedCategory
-                    ? "Bài test này chưa có câu hỏi nào. Hãy thêm câu hỏi mới ở khung bên phải."
-                    : "Vui lòng chọn một bài test phía trên để xem danh sách câu hỏi."}
+                    ? tr("Bài test này chưa có câu hỏi nào. Hãy thêm câu hỏi mới ở khung bên phải.", "This quiz has no questions yet. Add one in the panel on the right.")
+                    : tr("Vui lòng chọn một bài test phía trên để xem danh sách câu hỏi.", "Choose a quiz above to see its questions.")}
                 </div>
               ) : (
                 <ul className="mq-question-list">
@@ -340,20 +341,20 @@ class ManageQuestion extends Component {
                               q.is_active ? "is-active" : "is-hidden"
                             }`}
                           >
-                            {q.is_active ? "Đang hiện" : "Đang ẩn"}
+                            {q.is_active ? tr("Đang hiện", "Shown") : tr("Đang ẩn", "Hidden")}
                           </span>
                         </div>
                         <button
                           type="button"
                           className="btn btn-sm btn-outline-danger mq-del-btn"
-                          title="Xóa câu hỏi"
+                          title={tr("Xóa câu hỏi", "Delete question")}
                           onClick={(e) => {
                             e.stopPropagation();
                             this.handleDelete(q.id);
                           }}
                         >
                           <Trash2 size={14} />
-                          <span>Xóa</span>
+                          <span>{tr("Xóa", "Delete")}</span>
                         </button>
                       </li>
                     );
@@ -367,27 +368,27 @@ class ManageQuestion extends Component {
               <form onSubmit={this.handleSubmit} className="mq-form-card">
                 <DraftNotice at={this.state.draftAt} onDiscard={this.discardDraft} />
                 <div className="mq-card-head">
-                  <h4>{isEditing ? "Chỉnh sửa câu hỏi" : "Thêm câu hỏi mới"}</h4>
+                  <h4>{isEditing ? tr("Chỉnh sửa câu hỏi", "Edit question") : tr("Thêm câu hỏi mới", "Add new question")}</h4>
                   {isEditing && (
-                    <span className="mq-edit-badge">Đang chỉnh sửa</span>
+                    <span className="mq-edit-badge">{tr("Đang chỉnh sửa", "Editing")}</span>
                   )}
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label fw-bold">Nội dung câu hỏi</label>
+                  <label className="form-label fw-bold">{tr("Nội dung câu hỏi", "Question text")}</label>
                   <textarea
                     name="question_text"
                     value={question_text}
                     onChange={this.handleInputChange}
                     className="form-control"
                     rows={3}
-                    placeholder="Nhập câu hỏi sàng lọc cho bệnh nhân..."
+                    placeholder={tr("Nhập câu hỏi sàng lọc cho bệnh nhân...", "Enter a screening question for patients...")}
                     required
                   />
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label fw-bold">Trạng thái hiển thị</label>
+                  <label className="form-label fw-bold">{tr("Trạng thái hiển thị", "Visibility")}</label>
                   <select
                     name="is_active"
                     value={is_active ? "true" : "false"}
@@ -396,17 +397,17 @@ class ManageQuestion extends Component {
                     }
                     className="form-select"
                   >
-                    <option value="true">Hiện</option>
-                    <option value="false">Ẩn</option>
+                    <option value="true">{tr("Hiện", "Show")}</option>
+                    <option value="false">{tr("Ẩn", "Hide")}</option>
                   </select>
                 </div>
 
                 <div className="mb-3">
                   <div className="mq-opt-header">
                     <label className="form-label fw-bold mb-0">
-                      Nội dung đáp án
+                      {tr("Nội dung đáp án", "Answers")}
                     </label>
-                    <span className="mq-score-lbl">Điểm</span>
+                    <span className="mq-score-lbl">{tr("Điểm", "Score")}</span>
                   </div>
 
                   <div className="mq-opt-list">
@@ -414,7 +415,7 @@ class ManageQuestion extends Component {
                       <div key={idx} className="mq-opt-row">
                         <input
                           type="text"
-                          placeholder={`Đáp án ${idx + 1}`}
+                          placeholder={tr(`Đáp án ${idx + 1}`, `Answer ${idx + 1}`)}
                           value={opt.option_text}
                           onChange={(e) =>
                             this.handleOptionChange(
@@ -440,7 +441,7 @@ class ManageQuestion extends Component {
                           <button
                             type="button"
                             className="btn btn-sm btn-outline-danger mq-opt-rm"
-                            title="Bỏ đáp án"
+                            title={tr("Bỏ đáp án", "Remove answer")}
                             onClick={() => this.handleRemoveOption(idx)}
                           >
                             <X size={14} />
@@ -456,7 +457,7 @@ class ManageQuestion extends Component {
                     onClick={this.handleAddOption}
                   >
                     <Plus size={14} />
-                    <span>Thêm đáp án</span>
+                    <span>{tr("Thêm đáp án", "Add answer")}</span>
                   </button>
                 </div>
 
@@ -467,11 +468,11 @@ class ManageQuestion extends Component {
                     onClick={this.handleResetForm}
                   >
                     <RotateCcw size={14} />
-                    <span>Làm mới</span>
+                    <span>{tr("Làm mới", "Reset")}</span>
                   </button>
                   <button type="submit" className="btn btn-primary fw-bold">
                     {isEditing ? <Save size={15} /> : <Plus size={15} />}
-                    <span>{isEditing ? "Cập nhật câu hỏi" : "Thêm câu hỏi"}</span>
+                    <span>{isEditing ? tr("Cập nhật câu hỏi", "Update question") : tr("Thêm câu hỏi", "Add question")}</span>
                   </button>
                 </div>
               </form>
@@ -483,4 +484,4 @@ class ManageQuestion extends Component {
   }
 }
 
-export default ManageQuestion;
+export default connect((state) => ({ language: state.app.language }))(ManageQuestion);

@@ -1,57 +1,62 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { Pill, Plus, Search } from "lucide-react";
 import { listAdminIcd10, listAdminMedicines, saveAdminIcd10, saveAdminMedicine } from "../../../services/userServices";
 import { showConfirm } from "../../../components/dialog/dialog";
 import "./ManageCatalog.scss";
+import { tr } from "../../../utils/tr";
 
 const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
 const TABS = {
   medicine: {
-    label: "Thuốc",
+    get label() { return tr("Thuốc", "Medicines"); },
+    get listTitle() { return tr("Danh sách thuốc", "Medicine list"); },
     list: listAdminMedicines,
     save: saveAdminMedicine,
     idOf: (r) => r.id,
     empty: { name: "", unit: "viên", price: "", description: "" },
-    addLabel: "Thêm thuốc",
+    get addLabel() { return tr("Thêm thuốc", "Add medicine"); },
     fields: [
-      { key: "name", label: "Tên thuốc và hàm lượng", wide: true },
-      { key: "unit", label: "Đơn vị" },
-      { key: "price", label: "Đơn giá (đ)", digits: true },
-      { key: "description", label: "Công dụng", wide: true },
+      { key: "name", get label() { return tr("Tên thuốc và hàm lượng", "Medicine name and strength"); }, wide: true },
+      { key: "unit", get label() { return tr("Đơn vị", "Unit"); } },
+      { key: "price", get label() { return tr("Đơn giá (đ)", "Unit price (VND)"); }, digits: true },
+      { key: "description", get label() { return tr("Công dụng", "Indication"); }, wide: true },
     ],
-    columns: [
-      ["Tên thuốc", (r) => r.name],
-      ["Đơn vị", (r) => r.unit],
-      ["Đơn giá", (r) => `${Number(r.price).toLocaleString("vi-VN")} đ`],
-      ["Công dụng", (r) => r.description],
-    ],
+    get columns() { return [
+      [tr("Tên thuốc", "Medicine name"), (r) => r.name],
+      [tr("Đơn vị", "Unit"), (r) => r.unit],
+      [tr("Đơn giá", "Unit price"), (r) => tr(`${Number(r.price).toLocaleString("vi-VN")} đ`, `${Number(r.price).toLocaleString("vi-VN")} VND`)],
+      [tr("Công dụng", "Indication"), (r) => r.description],
+    ]; },
     searchIn: (r) => `${r.name} ${r.description}`,
   },
   icd10: {
-    label: "Mã bệnh ICD-10",
+    get label() { return tr("Mã bệnh ICD-10", "ICD-10 codes"); },
+    get listTitle() { return tr("Danh sách mã bệnh ICD-10", "ICD-10 code list"); },
     list: listAdminIcd10,
     save: saveAdminIcd10,
     idOf: (r) => r.code,
     empty: { code: "", name: "", groupName: "" },
-    addLabel: "Thêm mã bệnh",
+    get addLabel() { return tr("Thêm mã bệnh", "Add diagnosis code"); },
     fields: [
-      { key: "code", label: "Mã", createOnly: true },
-      { key: "name", label: "Tên bệnh", wide: true },
-      { key: "groupName", label: "Nhóm", wide: true },
+      { key: "code", get label() { return tr("Mã", "Code"); }, createOnly: true },
+      { key: "name", get label() { return tr("Tên bệnh", "Disease name"); }, wide: true },
+      { key: "groupName", get label() { return tr("Nhóm", "Group"); }, wide: true },
     ],
-    columns: [
-      ["Mã", (r) => r.code],
-      ["Tên bệnh", (r) => r.name],
-      ["Nhóm", (r) => r.groupName],
-    ],
+    get columns() { return [
+      [tr("Mã", "Code"), (r) => r.code],
+      [tr("Tên bệnh", "Disease name"), (r) => r.name],
+      [tr("Nhóm", "Group"), (r) => r.groupName],
+    ]; },
     searchIn: (r) => `${r.code} ${r.name} ${r.groupName}`,
   },
 };
 
 /** Quản trị danh mục dùng khi khám. Không xoá hẳn: ngừng dùng thì bác sĩ không chọn được nữa, đơn và bệnh án cũ giữ nguyên. */
 export default function ManageCatalog() {
+  useSelector((state) => state.app.language); // vẽ lại khi đổi VI/EN
   const [tab, setTab] = useState("medicine");
   const [rows, setRows] = useState([]);
   const [term, setTerm] = useState("");
@@ -64,7 +69,7 @@ export default function ManageCatalog() {
   const load = useCallback(async () => {
     const res = await TABS[tab].list().catch(() => null);
     if (res && res.errCode === 0) setRows(res.data);
-    else toast.error((res && res.errMessage) || "Không tải được danh mục");
+    else toast.error((res && res.errMessage) || tr("Không tải được danh mục", "Could not load the list"));
   }, [tab]);
 
   useEffect(() => { load(); }, [load]);
@@ -98,17 +103,17 @@ export default function ManageCatalog() {
       toast.success(done);
       setEditing(null);
       load();
-    } else toast.error((res && res.errMessage) || "Chưa lưu được");
+    } else toast.error((res && res.errMessage) || tr("Chưa lưu được", "Could not save"));
   };
 
   const submit = (e) => {
     e.preventDefault();
-    persist(editing.id, editing.values, editing.id ? "Đã lưu thay đổi" : "Đã thêm vào danh mục");
+    persist(editing.id, editing.values, editing.id ? tr("Đã lưu thay đổi", "Changes saved") : tr("Đã thêm vào danh mục", "Added to the list"));
   };
 
   const toggle = async (row) => {
-    if (row.isActive && !(await showConfirm(`Ngừng sử dụng "${row.name}"? Bác sĩ sẽ không chọn được nữa.`, { title: "Ngừng sử dụng", confirmText: "Ngừng dùng" }))) return;
-    persist(cfg.idOf(row), { isActive: !row.isActive }, row.isActive ? "Đã ngừng sử dụng" : "Đã dùng lại");
+    if (row.isActive && !(await showConfirm(tr(`Ngừng sử dụng "${row.name}"? Bác sĩ sẽ không chọn được nữa.`, `Stop using "${row.name}"? Doctors will no longer be able to select it.`), { title: tr("Ngừng sử dụng", "Stop using"), confirmText: tr("Ngừng dùng", "Deactivate") }))) return;
+    persist(cfg.idOf(row), { isActive: !row.isActive }, row.isActive ? tr("Đã ngừng sử dụng", "Deactivated") : tr("Đã dùng lại", "Reactivated"));
   };
 
   return (
@@ -117,8 +122,8 @@ export default function ManageCatalog() {
         <div className="mc-title">
           <div className="mc-icon"><Pill size={22} /></div>
           <div>
-            <h2>Quản lý thuốc &amp; mã bệnh</h2>
-            <p>Danh mục bác sĩ chọn khi khám và kê đơn. Ngừng dùng không làm thay đổi đơn thuốc và bệnh án cũ.</p>
+            <h2>{tr("Quản lý thuốc & mã bệnh", "Medicines & ICD-10")}</h2>
+            <p>{tr("Danh mục bác sĩ chọn khi khám và kê đơn. Ngừng dùng không làm thay đổi đơn thuốc và bệnh án cũ.", "Lists doctors choose from when examining and prescribing. Deactivating an item does not change past prescriptions or records.")}</p>
           </div>
         </div>
         <div className="mc-head-actions">
@@ -152,25 +157,25 @@ export default function ManageCatalog() {
             </label>
           ))}
           <div className="mc-form-actions">
-            <button type="button" className="btn btn-outline-secondary" onClick={() => setEditing(null)}>Huỷ</button>
-            <button type="submit" className="btn btn-primary" disabled={busy}>Lưu</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setEditing(null)}>{tr("Huỷ", "Cancel")}</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{tr("Lưu", "Save")}</button>
           </div>
         </form>
       )}
 
       <div className="mc-table-wrap">
         <div className="mc-list-head">
-          <h3>Danh sách {cfg.label.charAt(0).toLowerCase() + cfg.label.slice(1)} <span>({shown.length})</span></h3>
+          <h3>{cfg.listTitle} <span>({shown.length})</span></h3>
           <label className="mc-search">
             <Search size={15} />
-            <input value={term} onChange={(e) => { setTerm(e.target.value); setPage(1); }} placeholder="Tìm theo tên, mã, công dụng..." />
+            <input value={term} onChange={(e) => { setTerm(e.target.value); setPage(1); }} placeholder={tr("Tìm theo tên, mã, công dụng...", "Search by name, code, indication...")} />
           </label>
         </div>
         <table className="mc-table">
           <thead>
             <tr>
               {cfg.columns.map(([title]) => <th key={title}>{title}</th>)}
-              <th>Trạng thái</th>
+              <th>{tr("Trạng thái", "Status")}</th>
               <th />
             </tr>
           </thead>
@@ -178,15 +183,15 @@ export default function ManageCatalog() {
             {pageRows.map((row) => (
               <tr key={cfg.idOf(row)} className={row.isActive ? "" : "off"}>
                 {cfg.columns.map(([title, value]) => <td key={title}>{value(row)}</td>)}
-                <td><span className={`mc-state ${row.isActive ? "on" : ""}`}>{row.isActive ? "Đang dùng" : "Ngừng dùng"}</span></td>
+                <td><span className={`mc-state ${row.isActive ? "on" : ""}`}>{row.isActive ? tr("Đang dùng", "Active") : tr("Ngừng dùng", "Deactivate")}</span></td>
                 <td className="mc-actions">
-                  <button type="button" onClick={() => setEditing({ id: cfg.idOf(row), values: { ...cfg.empty, ...row } })}>Sửa</button>
-                  <button type="button" disabled={busy} onClick={() => toggle(row)}>{row.isActive ? "Ngừng dùng" : "Dùng lại"}</button>
+                  <button type="button" onClick={() => setEditing({ id: cfg.idOf(row), values: { ...cfg.empty, ...row } })}>{tr("Sửa", "Edit")}</button>
+                  <button type="button" disabled={busy} onClick={() => toggle(row)}>{row.isActive ? tr("Ngừng dùng", "Deactivate") : tr("Dùng lại", "Reactivate")}</button>
                 </td>
               </tr>
             ))}
             {!shown.length && (
-              <tr><td colSpan={cfg.columns.length + 2} className="mc-empty">Không có mục nào.</td></tr>
+              <tr><td colSpan={cfg.columns.length + 2} className="mc-empty">{tr("Không có mục nào.", "No items.")}</td></tr>
             )}
           </tbody>
         </table>
@@ -196,19 +201,19 @@ export default function ManageCatalog() {
               Trang <strong>{current}</strong> / <strong>{totalPages}</strong>
             </span>
             <label>
-              Mỗi trang
+              {tr("Mỗi trang", "Per page")}
               <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}>
                 {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
             <div className="mc-pages">
-              <button type="button" aria-label="Trang đầu" disabled={current === 1} onClick={() => setPage(1)}>«</button>
-              <button type="button" aria-label="Trang trước" disabled={current === 1} onClick={() => setPage(current - 1)}>‹</button>
+              <button type="button" aria-label={tr("Trang đầu", "First page")} disabled={current === 1} onClick={() => setPage(1)}>«</button>
+              <button type="button" aria-label={tr("Trang trước", "Previous page")} disabled={current === 1} onClick={() => setPage(current - 1)}>‹</button>
               {pageNumbers.map((n) => (
                 <button key={n} type="button" className={n === current ? "on" : ""} onClick={() => setPage(n)}>{n}</button>
               ))}
               <button type="button" aria-label="Trang sau" disabled={current === totalPages} onClick={() => setPage(current + 1)}>›</button>
-              <button type="button" aria-label="Trang cuối" disabled={current === totalPages} onClick={() => setPage(totalPages)}>»</button>
+              <button type="button" aria-label={tr("Trang cuối", "Last page")} disabled={current === totalPages} onClick={() => setPage(totalPages)}>»</button>
             </div>
           </div>
         )}

@@ -25,6 +25,7 @@ import Lightbox from "react-image-lightbox";
 import Select from "react-select";
 import DraftNotice from "../../../components/draft/DraftNotice";
 import { FormDraft, pickFields } from "../../../utils/formDraft";
+import { tr } from "../../../utils/tr";
 
 const mdParser = new MarkdownIt(/* Markdown-it options */);
 
@@ -55,7 +56,7 @@ class ManageHandBook extends Component {
       reviewers: "",
       published: "",
       updated: "",
-      category: "Cẩm nang",
+      category: tr("Cẩm nang", "Handbook"),
       isSubmitting: false,
       selectedOption: "",
       hasOldData: false,
@@ -101,7 +102,7 @@ class ManageHandBook extends Component {
       }
     } catch (error) {
       console.error("Error fetching handbooks:", error);
-      toast.error("Có lỗi xảy ra khi tải danh sách cẩm nang");
+      toast.error(tr("Có lỗi xảy ra khi tải danh sách cẩm nang", "Could not load the handbook list"));
     }
   };
   buildDataInputSelect = (inputData, type) => {
@@ -164,17 +165,17 @@ class ManageHandBook extends Component {
     // }
 
     if (!contentMarkdown) {
-      toast.error("Vui lòng nhập nội dung cẩm nang");
+      toast.error(tr("Vui lòng nhập nội dung cẩm nang", "Please enter the article content"));
       return false;
     }
 
     if (!authors) {
-      toast.error("Vui lòng nhập tác giả");
+      toast.error(tr("Vui lòng nhập tác giả", "Please enter the author"));
       return false;
     }
 
     if (!category) {
-      toast.error("Vui lòng chọn danh mục");
+      toast.error(tr("Vui lòng chọn danh mục", "Please choose a category"));
       return false;
     }
 
@@ -213,14 +214,14 @@ class ManageHandBook extends Component {
       let res = await createNewHandBook(handbookData);
 
       if (res && res.errCode === 0) {
-        toast.success("Thêm cẩm nang mới thành công!");
+        toast.success(tr("Thêm cẩm nang mới thành công!", "New article added!"));
         this.resetForm();
       } else {
-        toast.error(res?.errMessage || "Có lỗi xảy ra khi thêm cẩm nang");
+        toast.error(res?.errMessage || tr("Có lỗi xảy ra khi thêm cẩm nang", "Could not add the article"));
       }
     } catch (error) {
       console.error("Error creating handbook:", error);
-      toast.error("Có lỗi xảy ra khi thêm cẩm nang");
+      toast.error(tr("Có lỗi xảy ra khi thêm cẩm nang", "Could not add the article"));
     } finally {
       this.setState({ isSubmitting: false });
     }
@@ -238,7 +239,7 @@ class ManageHandBook extends Component {
       reviewers: "",
       published: today,
       updated: today,
-      category: "Cẩm nang",
+      category: tr("Cẩm nang", "Handbook"),
       selectedOption: null, // reset option
       previewImageUrl: "", // reset ảnh
       hasOldData: false, // reset về trạng thái thêm mới
@@ -271,7 +272,7 @@ class ManageHandBook extends Component {
             : res.data.reviewers || "",
           published: res.data.published,
           updated: res.data.updated,
-          category: "Cẩm nang",
+          category: tr("Cẩm nang", "Handbook"),
           previewImageUrl: res.data.image,
           hasOldData: true,
         }, () => this.openDraft(id));
@@ -288,7 +289,7 @@ class ManageHandBook extends Component {
           reviewers: "",
           published: today,
           updated: today,
-          category: "Cẩm nang",
+          category: tr("Cẩm nang", "Handbook"),
           selectedOption: null, // reset option
           hasOldData: false,
           previewImageUrl: "",
@@ -421,14 +422,14 @@ class ManageHandBook extends Component {
                           this.handleOnchangeInput(event, "category")
                         }
                       >
-                        <option value="Cẩm nang">Cẩm nang</option>
-                        <option value="Sức khỏe">Sức khỏe</option>
-                        <option value="Dinh dưỡng">Dinh dưỡng</option>
-                        <option value="Thể thao">Thể thao</option>
-                        <option value="Tâm lý">Tâm lý</option>
-                        <option value="Bệnh lý">Bệnh lý</option>
-                        <option value="Thuốc">Thuốc</option>
-                        <option value="Khác">Khác</option>
+                        <option value="Cẩm nang">{tr("Cẩm nang", "Handbook")}</option>
+                        <option value="Sức khỏe">{tr("Sức khỏe", "Health")}</option>
+                        <option value="Dinh dưỡng">{tr("Dinh dưỡng", "Nutrition")}</option>
+                        <option value="Thể thao">{tr("Thể thao", "Sports")}</option>
+                        <option value="Tâm lý">{tr("Tâm lý", "Psychology")}</option>
+                        <option value="Bệnh lý">{tr("Bệnh lý", "Conditions")}</option>
+                        <option value="Thuốc">{tr("Thuốc", "Medicines")}</option>
+                        <option value="Khác">{tr("Khác", "Other")}</option>
                       </select>
                     </div>
 

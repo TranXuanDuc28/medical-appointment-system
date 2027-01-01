@@ -22,6 +22,7 @@ import Lightbox from "react-image-lightbox";
 import Select from "react-select";
 import DraftNotice from "../../../components/draft/DraftNotice";
 import { FormDraft, pickFields } from "../../../utils/formDraft";
+import { tr } from "../../../utils/tr";
 
 const mdParser = new MarkdownIt();
 
@@ -144,7 +145,7 @@ class ManageSpecialty extends Component {
     //   return false;
     // }
     if (!contentMarkdown) {
-      toast.error("Vui lòng nhập mô tả chuyên khoa");
+      toast.error(tr("Vui lòng nhập mô tả chuyên khoa", "Please enter the specialty description"));
       return false;
     }
     return true;
@@ -170,13 +171,13 @@ class ManageSpecialty extends Component {
       let res = await createNewSpecialty(specialtyData);
       console.log("check res specialty", res);
       if (res && res.errCode === 0) {
-        toast.success("Thêm chuyên khoa mới thành công!");
+        toast.success(tr("Thêm chuyên khoa mới thành công!", "New specialty added!"));
         this.resetForm();
       } else {
-        toast.error(res?.errMessage || "Có lỗi xảy ra khi thêm chuyên khoa");
+        toast.error(res?.errMessage || tr("Có lỗi xảy ra khi thêm chuyên khoa", "Could not add the specialty"));
       }
     } catch (error) {
-      toast.error("Có lỗi xảy ra khi thêm phòng khám");
+      toast.error(tr("Có lỗi xảy ra khi thêm phòng khám", "Could not add the clinic"));
     } finally {
       this.setState({ isSubmitting: false });
     }

@@ -18,6 +18,7 @@ import { getHospital, saveHospital } from "../../../services/userServices";
 import "./ManageHospital.scss";
 import DraftNotice from "../../../components/draft/DraftNotice";
 import { FormDraft, pickFields } from "../../../utils/formDraft";
+import { tr } from "../../../utils/tr";
 
 const mdParser = new MarkdownIt();
 const DRAFT_FIELDS = ["name", "address", "phoneNumber", "contentHTML", "contentMarkdown"];
@@ -78,7 +79,7 @@ export default function ManageHospital() {
         setFallback(false);
       }
     } catch (e) {
-      toast.error("Không tải được thông tin bệnh viện");
+      toast.error(tr("Không tải được thông tin bệnh viện", "Could not load hospital information"));
     }
     setEditorKey((k) => k + 1);
   }, [lang]);
@@ -101,7 +102,7 @@ export default function ManageHospital() {
     if (e && e.preventDefault) e.preventDefault();
     if (busy) return;
     if (!form.name.trim()) {
-      toast.error("Vui lòng nhập tên bệnh viện");
+      toast.error(tr("Vui lòng nhập tên bệnh viện", "Please enter the hospital name"));
       return;
     }
     setBusy(true);
@@ -116,17 +117,17 @@ export default function ManageHospital() {
         ...(newImage ? { imageBase64: newImage } : {}),
       });
       if (res && res.errCode === 0) {
-        toast.success("Đã lưu thông tin bệnh viện");
+        toast.success(tr("Đã lưu thông tin bệnh viện", "Hospital information saved"));
         draft.current.clear();
         load();
-      } else toast.error((res && res.errMessage) || "Lưu không thành công");
+      } else toast.error((res && res.errMessage) || tr("Lưu không thành công", "Save failed"));
     } catch (err) {
       toast.error(
         (err &&
           err.response &&
           err.response.data &&
           err.response.data.errMessage) ||
-          "Không kết nối được máy chủ"
+          tr("Không kết nối được máy chủ", "Cannot reach the server")
       );
     }
     setBusy(false);
@@ -141,16 +142,15 @@ export default function ManageHospital() {
               <Building2 size={22} />
             </div>
             <div>
-              <h2>Thông tin bệnh viện</h2>
+              <h2>{tr("Thông tin bệnh viện", "Hospital information")}</h2>
               <p>
-                Nội dung hiển thị ở trang chủ và trang giới thiệu bệnh viện
-                (/hospital).
+                {tr("Nội dung hiển thị ở trang chủ và trang giới thiệu bệnh viện (/hospital).", "Content shown on the home page and the hospital page (/hospital).")}
               </p>
             </div>
           </div>
 
           <div className="mh-header-actions">
-            <div className="mh-lang-switch" role="group" aria-label="Ngôn ngữ">
+            <div className="mh-lang-switch" role="group" aria-label={tr("Ngôn ngữ", "Language")}>
               {["vi", "en"].map((l) => (
                 <button
                   key={l}
@@ -170,7 +170,7 @@ export default function ManageHospital() {
               disabled={busy}
             >
               <RotateCcw size={14} />
-              <span>Hoàn tác</span>
+              <span>{tr("Hoàn tác", "Discard")}</span>
             </button>
             <button
               type="button"
@@ -179,7 +179,7 @@ export default function ManageHospital() {
               disabled={busy}
             >
               <Save size={15} />
-              <span>{busy ? "Đang lưu..." : "Lưu thông tin"}</span>
+              <span>{busy ? tr("Đang lưu...", "Saving...") : tr("Lưu thông tin", "Save information")}</span>
             </button>
           </div>
         </div>
@@ -188,8 +188,7 @@ export default function ManageHospital() {
           <div className="card-body">
             {fallback && (
               <div className="alert alert-warning py-2 mb-3">
-                Chưa có bản dịch cho ngôn ngữ này, đang hiện bản tiếng Việt. Lưu
-                để tạo bản dịch mới.
+                {tr("Chưa có bản dịch cho ngôn ngữ này, đang hiện bản tiếng Việt. Lưu để tạo bản dịch mới.", "No translation for this language yet, showing the Vietnamese version. Save to create the translation.")}
               </div>
             )}
 
@@ -200,7 +199,7 @@ export default function ManageHospital() {
                   <label className="form-label fw-bold mh-label-ic">
                     <Building2 size={15} />
                     <span>
-                      Tên bệnh viện <span className="text-danger">*</span>
+                      {tr("Tên bệnh viện", "Hospital name")}{" "}<span className="text-danger">*</span>
                     </span>
                   </label>
                   <input
@@ -214,7 +213,7 @@ export default function ManageHospital() {
                 <div className="col-md-6">
                   <label className="form-label fw-bold mh-label-ic">
                     <MapPin size={15} />
-                    <span>Địa chỉ</span>
+                    <span>{tr("Địa chỉ", "Address")}</span>
                   </label>
                   <input
                     className="form-control"
@@ -230,7 +229,7 @@ export default function ManageHospital() {
                 <div className="col-md-6">
                   <label className="form-label fw-bold mh-label-ic">
                     <Phone size={15} />
-                    <span>Số điện thoại (dùng chung mọi ngôn ngữ)</span>
+                    <span>{tr("Số điện thoại (dùng chung mọi ngôn ngữ)", "Phone number (shared by all languages)")}</span>
                   </label>
                   <input
                     className="form-control"
@@ -243,7 +242,7 @@ export default function ManageHospital() {
                 <div className="col-md-6">
                   <label className="form-label fw-bold mh-label-ic">
                     <ImageIcon size={15} />
-                    <span>Ảnh đại diện (dùng chung mọi ngôn ngữ)</span>
+                    <span>{tr("Ảnh đại diện (dùng chung mọi ngôn ngữ)", "Cover image (shared by all languages)")}</span>
                   </label>
                   <input
                     className="form-control"
@@ -264,7 +263,7 @@ export default function ManageHospital() {
               <div className="mb-3">
                 <label className="form-label fw-bold mh-label-ic">
                   <FileText size={15} />
-                  <span>Giới thiệu chi tiết</span>
+                  <span>{tr("Giới thiệu chi tiết", "Detailed introduction")}</span>
                 </label>
                 <MdEditor
                   key={editorKey}
@@ -278,11 +277,10 @@ export default function ManageHospital() {
                     }))
                   }
                   value={form.contentMarkdown}
-                  placeholder="Nhập giới thiệu bệnh viện (Markdown)..."
+                  placeholder={tr("Nhập giới thiệu bệnh viện (Markdown)...", "Enter the hospital introduction (Markdown)...")}
                 />
                 <small className="form-text text-muted">
-                  Dùng Markdown; tiêu đề cấp 2 (##) tạo mục lục ở trang giới
-                  thiệu.
+                  {tr("Dùng Markdown; tiêu đề cấp 2 (##) tạo mục lục ở trang giới thiệu.", "Use Markdown; level 2 headings (##) build the table of contents on the introduction page.")}
                 </small>
               </div>
             </form>

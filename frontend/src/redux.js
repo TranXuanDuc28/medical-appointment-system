@@ -10,6 +10,7 @@ import { persistStore } from 'redux-persist';
 import createRootReducer from './store/reducers/rootReducer';
 import actionTypes from './store/actions/actionTypes';
 import { bindDraftOwner, clearAllDrafts } from "./utils/formDraft";
+import { setTrLanguage } from "./utils/tr";
 
 const environment = process.env.NODE_ENV || "development";
 let isDevelopment = environment === "development";
@@ -57,6 +58,11 @@ reduxStore.subscribe(() => {
     if (lastOwner && !owner) clearAllDrafts();
     lastOwner = owner;
 });
+
+// Cho hàm tr() biết ngôn ngữ đang chọn; đăng ký trước khi React đăng ký nên lần vẽ lại đã thấy giá trị mới
+const syncLanguage = () => setTrLanguage(reduxStore.getState().app.language);
+syncLanguage();
+reduxStore.subscribe(syncLanguage);
 
 export const dispatch = reduxStore.dispatch;
 

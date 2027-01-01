@@ -147,7 +147,7 @@ class Header extends Component {
             </div>
           )}
 
-          <div className="language" role="group" aria-label="Ngôn ngữ">
+          <div className="language" role="group" aria-label={language === "en" ? "Language" : "Ngôn ngữ"}>
             <button
               type="button"
               className={`lang-btn ${
