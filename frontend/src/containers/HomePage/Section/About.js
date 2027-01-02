@@ -233,7 +233,7 @@ class About extends Component {
                     className="lifecare-video-el"
                     controls
                     playsInline
-                    preload="metadata"
+                    preload="none"
                     poster={`${process.env.PUBLIC_URL || ""}/videos/lifecare-poster.jpg`}
                     onPlay={() => this.setState({ isPlaying: true })}
                     onPause={() => this.setState({ isPlaying: false })}
