@@ -688,6 +688,17 @@
     background: #f8fafc;
     border-top: 1px solid #e2e8f0 !important;
     gap: 8px;
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: auto; /* .btn chung trong _base.scss ép cao 30px làm chữ bị lệch xuống */
+      min-height: 38px;
+      margin: 0;
+      padding: 8px 18px;
+      line-height: 1.4;
+      border-radius: 8px;
+    }
   }
 
   .dq-modal-title {
