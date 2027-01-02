@@ -1,3 +1,23 @@
+# Triển khai Life Care lên VPS
+
+## Server hiện tại (từ 01/2027)
+- SSH qua **cổng 6000**, tài khoản `deploy`. **Nginx Proxy Manager** đã giữ cổng 80/443 và lo HTTPS.
+- Mã nguồn ở `~/medical-appointment-system`, bí mật ở `deploy/.env.vps`, bản sao lưu ở `~/backups`.
+- `gateway` trong `deploy/docker-compose.vps.yml` gộp web + API vào một cổng `172.17.0.1:8088`.
+
+Cài lần đầu:
+1. `sudo usermod -aG docker deploy`, rồi đăng xuất và vào lại.
+2. `cp deploy/backup.sh ~/backups/backup.sh && chmod 700 ~/backups/backup.sh`
+3. `docker compose -f docker-compose.yml -f deploy/docker-compose.vps.yml --env-file deploy/.env.vps up -d --build`
+4. Nginx Proxy Manager > Proxy Hosts > Add: domain `lifecare.vku.com.vn`, `http`, host `172.17.0.1`, port `8088`,
+   bật **Websockets Support**, tab SSL xin chứng chỉ và bật **Force SSL**.
+
+GitHub: secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`; biến `VPS_PORT` = `6000`.
+
+Phần dưới mô tả server cũ (Caddy, `deploy/edge/`), giữ để tham khảo.
+
+---
+
 # Triển khai Life Care lên VPS dùng chung (chạy song song đồ án khác)
 
 ## Kiến trúc

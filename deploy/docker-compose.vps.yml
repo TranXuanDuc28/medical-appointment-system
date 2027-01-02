@@ -1,21 +1,20 @@
-# Lớp ghi đè cho VPS dùng chung: bỏ publish cổng web/API, nối vào mạng `edge` dưới các alias riêng.
-# Chạy từ thư mục repo gốc (xem DEPLOY_VPS.md):
+# Lớp ghi đè cho VPS: web/API không mở cổng riêng; một "gateway" nhỏ gộp chúng thành MỘT cổng HTTP
+# để Nginx Proxy Manager có sẵn trên máy (giữ 80/443, lo HTTPS) trỏ tên miền vào. Xem DEPLOY_VPS.md.
+# Chạy từ thư mục repo gốc:
 #   docker compose -f docker-compose.yml -f deploy/docker-compose.vps.yml --env-file deploy/.env.vps up -d --build
 services:
   web:
     ports: !reset []
-    networks:
-      default: {}
-      edge:
-        aliases: [clinic-web]
   api:
     ports: !reset []
     environment:
-      TRUST_PROXY: "1" # sau Caddy: lấy IP thật của người dùng (giới hạn đăng nhập theo IP)
-    networks:
-      default: {}
-      edge:
-        aliases: [clinic-api]
-networks:
-  edge:
-    external: true
+      TRUST_PROXY: ${TRUST_PROXY:-2} # Nginx Proxy Manager + gateway; thêm 1 nếu còn Cloudflare phía trước
+  gateway:
+    image: caddy:2.8-alpine
+    depends_on: [web, api]
+    ports:
+      # Chỉ mở trên cầu mạng Docker: container proxy gọi được, Internet thì không
+      - "${GATEWAY_BIND:-172.17.0.1}:${GATEWAY_PORT:-8088}:80"
+    volumes:
+      - ./deploy/gateway:/etc/caddy:ro
+    restart: unless-stopped
