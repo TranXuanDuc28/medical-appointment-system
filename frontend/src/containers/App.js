@@ -1,8 +1,7 @@
 import { PersistGate } from "redux-persist/integration/react";
 import ChatAlerts from "./Chat/ChatAlerts";
 import SitePassCapture from "./Queue/SitePassCapture";
-import CheckInScreen from "./Queue/CheckInScreen";
-import React, { Component, Fragment } from "react";
+import React, { Component, Fragment, Suspense, lazy } from "react";
 import { connect, useDispatch } from "react-redux";
 import { Redirect, Route, Switch, useLocation } from "react-router-dom";
 import { ConnectedRouter as Router } from "connected-react-router";
@@ -10,6 +9,7 @@ import { history } from "../redux";
 import { ToastContainer, toast } from "react-toastify";
 import DialogHost from "../components/dialog/DialogHost";
 import axios from "../axios";
+import "./App.scss";
 
 import {
   userIsAuthenticated,
@@ -28,9 +28,7 @@ import Home from "../routes/Home";
 import HomePage from "../containers/HomePage/HomePage";
 // import Login from '../routes/Login';
 import Login from "./Auth/Login";
-import System from "../routes/System";
 import DetailDoctors from "./Patient/Doctor/DetailDoctors";
-import Doctor from "../routes/Doctor";
 import VerifyEmail from "./Patient/VerifyEmail";
 import SetPassword from "./Patient/SetPassword";
 import DetailSpecialty from "./Patient/Specialty/DetailSpecialty";
@@ -51,12 +49,17 @@ import AppointmentHistory from "./Patient/AppointmentHistory";
 import AppQuestion from "./Patient/HealthTest";
 import AIAssistant from "./HomePage/AIAssistant";
 import MobileBottomNav from "./HomePage/MobileBottomNav";
-import TvDisplay from "./Queue/TvDisplay";
 import MyQueue from "./Patient/MyQueue";
 import MyDocuments from "./Patient/MyDocuments";
-import Reception from "../routes/Reception";
-import Triage from "../routes/Triage";
-import Coordinator from "../routes/Coordinator";
+
+// Màn hình nhân viên chỉ tải khi mở tới, để bệnh nhân không phải tải phần quản trị
+const System = lazy(() => import("../routes/System"));
+const Doctor = lazy(() => import("../routes/Doctor"));
+const Reception = lazy(() => import("../routes/Reception"));
+const Triage = lazy(() => import("../routes/Triage"));
+const Coordinator = lazy(() => import("../routes/Coordinator"));
+const TvDisplay = lazy(() => import("./Queue/TvDisplay"));
+const CheckInScreen = lazy(() => import("./Queue/CheckInScreen"));
 
 // Hook emit ADD_USER khi patient login thành công
 function useRegisterPatientSocket() {
@@ -246,74 +249,76 @@ class App extends Component {
           <Router history={history}>
             <div className="main-container">
               <div className="content-container">
-                <Switch>
-                  <Route path={path.HOME} exact component={Home} />
-                  <Route
-                    path={path.LOGIN}
-                    component={userIsNotAuthenticated(Login)}
-                  />
-                  <Route
-                    path={path.SYSTEM}
-                    component={userIsAuthenticated(System)}
-                  />
-                  <Route
-                    path={"/doctor/"}
-                    component={userIsAuthenticated(Doctor)}
-                  />
-                  <Route
-                    path="/coordinator"
-                    component={userIsAuthenticated(Coordinator)}
-                  />
-                  <Route
-                    path="/reception"
-                    component={userIsAuthenticated(Reception)}
-                  />
-                  <Route
-                    path="/triage"
-                    component={userIsAuthenticated(Triage)}
-                  />
-                  <Route path="/checkin-screen" component={GuardedCheckInScreen} />
-                  <Route
-                    path="/tv/:roomId?"
-                    component={GuardedTvDisplay}
-                  />
-                  <Route path={path.HOMEPAGE} component={HomePage} />
-                  <Route path={path.SPECIALTY_PAGE} component={SpecialtyPage} />
-                  <Route
-                    path={path.GENERAL_EXAM_PAGE}
-                    component={GeneralExamPage}
-                  />
-                  <Route
-                    path={path.MEDICAL_FACILITY_PAGE}
-                    component={MedicalFacilityPage}
-                  />
-                  <Route path={path.DOCTOR_PAGE} component={DoctorPage} />
-                  <Route path={path.DETAIL_DOCTOR} component={DetailDoctors} />
-                  <Route
-                    path={path.DETAIL_SPECIALTY}
-                    component={DetailSpecialty}
-                  />
-                  <Route path={path.HOSPITAL} component={HospitalPage} />
-                  <Redirect from="/detail-clinic/:id" to={path.HOSPITAL} />
-                  <Route
-                    path={path.VERIFY_EMAIL_BOOKING}
-                    component={VerifyEmail}
-                  />
-                  <Route path={path.SET_PASSWORD} component={SetPassword} />
-                  <Route path={path.CHAT_PATIENT} component={PatientChat} />
-                  <Route
-                    path={path.HANDBOOK_PAGE}
-                    exact
-                    component={HandBookPage}
-                  />
-                  <Route path="/handbook/:id" component={HandBookDetail} />
-                  <Route path="/lich-hen" component={AppointmentHistory} />
-                  <Route path="/ve-kham" component={MyQueue} />
-                  <Route path="/ho-so" component={MyDocuments} />
-                  <Route path={path.SUPPORT_PAGE} component={SupportPage} />
+                <Suspense fallback={<div className="route-loading" role="status">Đang tải…</div>}>
+                  <Switch>
+                    <Route path={path.HOME} exact component={Home} />
+                    <Route
+                      path={path.LOGIN}
+                      component={userIsNotAuthenticated(Login)}
+                    />
+                    <Route
+                      path={path.SYSTEM}
+                      component={userIsAuthenticated(System)}
+                    />
+                    <Route
+                      path={"/doctor/"}
+                      component={userIsAuthenticated(Doctor)}
+                    />
+                    <Route
+                      path="/coordinator"
+                      component={userIsAuthenticated(Coordinator)}
+                    />
+                    <Route
+                      path="/reception"
+                      component={userIsAuthenticated(Reception)}
+                    />
+                    <Route
+                      path="/triage"
+                      component={userIsAuthenticated(Triage)}
+                    />
+                    <Route path="/checkin-screen" component={GuardedCheckInScreen} />
+                    <Route
+                      path="/tv/:roomId?"
+                      component={GuardedTvDisplay}
+                    />
+                    <Route path={path.HOMEPAGE} component={HomePage} />
+                    <Route path={path.SPECIALTY_PAGE} component={SpecialtyPage} />
+                    <Route
+                      path={path.GENERAL_EXAM_PAGE}
+                      component={GeneralExamPage}
+                    />
+                    <Route
+                      path={path.MEDICAL_FACILITY_PAGE}
+                      component={MedicalFacilityPage}
+                    />
+                    <Route path={path.DOCTOR_PAGE} component={DoctorPage} />
+                    <Route path={path.DETAIL_DOCTOR} component={DetailDoctors} />
+                    <Route
+                      path={path.DETAIL_SPECIALTY}
+                      component={DetailSpecialty}
+                    />
+                    <Route path={path.HOSPITAL} component={HospitalPage} />
+                    <Redirect from="/detail-clinic/:id" to={path.HOSPITAL} />
+                    <Route
+                      path={path.VERIFY_EMAIL_BOOKING}
+                      component={VerifyEmail}
+                    />
+                    <Route path={path.SET_PASSWORD} component={SetPassword} />
+                    <Route path={path.CHAT_PATIENT} component={PatientChat} />
+                    <Route
+                      path={path.HANDBOOK_PAGE}
+                      exact
+                      component={HandBookPage}
+                    />
+                    <Route path="/handbook/:id" component={HandBookDetail} />
+                    <Route path="/lich-hen" component={AppointmentHistory} />
+                    <Route path="/ve-kham" component={MyQueue} />
+                    <Route path="/ho-so" component={MyDocuments} />
+                    <Route path={path.SUPPORT_PAGE} component={SupportPage} />
 
-                  <Route path="/health-test" component={AppQuestion} />
-                </Switch>
+                    <Route path="/health-test" component={AppQuestion} />
+                  </Switch>
+                </Suspense>
               </div>
               <ScrollUnlockOnRoute />
               <ChatAlerts />
