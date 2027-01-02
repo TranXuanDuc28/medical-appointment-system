@@ -155,6 +155,17 @@ jobs:
           arg="$REF"
           if [ "$FORCE" = "true" ]; then arg="$REF force"; fi
           echo "Triển khai: $arg"
-          ssh -p "${VPS_PORT:-22}" -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-              -o ServerAliveInterval=30 -o ServerAliveCountMax=20 \
-              "$VPS_USER@$VPS_HOST" "$arg"
+          remote() {
+            ssh -p "${VPS_PORT:-22}" -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+                -o ServerAliveInterval=30 -o ServerAliveCountMax=20 \
+                "$VPS_USER@$VPS_HOST" "$1"
+          }
+          rc=0; remote "$arg" || rc=$?
+          # 255 = mất kết nối SSH. Server vẫn build tiếp, nối lại để xem log và lấy mã thoát.
+          for i in $(seq 1 20); do
+            [ "$rc" = 255 ] || break
+            echo "Mất kết nối, nối lại lần $i sau 20s"
+            sleep 20
+            rc=0; remote status || rc=$?
+          done
+          exit "$rc"
