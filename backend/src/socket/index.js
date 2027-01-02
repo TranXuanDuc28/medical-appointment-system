@@ -214,7 +214,7 @@ let socketInit = (app, server) => {
           holdMinutes: result.holdMinutes,
         };
         socket.emit("BOOKING_CONFIRMED", confirmation);
-        io.to(`user:${result.doctorId}`)
+        socket.to(`user:${result.doctorId}`)
           .to(`user:${result.patientId}`)
           .emit("BOOKING_CONFIRMED", confirmation);
       } catch (error) {
