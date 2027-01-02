@@ -234,18 +234,18 @@ class About extends Component {
                     controls
                     playsInline
                     preload="none"
-                    poster={`${process.env.PUBLIC_URL || ""}/videos/lifecare-poster.jpg`}
+                    poster={`${process.env.PUBLIC_URL || ""}/videos/lifecare-poster.jpg?v=2`}
                     onPlay={() => this.setState({ isPlaying: true })}
                     onPause={() => this.setState({ isPlaying: false })}
                     onEnded={() => this.setState({ isPlaying: false })}
                     onTimeUpdate={this.handleTimeUpdate}
                   >
                     <source
-                      src={`${process.env.PUBLIC_URL || ""}/videos/lifecare-intro.webm`}
+                      src={`${process.env.PUBLIC_URL || ""}/videos/lifecare-intro.webm?v=2`}
                       type="video/webm"
                     />
                     <source
-                      src={`${process.env.PUBLIC_URL || ""}/videos/lifecare-intro.mp4`}
+                      src={`${process.env.PUBLIC_URL || ""}/videos/lifecare-intro.mp4?v=2`}
                       type="video/mp4"
                     />
                     <track
