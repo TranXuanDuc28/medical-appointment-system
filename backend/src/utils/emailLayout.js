@@ -28,8 +28,7 @@ const infoTable = (rows) => {
 };
 
 const button = (label, url) =>
-  `<div style="margin:22px 0;text-align:center;"><a href="${escapeHtml(url)}" target="_blank" style="display:inline-block;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 30px;border-radius:999px;">${escapeHtml(label)}</a></div>
-<p style="margin:0 0 14px;color:#94a3b8;font-size:12px;word-break:break-all;">${escapeHtml(url)}</p>`;
+  `<div style="margin:22px 0;text-align:center;"><a href="${escapeHtml(url)}" target="_blank" style="display:inline-block;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 30px;border-radius:999px;">${escapeHtml(label)}</a></div>`;
 
 const paragraph = (text) => `<p style="margin:0 0 12px;color:#334155;font-size:15px;line-height:1.6;">${escapeHtml(text)}</p>`;
 

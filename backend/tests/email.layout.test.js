@@ -22,5 +22,6 @@ test("mọi mẫu thư dùng chung đầu thư, chân thư và escape dữ liệ
 test("thư xác nhận có nút xác nhận và hạn giữ chỗ", () => {
   const { html } = templates.bookingConfirm({ redirectLink: "http://x/verify", holdMinutes: 15, language: "vi" });
   assert.match(html, /href="http:\/\/x\/verify"[^>]*>Xác nhận lịch khám</);
+  assert.doesNotMatch(html, />http:\/\/x\/verify</); // không in link thô dưới nút
   assert.match(html, /trong 15 phút/);
 });
