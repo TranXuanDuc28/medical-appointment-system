@@ -403,6 +403,10 @@
       font-size: 12px;
       color: #0f172a;
       cursor: pointer;
+      gap: 10px;
+
+      span { flex: 1; min-width: 0; text-align: left; }
+      b { flex-shrink: 0; white-space: nowrap; }
 
       b { color: #0f766e; }
       &:hover { border-color: #0f766e; }

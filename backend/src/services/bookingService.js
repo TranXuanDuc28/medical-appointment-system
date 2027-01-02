@@ -91,7 +91,7 @@ const newTicketCode = () => crypto.randomBytes(4).toString("hex").toUpperCase();
  *          6 ngày đã qua | 7 email thuộc tài khoản nhân viên | 9 tài khoản đã bị xoá
  */
 const createBooking = async (data) => {
-  const required = ["email", "doctorId", "timeType", "date", "fullName", "selectedGender", "address"];
+  const required = ["email", "doctorId", "timeType", "date", "fullName", "selectedGender"];
   if (!data || required.some((k) => !data[k]) || !isEmail(data.email)) {
     return { errCode: 1, errMessage: "Thiếu hoặc sai tham số đặt lịch!" };
   }
@@ -160,7 +160,8 @@ const createBooking = async (data) => {
     } else if (!user.password) {
       // Chỉ cập nhật hồ sơ khách (chưa có mật khẩu). Tài khoản đã đăng ký KHÔNG bị ghi đè, không đổi vai trò.
       await user.update(
-        { firstName, lastName, phoneNumber: data.phoneNumber || null, address: data.address || null, gender },
+        // để trống địa chỉ thì giữ địa chỉ cũ của khách, không xoá
+        { firstName, lastName, phoneNumber: data.phoneNumber || null, ...(data.address && { address: data.address }), gender },
         { transaction: t }
       );
     }

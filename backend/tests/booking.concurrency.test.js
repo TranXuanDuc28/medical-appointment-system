@@ -157,3 +157,18 @@ test("đặt lịch sai: ngày đã qua, khung giờ không tồn tại, email n
     await cleanup(db, doctor.id, workDate);
   }
 });
+
+test("bỏ trống địa chỉ vẫn đặt được, và không xoá địa chỉ đã lưu của khách", { skip: !enabled }, async () => {
+  const { db, doctor, workDate, mk } = await setup(502, 3);
+  const booking = require("../src/services/bookingService");
+  try {
+    const first = mk("addr");
+    assert.equal((await booking.createBooking(first)).errCode, 0);
+    await db.Appointment.destroy({ where: { doctorId: doctor.id, workDate } });
+    assert.equal((await booking.createBooking({ ...first, address: "" })).errCode, 0);
+    const user = await db.User.findOne({ where: { email: first.email.toLowerCase() }, raw: true });
+    assert.equal(user.address, "x");
+  } finally {
+    await cleanup(db, doctor.id, workDate);
+  }
+});
