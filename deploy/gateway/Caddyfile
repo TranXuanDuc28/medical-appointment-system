@@ -1,0 +1,19 @@
+# Gộp web + API thành một cổng HTTP. HTTPS do Nginx Proxy Manager lo.
+{
+	auto_https off
+	admin off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode zstd gzip
+	@backend path /api/* /uploads/* /socket.io/*
+	handle @backend {
+		reverse_proxy api:6969
+	}
+	handle {
+		reverse_proxy web:80
+	}
+}

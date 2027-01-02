@@ -72,6 +72,12 @@ services:
       SEED_DEMO: ${SEED_DEMO:-true}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo@12345}
       # Tuỳ chọn (để trống thì tính năng tương ứng tự tắt): gửi email, thanh toán PayOS, push thông báo
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      FIREBASE_CLIENT_EMAIL: ${FIREBASE_CLIENT_EMAIL:-}
+      FIREBASE_PRIVATE_KEY: ${FIREBASE_PRIVATE_KEY:-}
+      INTEGRATION_SECRET: ${INTEGRATION_SECRET:-}
+      AI_KEY_ENC_SECRET: ${AI_KEY_ENC_SECRET:-}
+      CASSO_WEBHOOK_KEY: ${CASSO_WEBHOOK_KEY:-}
       EMAIL_APP: ${EMAIL_APP:-}
       EMAIL_APP_PASSWORD: ${EMAIL_APP_PASSWORD:-}
       # Đăng nhập Google/Facebook (để trống thì tính năng tự tắt). Server tự xác thực token với nhà cung cấp.
