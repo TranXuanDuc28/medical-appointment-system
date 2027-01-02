@@ -6,7 +6,7 @@ const audit = require("../services/auditService");
 const { QueueError, CONFIG } = require("../services/queue/queueRules");
 const billing = require("../services/queue/queueBilling");
 const siteQr = require("../utils/siteQr");
-const { PERMISSIONS } = require("../config/permissions");
+const { P } = require("../config/permissions");
 
 /** Bọc handler: QueueError -> HTTP status + errCode; lỗi lạ -> 500 (không lộ chi tiết). */
 const handle = (fn) => async (req, res) => {
@@ -28,7 +28,7 @@ const actorOf = (req) => req.user;
 const checkIn = handle(async (req) => {
   const b = req.body || {};
   // Bệnh nhân tự check-in phải đang ở bệnh viện (đã quét mã QR tại sảnh); nhân viên tại quầy thì không cần
-  const staff = !!(req.user.permissions && req.user.permissions.has(PERMISSIONS.QUEUE_CHECKIN));
+  const staff = !!(req.user.permissions && req.user.permissions.has(P.QUEUE_CHECKIN));
   if (!staff && siteQr.qrRequired() && !siteQr.isValidPass(b.sitePass)) {
     throw new QueueError("SITE_REQUIRED", "Vui lòng quét mã QR tại sảnh bệnh viện để check-in, hoặc nhờ lễ tân tại quầy", 409);
   }
