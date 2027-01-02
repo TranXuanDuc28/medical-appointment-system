@@ -21,6 +21,7 @@ export default function NotificationBell() {
   const [channels, setChannels] = useState(null);
   const [permission, setPermission] = useState(pushPermission());
   const [busy, setBusy] = useState(false);
+  const [pendingPush, setPendingPush] = useState(null); // ý người dùng trong lúc đang đăng ký thiết bị
 
   const load = useCallback(async () => {
     try {
@@ -64,6 +65,8 @@ export default function NotificationBell() {
 
   const setPref = async (key, value) => {
     setBusy(true);
+    // Đăng ký với Firebase mất vài giây (lần đầu trên iPhone): tích ngay, thất bại thì trả lại.
+    if (key === "push") setPendingPush(value);
     try {
       if (key === "push" && value) {
         const ok = await enablePush(channels.push.config);
@@ -79,6 +82,7 @@ export default function NotificationBell() {
     } catch (e) {
       toast.error(e.message);
     } finally {
+      setPendingPush(null);
       setBusy(false);
     }
   };
@@ -103,9 +107,12 @@ export default function NotificationBell() {
             <div className="noti-prefs">
               {channels.push.available && (
                 <label>
-                  <input type="checkbox" checked={pushOn} disabled={busy} onChange={(e) => setPref("push", e.target.checked)} />
+                  <input type="checkbox" checked={pendingPush === null ? pushOn : pendingPush} disabled={busy} onChange={(e) => setPref("push", e.target.checked)} />
                   {tr("Báo về điện thoại này khi sắp tới lượt", "Alert this device when my turn is near")}
                 </label>
+              )}
+              {pendingPush === true && (
+                <small className="noti-pending" role="status">{tr("Đang bật trên thiết bị này…", "Turning on for this device…")}</small>
               )}
               {channels.zalo.available && (
                 <label>
