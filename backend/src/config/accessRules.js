@@ -32,6 +32,19 @@ module.exports = {
     ["GET", "/api/notifications/unread-count", AUTH],
     ["POST", "/api/notifications/read-all", AUTH],
     ["POST", "/api/notifications/:id/read", AUTH],
+    ["GET", "/api/notifications/channels", AUTH],
+    ["PUT", "/api/notifications/preferences", AUTH],
+    ["POST", "/api/notifications/device", AUTH],
+    ["POST", "/api/notifications/device/remove", PUBLIC], // gỡ lúc đăng xuất
+    ["GET", "/api/admin/notify-channels", [P.SETTINGS_MANAGE]],
+    ["PUT", "/api/admin/notify-channels", [P.SETTINGS_MANAGE]],
+    ["POST", "/api/admin/notify-channels/zalo/qr", [P.SETTINGS_MANAGE]],
+    ["GET", "/api/admin/notify-channels/zalo/status", [P.SETTINGS_MANAGE]],
+    ["POST", "/api/admin/notify-channels/zalo/logout", [P.SETTINGS_MANAGE]],
+    ["POST", "/api/admin/notify-channels/zalo/connect-code", [P.SETTINGS_MANAGE]],
+    ["POST", "/api/admin/notify-channels/test", [P.SETTINGS_MANAGE]],
+    ["GET", "/api/admin/notify-channels/deliveries", [P.SETTINGS_MANAGE]],
+    ["POST", "/api/all-platform/zalo/auth/import-session", PUBLIC], // tự kiểm mã dùng một lần trong controller
 
     // ---- Quản lý người dùng & vai trò ----
     ["GET", "/api/get_all_users", AUTH], // id=ALL cần user:read:any, id khác chỉ chính chủ

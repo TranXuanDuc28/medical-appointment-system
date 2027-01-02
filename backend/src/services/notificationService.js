@@ -5,8 +5,6 @@
 const logger = require("../utils/logger");
 const { Op } = require("sequelize");
 const db = require("../models/index");
-const deviceTokens = require("./deviceTokenService");
-const { sendPushNotification } = require("../config/firebase");
 const { emitNotified } = require("../utils/queueBus");
 
 const isDuplicate = (e) => e && (e.name === "SequelizeUniqueConstraintError" || (e.parent && e.parent.code === "ER_DUP_ENTRY"));
@@ -22,15 +20,9 @@ const notify = async ({ userId, type, title, body, payload = null, dedupeKey = n
     if (isDuplicate(e)) return { sent: false, duplicate: true };
     throw e;
   }
-  if (push) {
-    try {
-      const tokens = await deviceTokens.getTokens(userId);
-      await Promise.all(
-        tokens.map((t) => Promise.resolve(sendPushNotification(t, title, body, { type, ...(payload || {}) })).catch(() => {}))
-      );
-    } catch (e) {
-      logger.error("[Notify] đẩy push lỗi:", e.message); // thông báo INAPP đã lưu, push lỗi không làm hỏng luồng
-    }
+  if (push && (await require("./notify/deliver").plan({ userId, type, title, body }))) {
+    // lỗi push được ghi vào nhật ký gửi, thông báo INAPP đã lưu nên luồng chính không hỏng
+    await require("./notify/push").sendToUser({ userId, type, title, body, data: payload });
   }
   await row.update({ sentAt: new Date() });
   emitNotified({ userId: Number(userId), notification: toPublic(row.get({ plain: true })) });

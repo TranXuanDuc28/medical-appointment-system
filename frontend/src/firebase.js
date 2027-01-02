@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getMessaging, getToken, onMessage } from "firebase/messaging";
+import { getMessaging, getToken } from "firebase/messaging";
 
 const firebaseConfig = {
   apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
@@ -10,74 +10,49 @@ const firebaseConfig = {
   appId: process.env.REACT_APP_FIREBASE_APP_ID,
 };
 
-const hasConfig =
-  firebaseConfig.apiKey &&
-  firebaseConfig.messagingSenderId &&
-  firebaseConfig.projectId;
-
-let app;
 let messaging;
+let activeConfig = null;
 
-if (hasConfig) {
-  try {
-    app = initializeApp(firebaseConfig);
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      messaging = getMessaging(app);
-    }
-  } catch (error) {
-    console.error("Failed to initialize Firebase app client:", error);
+const isComplete = (c) => !!(c && c.apiKey && c.messagingSenderId && c.projectId && c.appId);
+
+/** Khởi tạo một lần, bằng cấu hình máy chủ trả về (quản trị dán trên web) hoặc biến môi trường lúc build. */
+const init = (serverConfig) => {
+  const { vapidKey, ...config } = isComplete(serverConfig)
+    ? serverConfig
+    : { ...firebaseConfig, vapidKey: process.env.REACT_APP_FIREBASE_VAPID_KEY };
+  if (!isComplete(config) || !vapidKey || !("serviceWorker" in navigator)) return null;
+  if (!messaging) {
+    messaging = getMessaging(initializeApp(config));
+    activeConfig = { config, vapidKey };
   }
-} else {
-  console.warn(
-    "Firebase client configuration is missing. FCM push notifications will run in Mock/Fallback mode."
-  );
-}
-
-/**
- * Requests notification permissions and registers the service worker.
- * Returns the FCM token if successful.
- */
-export const requestForToken = async () => {
-  if (!hasConfig) {
-    return null;
-  }
-
-  try {
-    const permission = await Notification.requestPermission();
-    if (permission === "granted") {
-      // Build dynamic query parameters for the service worker
-      const queryParams = new URLSearchParams(firebaseConfig).toString();
-      const swUrl = `/firebase-messaging-sw.js?${queryParams}`;
-
-      // Register service worker
-      const registration = await navigator.serviceWorker.register(swUrl);
-      console.log("Service Worker registered successfully with config parameters.");
-
-      const currentToken = await getToken(messaging, {
-        vapidKey: process.env.REACT_APP_FIREBASE_VAPID_KEY,
-        serviceWorkerRegistration: registration,
-      });
-
-      if (currentToken) {
-        return currentToken;
-      } else {
-        console.warn("FCM token could not be retrieved.");
-        return null;
-      }
-    } else {
-      console.warn("Notification permission was not granted.");
-      return null;
-    }
-  } catch (err) {
-    console.error("An error occurred while retrieving FCM token:", err);
-    return null;
-  }
+  return activeConfig;
 };
 
-export const onMessageListener = (callback) => {
-  if (messaging) {
-    return onMessage(messaging, (payload) => {
-      callback(payload);
+/** Lần đầu đăng ký, service worker còn đang cài: xin mã ngay sẽ lỗi "no active Service Worker". */
+const waitActive = (registration) =>
+  new Promise((resolve, reject) => {
+    if (registration.active) return resolve(registration);
+    const worker = registration.installing || registration.waiting;
+    if (!worker) return reject(new Error("Service worker không khởi động được"));
+    const timer = setTimeout(() => reject(new Error("Service worker khởi động quá lâu")), 15000);
+    worker.addEventListener("statechange", () => {
+      if (worker.state === "activated") { clearTimeout(timer); resolve(registration); }
+      if (worker.state === "redundant") { clearTimeout(timer); reject(new Error("Service worker cài đặt thất bại")); }
     });
+    return undefined;
+  });
+
+/** Xin quyền thông báo, đăng ký service worker và trả mã thiết bị FCM (null nếu không được). */
+export const requestForToken = async (serverConfig) => {
+  try {
+    if ((await Notification.requestPermission()) !== "granted") return null;
+    const active = init(serverConfig);
+    if (!active) return null;
+    const query = new URLSearchParams(active.config).toString();
+    const registration = await waitActive(await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${query}`));
+    return (await getToken(messaging, { vapidKey: active.vapidKey, serviceWorkerRegistration: registration })) || null;
+  } catch (err) {
+    console.error("Không lấy được mã thiết bị FCM:", err);
+    return null;
   }
 };

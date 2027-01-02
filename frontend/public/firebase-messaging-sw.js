@@ -1,3 +1,16 @@
+// Bấm vào thông báo thì mở trang Vé khám (đặt trước khi nạp thư viện để không bị thư viện chặn)
+self.addEventListener('notificationclick', (event) => {
+  event.stopImmediatePropagation();
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((tabs) => {
+      const tab = tabs.find((t) => t.url.startsWith(self.location.origin));
+      if (tab) return tab.focus().then(() => tab.navigate('/ve-kham')).catch(() => {});
+      return clients.openWindow('/ve-kham');
+    })
+  );
+});
+
 importScripts('https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js');
 importScripts('https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js');
 
@@ -22,18 +35,8 @@ if (apiKey && messagingSenderId && projectId) {
 
   const messaging = firebase.messaging();
 
-  // Handle background messages
-  messaging.onBackgroundMessage((payload) => {
-    console.log('[firebase-messaging-sw.js] Received background message ', payload);
-    const notificationTitle = payload.notification.title || 'Thông báo từ Hệ thống';
-    const notificationOptions = {
-      body: payload.notification.body || 'Bạn có một thông báo mới.',
-      icon: '/favicon.ico',
-      data: payload.data,
-    };
-
-    self.registration.showNotification(notificationTitle, notificationOptions);
-  });
+  // Thư viện tự hiện thông báo khi trang đang đóng; tự hiện thêm sẽ thành hai cái.
+  firebase.messaging();
 } else {
   console.warn('[firebase-messaging-sw.js] Missing Firebase credentials in query parameters. Background messaging not initialized.');
 }

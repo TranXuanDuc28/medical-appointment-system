@@ -31,6 +31,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { getSitePass, SITE_PASS_EVENT } from "../../utils/sitePass";
 import moment from "moment";
 import WaitReminder from "./WaitReminder";
+import PushPrompt from "../../components/notify/PushPrompt";
 import HomeHeader from "../HomePage/HomeHeader";
 import HomeFooter from "../HomePage/HomeFooter";
 import queueApi from "../../services/queueServices";
@@ -574,6 +575,8 @@ export default function MyQueue() {
       {/* Main 2-Column Workspace */}
       <main className="mq-container mq-workspace">
         <div className="mq-main-col">
+          {(tickets.length > 0 || toCheckIn > 0) && <PushPrompt />}
+
           {loading && (
             <div className="mq-loading-card">
               <Loader2 size={26} className="mq-spin" />
@@ -721,11 +724,6 @@ export default function MyQueue() {
                   </div>
                 ))}
               </div>
-              <p className="mq-footnote">
-                {isVi
-                  ? "Chỉ check-in được lịch hẹn đã xác nhận qua email và đúng ngày khám. Bạn cũng có thể đưa mã QR cho nhân viên quầy."
-                  : "Only email-confirmed appointments scheduled for today can be checked in."}
-              </p>
             </section>
           )}
 

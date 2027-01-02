@@ -157,12 +157,17 @@ const main = async () => {
     const { dob, age } = dobFor();
     patients.push({ name: `${pick(LAST)} ${pick(g === "M" ? MID_M : MID_F)} ${pick(g === "M" ? FIRST_M : FIRST_F)}`, dob, gender: g, age, phone: `09${Math.floor(10000000 + rnd() * 89999999)}` });
   }
-  const bookers = Array.from({ length: 15 }, (_, i) => ({ i: i + 1 }));
+  // Mỗi tài khoản chỉ giữ một lịch mỗi khung giờ: cần nhiều tài khoản hơn số lịch cùng giờ (11 bác sĩ, ngày đông)
+  const bookers = Array.from({ length: Math.max(15, usable.length * 8) }, (_, i) => ({ i: i + 1 }));
 
   // ---- lập kế hoạch từng lượt (chưa ghi) ----
   const plans = [];
   let apptNo = 0;
   const usedBooking = new Set();
+  // Lịch đã có sẵn (đặt thật) cũng giữ chỗ: không tạo lịch mẫu trùng tài khoản + ngày + khung giờ với chúng
+  for (const r of await rowsOf("SELECT booked_by_user_id AS u, DATE_FORMAT(work_date, '%Y-%m-%d') AS d, time_code AS c FROM appointments WHERE work_date < ?", [today])) {
+    usedBooking.add(`${r.u}|${r.d}|${r.c}`);
+  }
   for (const date of dates) {
     const dayFactor = dow(date) === 6 ? 0.5 : 1;
     const busyDay = chance(0.25) ? 1.8 : 1;
@@ -257,7 +262,7 @@ const main = async () => {
         // mỗi (tài khoản, ngày, khung giờ) chỉ một lịch còn hiệu lực: nếu trùng thì đổi người đặt
         const holds = p.fate !== "CANCELLED";
         let bk = booker;
-        if (holds) { for (let tries = 0; usedBooking.has(`${bk}|${p.date}|${p.slot}`) && tries < 30; tries++) bk = pick(userIds); usedBooking.add(`${bk}|${p.date}|${p.slot}`); }
+        if (holds) { if (usedBooking.has(`${bk}|${p.date}|${p.slot}`)) bk = pick(userIds.filter((u) => !usedBooking.has(`${u}|${p.date}|${p.slot}`))) || bk; usedBooking.add(`${bk}|${p.date}|${p.slot}`); }
         await run("INSERT IGNORE INTO appointment_slots (doctor_id, work_date, time_code, capacity, room_id) VALUES (?, ?, ?, 10, ?)", [p.doc.id, p.date, p.slot, roomId], t);
         const status = p.fate === "COMPLETED" ? "FULFILLED" : p.fate === "NO_SHOW" ? "NO_SHOW" : "CANCELLED";
         apptNo += 1;

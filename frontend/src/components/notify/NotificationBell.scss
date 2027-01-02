@@ -1,0 +1,135 @@
+.noti {
+  position: relative;
+
+  .noti-btn {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid #dce7e4;
+    background: #fff;
+    color: #0f766e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .noti-count {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+  }
+
+  .noti-panel {
+    position: absolute;
+    right: 0;
+    top: 46px;
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    background: #fff;
+    border: 1px solid #dce7e4;
+    border-radius: 14px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16);
+    z-index: 1200;
+    overflow: hidden;
+    text-align: left;
+  }
+
+  // Màn hẹp: bám theo hai mép màn hình thay vì mép nút chuông (nếu không sẽ tràn ra trái)
+  @media (max-width: 600px) {
+    .noti-panel {
+      position: fixed;
+      top: 64px;
+      left: 12px;
+      right: 12px;
+      width: auto;
+    }
+  }
+
+  .noti-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid #eef3f2;
+    color: #0f172a;
+
+    button {
+      border: 0;
+      background: none;
+      color: #0f766e;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+  }
+
+  .noti-prefs {
+    padding: 8px 14px;
+    background: #f4faf8;
+    border-bottom: 1px solid #eef3f2;
+
+    label {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin: 4px 0;
+      font-size: 12.5px;
+      color: #334155;
+      cursor: pointer;
+    }
+  }
+
+  .noti-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 340px;
+    overflow-y: auto;
+
+    li + li {
+      border-top: 1px solid #f1f5f9;
+    }
+
+    li.is-unread {
+      background: #ecfdf8;
+    }
+
+    button {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      border: 0;
+      background: none;
+      text-align: left;
+      padding: 10px 14px;
+      gap: 2px;
+      color: #334155;
+      font-size: 13px;
+
+      strong {
+        color: #0f172a;
+      }
+
+      time {
+        color: #94a3b8;
+        font-size: 11.5px;
+      }
+    }
+
+    .noti-empty {
+      padding: 22px 14px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+  }
+}
